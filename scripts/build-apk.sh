@@ -51,24 +51,24 @@ find "$O/classes" -name '*.class' > "$O/dex-args.txt"
 "$D8" --lib "$JAR" --min-api 26 --output "$O/dex" "@$O/dex-args.txt"
 (cd "$O/dex" && zip -q -j ../base.apk classes.dex)
 mkdir -p "$O/lib/arm64-v8a"
-cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
 # The display link's two native pieces: the app's library and the relay a host of another user
 # runs as the app's (tools/display-relay.c), a program named as a library so that it is unpacked.
 NDK="${ANDROID_NDK:-$SDK/ndk/29.0.14206865}"
 CC="$NDK/toolchains/llvm/prebuilt/$(ls "$NDK/toolchains/llvm/prebuilt" | head -1)/bin/aarch64-linux-android29-clang"
+cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libidroidpanel.so" app/jni/display.c \
   -landroid -lnativewindow -llog -ldl
 "$CC" -O2 -Wall -Wextra -fPIE -pie -o "$O/lib/arm64-v8a/libidroidrelay.so" tools/display-relay.c
 (cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so lib/arm64-v8a/libidroidpanel.so lib/arm64-v8a/libidroidrelay.so)
 # Hardware rendering, where it is built (scripts/build-gpu.sh; gpu/README.md): the GPU's
 # host, its library and the library's compile helper, programs named as libraries like
-# ikernel, without their debug information; and iOS's side, the Metal bundle, as assets
-# the app puts into the root (app/src/.../Gpu.java).
-if [ -f build/gpu/host/bin/gpu-host ] && { [ -d build/gpu/bundle/reims-graphics.bundle ] || [ -d build/gpu/bundle-mac/reims-graphics.bundle ]; }; then
-  STRIP="$(dirname "$CC")/llvm-strip"
-  "$STRIP" -o "$O/lib/arm64-v8a/libgpuhost.so" build/gpu/host/bin/gpu-host
-  "$STRIP" -o "$O/lib/arm64-v8a/libreims_vgpu.so" build/gpu/host/lib/libreims_vgpu.so
-  "$STRIP" -o "$O/lib/arm64-v8a/libreims_vgpu_compile.so" build/gpu/host/bin/reims-vgpu-compile
+# ikernel; and iOS's side, the Metal bundle, as assets the app puts into the root
+# (app/src/.../Gpu.java). Host programs are packaged whenever they exist; the bundle
+# assets are added only where that Mach-O side was built.
+if [ -f build/gpu/host/bin/gpu-host ]; then
+  cp build/gpu/host/bin/gpu-host "$O/lib/arm64-v8a/libgpuhost.so"
+  cp build/gpu/host/lib/libreims_vgpu.so "$O/lib/arm64-v8a/libreims_vgpu.so"
+  cp build/gpu/host/bin/reims-vgpu-compile "$O/lib/arm64-v8a/libreims_vgpu_compile.so"
   GPU_ASSETS=""
   if [ -d build/gpu/bundle/reims-graphics.bundle ]; then
     mkdir -p "$O/assets/gpu"

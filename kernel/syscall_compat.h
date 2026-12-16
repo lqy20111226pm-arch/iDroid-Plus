@@ -24,5 +24,9 @@
 #endif
 
 #ifndef SYS_getdents64
-#define SYS_getdents64 217
+#define SYS_getdents64 61
+#endif
+
+#ifndef SYS_renameat2
+#define SYS_renameat2 276
 #endif
