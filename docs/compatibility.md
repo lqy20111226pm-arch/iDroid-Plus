@@ -103,7 +103,7 @@ VERSION_NAME=1.1.3 VERSION_CODE=7 bash scripts/build-apk.sh
 
 Verification used for the shipped build:
 
-- `aapt2 dump badging`: package `dev.idroid.plus333`, versionCode 6,
+- `aapt2 dump badging`: package `dev.idroid.plus333`, versionCode 7,
   versionName 1.1.3, launchable `MainActivity`.
 - `apksigner verify --print-certs`: debug signature, CN `iDroid debug`.
 - `llvm-nm -D` on `libhost-compat.so`: exports `memfd_create`,
