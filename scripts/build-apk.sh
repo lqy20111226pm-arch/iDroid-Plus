@@ -19,11 +19,11 @@ O=build/apk
 # VERSION_CODE give them.
 if [ -z "$VERSION_NAME" ]; then
   VERSION_NAME="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')"
-  [ -n "$VERSION_NAME" ] || { VERSION_NAME=1.0.0; echo "build-apk.sh: no git tag: version $VERSION_NAME"; }
+  [ -n "$VERSION_NAME" ] || { VERSION_NAME=1.1.0; echo "build-apk.sh: no git tag: version $VERSION_NAME"; }
 fi
 if [ -z "$VERSION_CODE" ]; then
   VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null)"
-  [ -n "$VERSION_CODE" ] || { VERSION_CODE=3; echo "build-apk.sh: no git history: version code 3"; }
+  [ -n "$VERSION_CODE" ] || { VERSION_CODE=4; echo "build-apk.sh: no git history: version code 4"; }
 fi
 # A tool's wrapper may be a batch file rather than a plain file: the Windows SDK ships
 # d8.bat and apksigner.bat, while aapt2 and zipalign ship as .exe, which the shell finds by
@@ -58,8 +58,12 @@ CC="$NDK/toolchains/llvm/prebuilt/$(ls "$NDK/toolchains/llvm/prebuilt" | head -1
 cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libidroidpanel.so" app/jni/display.c \
   -landroid -lnativewindow -llog -ldl
+# Android 10 compat shim: supplies pthread_cond_clockwait and memfd_create preloaded for
+# the GPU host, which Android 11's libc provides directly.
+"$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libhost-compat.so" app/jni/host-compat.c
 "$CC" -O2 -Wall -Wextra -fPIE -pie -o "$O/lib/arm64-v8a/libidroidrelay.so" tools/display-relay.c
-(cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so lib/arm64-v8a/libidroidpanel.so lib/arm64-v8a/libidroidrelay.so)
+(cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so lib/arm64-v8a/libidroidpanel.so \
+  lib/arm64-v8a/libhost-compat.so lib/arm64-v8a/libidroidrelay.so)
 # Hardware rendering, where it is built (scripts/build-gpu.sh; gpu/README.md): the GPU's
 # host, its library and the library's compile helper, programs named as libraries like
 # ikernel; and iOS's side, the Metal bundle, as assets the app puts into the root

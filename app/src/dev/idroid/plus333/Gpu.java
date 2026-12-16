@@ -38,13 +38,26 @@ final class Gpu {
     private static final String MAC_BUNDLE = "assets/gpu-mac/reims-graphics.bundle/";
     /** The GPU's host, as the package carries it. */
     static final String HOST = "libgpuhost.so";
-    static final String[] PROGRAMS = {HOST, "libreims_vgpu_compile.so", "libidroidrelay.so"};
+
+    /** Compat library preloaded on Android 10 to supply the two Android 11 libc symbols. */
+    private static final String COMPAT_LIB = "libhost-compat.so";
+
+    static final String[] PROGRAMS = {HOST, "libreims_vgpu_compile.so", "libidroidrelay.so", COMPAT_LIB};
 
     private Gpu() { }
 
-    // The host and its Vulkan library need pthread_cond_clockwait and memfd_create.
+    /**
+     * The host and its Vulkan library were linked against Android 11's libc. On Android 10 the
+     * missing pthread_cond_clockwait and memfd_create symbols are supplied by the preloaded
+     * compat library, so the host runs from API 29 upward.
+     */
     static boolean supportsHost() {
-        return Build.VERSION.SDK_INT >= 30;
+        return Build.VERSION.SDK_INT >= 29;
+    }
+
+    /** Whether the system libc still needs the preloaded compat shim for the host. */
+    private static boolean needsCompatShim() {
+        return Build.VERSION.SDK_INT < 30;
     }
 
     /**
@@ -193,7 +206,7 @@ final class Gpu {
                 if (a.probe != Probe.SERVICES) Collections.addAll(cmd, "--display", libs + "/libidroidrelay.so");
                 cmd.add(SOCKET);
                 long from = log.length();
-                Process p = launch(cmd, dir, log, a.small);
+                Process p = launch(c, cmd, dir, log, a.small);
                 // It listens once it has its device: a moment where there is one.
                 if (listens(p, log, from, SOCKET)) {
                     Log.i(TAG, "the GPU's host is up (" + a.name() + ", " + a.probe + ")");
@@ -278,7 +291,7 @@ final class Gpu {
                 List<String> cmd = a.command(c, host);
                 Collections.addAll(cmd, "-v", SOCKET + "-probe");
                 long from = log.length();
-                Process p = launch(cmd, dir, log, a.small);
+                Process p = launch(c, cmd, dir, log, a.small);
                 boolean up = listens(p, log, from, SOCKET + "-probe");
                 boolean ended = end(p);
                 if (up) {
@@ -481,7 +494,7 @@ final class Gpu {
     }
 
     /** The host started in `dir`, its output added to `log`, its caches (compiled pipelines) under HOME. */
-    private static Process launch(List<String> cmd, File dir, File log, boolean small) throws IOException {
+    private static Process launch(Context c, List<String> cmd, File dir, File log, boolean small) throws IOException {
         File mesaCache = new File(dir, ".cache/mesa");
         mesaCache.mkdirs();
         ProcessBuilder b = new ProcessBuilder(cmd)
@@ -494,6 +507,10 @@ final class Gpu {
         b.environment().put("MESA_SHADER_CACHE_MAX_SIZE", "512M");
         if (small) b.environment().put("M2V_SMALL_FLOOR", "1");
         b.environment().put("TMPDIR", new File(dir, "tmp").getPath());
+        if (needsCompatShim()) {
+            String compat = new File(c.getApplicationInfo().nativeLibraryDir, COMPAT_LIB).getPath();
+            b.environment().put("LD_PRELOAD", compat);
+        }
         return b.start();
     }
 
