@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork build: version 1.1.2, versionCode 6.
+Current fork build: version 1.1.3, versionCode 7.
 
 ## Scope
 
@@ -98,13 +98,13 @@ Build environment: NDK 29, SDK platform, JDK 17.
 export PATH=/home/user/jdk17/bin:$PATH
 export ANDROID_HOME=/home/user/android-sdk
 export ANDROID_NDK=/home/user/android-sdk/ndk/android-ndk-r29
-VERSION_NAME=1.1.2 VERSION_CODE=6 bash scripts/build-apk.sh
+VERSION_NAME=1.1.3 VERSION_CODE=7 bash scripts/build-apk.sh
 ```
 
 Verification used for the shipped build:
 
-- `aapt2 dump badging`: package `dev.idroid.plus333`, versionCode 6,
-  versionName 1.1.2, launchable `MainActivity`.
+- `aapt2 dump badging`: package `dev.idroid.plus333`, versionCode 7,
+  versionName 1.1.3, launchable `MainActivity`.
 - `apksigner verify --print-certs`: debug signature, CN `iDroid debug`.
 - `llvm-nm -D` on `libhost-compat.so`: exports `memfd_create`,
   `pthread_cond_clockwait`, `sem_clockwait`.
