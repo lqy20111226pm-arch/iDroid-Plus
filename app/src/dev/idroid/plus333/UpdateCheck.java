@@ -18,6 +18,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -36,7 +39,7 @@ import java.util.Locale;
  * (compareBuild), and the newer of the two is offered.
  */
 final class UpdateCheck {
-    static final String REPO = "tiann/iDroid";
+    static final String REPO = "lqy20111226pm-arch/iDroid-Plus";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/";
     static final String BETA_TAG = "beta";  // the pre-release apk.yml keeps at the latest beta build
     private static final String PREFS = "update", SKIPPED = "skipped", LATER = "later-version", LATER_UNTIL = "later-until",
@@ -174,7 +177,7 @@ final class UpdateCheck {
             // Answered (a button, or back): not shown again in this process.
             b.setPositiveButton(R.string.update_download, (d, w) -> {
                 pending = null;
-                open(a, r.download);
+                download(a, r);
             });
             b.setOnCancelListener(d -> pending = null);
             b.setNegativeButton(R.string.update_later, (d, w) -> {
@@ -193,7 +196,7 @@ final class UpdateCheck {
                 });
             }
         } else {
-            b.setPositiveButton(R.string.update_download, (d, w) -> open(a, r.download));
+            b.setPositiveButton(R.string.update_download, (d, w) -> download(a, r));
             b.setNegativeButton(R.string.update_later, null);
             b.setNeutralButton(R.string.update_page, (d, w) -> open(a, r.page));
         }
@@ -214,6 +217,62 @@ final class UpdateCheck {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
             android.widget.Toast.makeText(c, url, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /**
+     * Download the release's APK on a thread to the app's private files, then hand it to the
+     * package installer through UpdateApkProvider. The installer opens over this build; both
+     * share the debug signing key, so the update installs in place.
+     */
+    static void download(final Activity a, final Release r) {
+        final Context app = a.getApplicationContext();
+        // No APK asset on this release yet: open the release page rather than asking the
+        // installer to parse an HTML page.
+        if (!r.download.toLowerCase(Locale.ROOT).endsWith(".apk")) {
+            open(app, r.page);
+            return;
+        }
+        final File target = UpdateApkProvider.file(app);
+        final Handler main = new Handler(Looper.getMainLooper());
+        android.widget.Toast.makeText(app, R.string.update_downloading, android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            File tmp = new File(app.getFilesDir(), UpdateApkProvider.APK_NAME + ".tmp");
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(r.download).openConnection();
+                h.setConnectTimeout(10_000);
+                h.setReadTimeout(30_000);
+                h.setRequestProperty("User-Agent", "iDroid/" + currentVersion(app));
+                int code = h.getResponseCode();
+                if (code != 200) throw new IOException("HTTP " + code);
+                try (InputStream in = h.getInputStream();
+                     FileOutputStream out = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                } finally {
+                    h.disconnect();
+                }
+                if (target.exists()) target.delete();
+                if (!tmp.renameTo(target)) {
+                    if (tmp.exists()) tmp.delete();
+                    throw new IOException("could not place the downloaded APK");
+                }
+                main.post(() -> install(app, target));
+            } catch (Exception e) {
+                final String err = reason(e);
+                main.post(() -> android.widget.Toast.makeText(app, err, android.widget.Toast.LENGTH_LONG).show());
+            }
+        }, "update-download").start();
+    }
+
+    private static void install(Context c, File apk) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(UpdateApkProvider.uri(c), "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            c.startActivity(i);
+        } catch (RuntimeException e) {
+            android.widget.Toast.makeText(c, e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
     }
 

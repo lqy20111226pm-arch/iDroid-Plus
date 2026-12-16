@@ -316,6 +316,7 @@
     <string name="update_latest">%1$s 已是最新版本</string>
     <string name="update_available">有新版本 %1$s</string>
     <string name="update_failed">检查失败：%1$s</string>
+    <string name="update_downloading">正在下载更新…</string>
 
     <string name="diag_title">启动与显示诊断</string>
     <string name="boot_preparing">正在准备 iOS · %1$d 秒</string>

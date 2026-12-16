@@ -28,6 +28,8 @@
          front: asked at the first start, never in the background. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- App-update APK: downloaded to the app's private files, then handed to the package installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".IdroidApp"
@@ -147,5 +149,11 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!-- Update APK: downloaded to private files, shared to the installer through this provider. -->
+        <provider
+            android:name=".UpdateApkProvider"
+            android:authorities="dev.idroid.plus333.update-file"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

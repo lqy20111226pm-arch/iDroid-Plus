@@ -319,6 +319,7 @@
     <string name="update_latest">Version %1$s is the latest</string>
     <string name="update_available">Version %1$s is available</string>
     <string name="update_failed">Could not check: %1$s</string>
+    <string name="update_downloading">Downloading update…</string>
 
     <string name="diag_title">Boot and display diagnostics</string>
     <string name="boot_preparing">Preparing iOS · %1$d s</string>
