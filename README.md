@@ -218,4 +218,4 @@ The GPU path is built from the pinned sources listed in `gpu/sources.lock`:
 
 Fork changes: application package and display name changed to iDroid Plus 333; launcher icon unchanged; minimum non-PAC kernel lowered from 4.19 to 4.14 with compatibility fallbacks added. No upstream component was removed.
 
-Current fork build: version 1.1.1, versionCode 5. Android 10 runtime compat shim supplies memfd_create, pthread_cond_clockwait and sem_clockwait; the GPU host C++ binary targets API 29 so condition_variable links timedwait instead of the Android 11 clockwait call.
+Current fork build: version 1.1.2, versionCode 6. Android 10 runtime compat shim supplies memfd_create, pthread_cond_clockwait and sem_clockwait; the GPU host C++ binary targets API 29 so condition_variable links timedwait instead of the Android 11 clockwait call.
