@@ -2,224 +2,148 @@
   <img src="assets/idroid-logo.svg" alt="iDroid" width="96" height="96">
 </p>
 
-<h1 align="center">iDroid</h1>
+<h1 align="center">iDroid Plus 333</h1>
 
 <p align="center">
-  Run unmodified iOS natively on Android, inside an ordinary app.<br>
-  No flashing. No root. No CPU emulation.
+  基于上游 tiann/iDroid 的个人分叉版。在普通 Android 应用内运行未修改的 iOS，无需 root，无需刷写，无 CPU 指令翻译。
 </p>
 
 <p align="center">
-  <a href="https://idroid.run/">Website</a> ·
-  <a href="https://github.com/tiann/iDroid/releases/latest">Download APK</a> ·
-  <a href="https://youtube.com/shorts/Af5EwiU-crM">Demo Video</a> ·
+  <a href="https://github.com/lqy20111226pm-arch/iDroid-Plus/releases/latest">Download APK</a> ·
+  <a href="https://github.com/lqy20111226pm-arch/iDroid-Plus/issues/new/choose">Issues</a> ·
   <a href="KNOWN-ISSUES.md">Known Issues</a> ·
-  <a href="https://github.com/tiann/iDroid/discussions">Discussions</a>
+  <a href="https://github.com/tiann/iDroid">Upstream</a>
 </p>
 
 ---
 
-iDroid runs an unmodified iOS system on Android — up to the Home Screen and apps — natively
-on your phone's arm64 CPU, inside an ordinary app, without root or flashing. There is no CPU
-emulation and no hypervisor: a small program, `ikernel`, stands in for Apple's XNU kernel.
+## 分叉版特色
 
-> **Work in progress.** Expect rough edges and missing features. iDroid contains no Apple
-> software: the app downloads the firmware directly from Apple's servers onto your device.
+### 三档图形模式
 
-## Demo
+首启动配置和设置页都可以选择图形模式：
 
-<p align="center">
-  <a href="https://youtube.com/shorts/Af5EwiU-crM">
-    <img src="https://img.youtube.com/vi/Af5EwiU-crM/maxresdefault.jpg" alt="iOS 27.2 running on Android in an ordinary app" width="600">
-  </a>
-</p>
+- **硬件 GPU**：使用设备自带 Vulkan GPU。驱动能为 iOS 绘制时速度最快，现有系统驱动、Turnip 和 PanVK 驱动尝试顺序保持在原有逻辑中。
+- **软件 GPU**：打包 SwiftShader 软件 Vulkan 驱动，由处理器执行光栅化。它为不兼容硬件 GPU 的设备保留图形命令链路，速度低于硬件 GPU，不承诺达到硬件帧率。
+- **CPU 兜底**：沿用上游现有 CPU 窗口合成路径。速度最慢，部分界面和应用可能绘制异常。
 
-<p align="center">
-  <a href="https://youtube.com/shorts/Af5EwiU-crM">Watch on YouTube Shorts: iOS 27.2 running on Android in an ordinary app</a>
-  · Interactive preview at <a href="https://idroid.run/">idroid.run</a>
-</p>
+旧版本 `cpu_rendering` 开关会自动迁移到新的 `gpu_render_mode` 偏好。旧值开启映射为 CPU 兜底，旧值关闭映射为硬件 GPU。选择软件 GPU 但本机缺少 SwiftShader 库时，应用回退到现有硬件驱动列表，不会伪装成已经成功进入软件渲染。
 
-## What it can do
+### 旧设备兼容回退
 
-- **Ordinary app, no flashing or root.** Your Android system and data stay untouched.
-  Switching away keeps iOS running in the background; force-stopping or uninstalling the app
-  shuts it down cleanly.
-- **Native speed.** iOS code runs directly on your phone's CPU with no instruction
-  translation. After initial setup, iOS boots to the Home Screen in under a minute.
-- **Hardware-accelerated graphics (up to 120 FPS).** Metal runs on your phone's GPU via
-  Vulkan at up to your screen's refresh rate. Devices without a supported GPU are not
-  supported; CPU rendering can be chosen there, and is slow.
-- **Full-screen touch, gestures, keys, and sound.** Displays edge-to-edge around camera
-  cutouts, supports iOS edge swipes (Home, Control Center) and Android volume keys, and
-  plays iOS audio through your speaker.
-- **Internet access.** iOS apps share your Android device's outbound network connection,
-  while internal listening services stay confined to loopback.
-- **Install `.ipa` apps.** Share an `.ipa` file to iDroid or open it with *"Install in
-  iOS"* to install unencrypted builds onto the Home Screen. (App Store downloads are
-  encrypted and will not run.) The same installer accepts IPA-format `.tipa` files.
-  For downloads inside iOS, install **iDroid Assistant** in Android settings
-  within iDroid, then share a file from Files to iDroid and confirm in iOS.
-  This does not provide TrollStore privileges.
-- **Browse an Android folder in Files (experimental).** Choose *Shared Android folder*
-  in iDroid settings and grant read access to one folder. In the iOS assistant, tap
-  *Connect or refresh Android folder*, then enable *iDroid* in *Files → Browse → … → Edit*.
-  Update the assistant in iDroid settings after upgrading the bundled provider.
-  Refresh from the assistant after changes. Stopping sharing blocks new reads but
-  does not erase copies already downloaded to iOS.
+本分叉版继续保留上游兼容层和补充回退：
 
-## How it works
+- Android 10 缺少的 `memfd_create`、`pthread_cond_clockwait`、`sem_clockwait` 由 `libhost-compat.so` 预加载补齐。
+- GPU 宿主 C++ 二进制按 API 29 构建，避免直接引用 Android 11 的 clockwait 调用。
+- 无指针认证的非 PAC 内核最低支持到 Linux 4.14，较早内核缺少 `MAP_FIXED_NOREPLACE` 和 pidfd 时走普通回退路径。
+- 旧 NDK 头文件缺少的 arm64 系统调用号在 `kernel/syscall_compat.h` 中补齐，运行时仍会检查 `errno` 并降级。
 
-Android phones and iPhones share the arm64 architecture, so iDroid replaces only the kernel:
+### 个人仓库更新渠道
 
-- **`ikernel` plays XNU.** Every system call iOS makes is intercepted via `seccomp` and
-  answered by `ikernel` (BSD calls, Mach IPC, IOKit, and more).
-- **Real processes.** Each iOS process runs as a Linux process inside the app's sandbox,
-  sharing kernel state through shared memory.
-- **Metal on your GPU.** On supported GPUs, Metal is translated to Vulkan through
-  [reims-vgpu](https://github.com/steelbrain/reims-vgpu) and `metal2vulkan`, with CPU
-  rendering as fallback.
-- **Hardware described, not emulated.** The display, touch, volume keys, speaker, and motion
-  sensors (accelerometer, gyroscope, magnetometer, with device motion and which way up the
-  phone is held, so the screen turns with it) are exposed directly to iOS as its own devices.
+应用包名为 `dev.idroid.plus333`，应用名为 iDroid Plus 333。应用内更新检查、Release 页面、源码链接和 Issues 链接都指向本仓库：
 
-For technical details, see [docs/architecture.md](docs/architecture.md) and
-[gpu/README.md](gpu/README.md).
+- 源码仓库：`lqy20111226pm-arch/iDroid-Plus`
+- APK 下载：本仓库 Releases 页面
+- 上游归属：tiann/iDroid
 
-## Requirements
+不再把 APK 下载入口指向原版上游仓库。
 
-The in-app setup guide checks your device automatically. See
-[KNOWN-ISSUES.md](KNOWN-ISSUES.md) for current device and GPU compatibility.
+### 保持上游手势和基础行为
 
-| Requirement | Details |
+本版保留上游已有触摸、返回、边缘滑动和音量键逻辑，不新增手势映射。IPA 安装、网络连接、Android 文件夹共享、后台运行和固件准备流程沿用上游实现。
+
+## 工作原理
+
+Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做 CPU 模拟：
+
+- **`ikernel` 承接 XNU**：iOS 发出的系统调用通过 `seccomp` 拦截，由 `ikernel` 回答 BSD 调用、Mach IPC、IOKit 等请求。
+- **真实进程**：每个 iOS 进程作为应用沙箱内的 Linux 进程运行，通过共享内存共享内核状态。
+- **Metal 到 Vulkan**：受支持的 GPU 上，Metal 通过 reims-vgpu 和 metal2vulkan 转到 Vulkan；软件模式使用 SwiftShader，最后兜底为 CPU 窗口合成。
+- **硬件描述而非模拟**、显示、触摸、音量键、扬声器和运动传感器直接暴露给 iOS。
+
+技术细节见 [docs/architecture.md](docs/architecture.md) 和 [gpu/README.md](gpu/README.md)。
+
+## 设备要求
+
+首启动引导会自动检查设备。本版 APK 为 versionName `1.1.4`、versionCode `8`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库和签名校验；图形模式持久化和缺库回退还需要设备侧复核。
+
+| 要求 | 说明 |
 | --- | --- |
-| **Processor** | arm64 with LSE atomics |
-| **Kernel** | Linux 4.14+ without pointer authentication. With it, Linux 5.13+ or a kernel with PAC key control backported (e.g. Android 5.10 GKI). |
-| **Memory** | 6 GB RAM for iOS, 8 GB recommended. Support for 4 GB is experimental. Enable memory expansion if available. |
-| **Free storage** | 50 GB free (less when using a local IPSW file) |
-| **GPU** | Android 11 or later and a supported GPU ([KNOWN-ISSUES.md](KNOWN-ISSUES.md#gpu)). Other devices are not supported: iOS starts there only once you choose CPU rendering, which is slow. |
-| **Firmware** | iOS 27.2.1 for iPhone 14, downloaded from Apple's servers during setup (Apple's software, under Apple's license; complying with that license is up to you) |
+| **处理器** | arm64，支持 LSE 原子指令 |
+| **内核** | 无指针认证时支持 Linux 4.14 及以上；有 PAC 时需要 Linux 5.13 及以上，或厂商内核回填 PAC 密钥控制 |
+| **内存** | iOS 建议 8 GB，最低 6 GB；4 GB 支持属于实验性。可用内存不足时 Android 可能终止 iOS |
+| **存储** | 约 50 GB 可用空间；使用本地 IPSW 文件时需求可能降低 |
+| **GPU** | 受支持 Vulkan GPU 使用硬件模式。不兼容设备可选择软件 GPU 或 CPU 兜底，两者都由处理器承担绘制工作，速度和显示兼容性弱于硬件 GPU |
+| **固件** | 设置过程中从 Apple 服务器下载 iOS 固件。Apple 软件受 Apple 许可约束，合规使用由使用者负责 |
 
-## Getting started
+## 开始使用
 
-1. Download the latest `iDroid-*.apk` from
-   [Releases](https://github.com/tiann/iDroid/releases/latest), install it, and open it.
-   Untested builds of the latest code, made at every change, are the
-   [beta](https://github.com/tiann/iDroid/releases/tag/beta) pre-release; turn on
-   **Settings → Beta builds** to be offered them in the app.
-2. Follow the first-run setup guide:
-   - **Check device:** checks processor, kernel, memory, storage, and GPU.
-   - **Allow processes:** lifts Android's child-process ("phantom process") limit
-     (Developer options on Android 13+, ADB on Android 12) and allows background running.
-   - **Get firmware:** downloads the required firmware (~11 GB, resumable) from Apple's
-     servers, or lets you pick a local IPSW file already on your phone.
-   - **Prepare:** unpacks and prepares the firmware on the phone (about two minutes).
-3. **Boot iOS.** The first boot takes a few minutes at the Apple logo, like setting up a
-   newly restored iPhone. Later boots take under a minute and go straight to the Home Screen
-   (there is no lock screen, and the side button does not lock).
+1. 从本仓库 [Releases](https://github.com/lqy20111226pm-arch/iDroid-Plus/releases/latest) 下载 APK，安装后打开。上游 beta 预发布链接不属于本分叉版的下载渠道。
+2. 按首启动引导完成设备检查、进程权限、固件下载或本地 IPSW 选择、固件准备。
+3. 首次启动 iOS 需要几分钟，类似刚恢复的 iPhone。后续启动通常可进入主屏幕。
+4. 如果硬件 GPU 不可用，在图形模式中选择软件 GPU 或 CPU 兜底。软件模式仍可能卡顿，CPU 兜底最慢。
 
-### Running in Docker
+## 文档
 
-You can also run iDroid on an `arm64` Linux host (Linux 5.13+) or an Apple Silicon Mac
-(via OrbStack, Docker Desktop, or Colima) with at least 8 GB of RAM available to Docker
-(on macOS, allocate at least 8 GB to the Docker VM) and ~40 GB free disk:
-
-```sh
-docker run --rm -it \
-  --platform linux/arm64 \
-  --security-opt seccomp=unconfined \
-  -p 127.0.0.1:8080:8080 \
-  -v idroid-data:/data \
-  ghcr.io/tiann/idroid:latest
-```
-
-The image contains no Apple firmware: on first start, it downloads the required iOS
-firmware (~11 GB) from Apple's servers into the `idroid-data` volume and prepares the
-rootfs; subsequent runs reuse that volume. Once booted, open http://127.0.0.1:8080 for the
-interactive web viewer. See [Dockerfile](Dockerfile) and
-[docker-compose.yml](docker-compose.yml) to build locally or mount optional guest
-components.
-
-### Troubleshooting & bug reports
-
-Read [KNOWN-ISSUES.md](KNOWN-ISSUES.md) before opening an issue. To share logs for a bug
-report, long-press iDroid's icon → **Settings** → **Share logs** right after the problem
-(before reopening the app, as each boot overwrites the log) and attach the ZIP to a
-[bug report](https://github.com/tiann/iDroid/issues/new/choose).
-
-## Documentation
-
-Want to build iDroid from source, inspect how it works, or contribute?
-
-| Document | Contents |
+| 文档 | 内容 |
 | --- | --- |
-| [docs/building.md](docs/building.md) | Building from source, deploying from a computer, and host-side firmware setup |
-| [docs/development.md](docs/development.md) | Running tests, `ikernel` options, remote panel/audio tools, and debugging |
-| [docs/architecture.md](docs/architecture.md) | System internals, Android app details, host links, and repository layout |
-| [docs/compatibility.md](docs/compatibility.md) | Android 10 libc shim, GPU host API 29 target, kernel and syscall fallbacks |
-| [gpu/README.md](gpu/README.md) | Hardware rendering, GPU build, tests, and frame-rate benchmarks |
-| [docs/gpu/README.md](docs/gpu/README.md) | GPU engineering notes and driver workarounds |
-| [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Known issues, device requirements, and GPU support status |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Licensing rules, DCO sign-off, and clean-room policy |
+| [docs/building.md](docs/building.md) | 源码构建、APK 打包、SwiftShader 软件 Vulkan 构建和设备侧部署 |
+| [docs/development.md](docs/development.md) | 测试、`ikernel` 参数、远程面板、音频工具和调试方法 |
+| [docs/architecture.md](docs/architecture.md) | 系统内部结构、Android 应用细节、宿主链接和仓库布局 |
+| [docs/compatibility.md](docs/compatibility.md) | Android 10 兼容层、API 29 构建目标、内核和系统调用回退、三档图形说明 |
+| [gpu/README.md](gpu/README.md) | 硬件渲染、GPU 构建、测试和帧率基准 |
+| [docs/gpu/README.md](docs/gpu/README.md) | GPU 工程笔记和驱动兼容性 workaround |
+| [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | 已知问题、设备要求和 GPU 支持状态 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本更新记录，包含 1.1.4 code 8 的图形模式和兼容性说明 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 许可规则、DCO 签名和 clean-room 策略 |
+
+## 兼容边界
+
+以下项目无法在当前 Linux 构建环境生成，不属于本 APK 的完整功能：
+
+- 五个 iOS 守护进程，以及 Metal、watch、macOS bundle 属于 Objective-C 或 Mach-O 组件；Linux 缺少 iphoneos SDK、Mach-O 链接器和签名工具链。
+- 音频驱动和相机 ISP 是 guest 侧组件，需要在该组件对应的宿主环境构建。
+- 上游锁定的 Mesa Turnip 提交在当前环境不可达。
+
+这些缺失项是 Linux 工具链限制，不代表分叉版删除了上游源码。
 
 ## Legal
 
-iDroid is an independent project, not affiliated with or endorsed by Apple or Google.
-iOS and iPhone are trademarks of Apple Inc.; Android is a trademark of Google LLC.
+iDroid Plus 333 是独立分叉项目，不隶属于 Apple 或 Google，也未获得二者背书。iOS 和 iPhone 是 Apple Inc. 的商标，Android 是 Google LLC 的商标。
 
-This repository contains no firmware and no code of Apple's. `kernel/gen/` holds names of
-system calls and MIG routines taken from the tables in Apple's open-source XNU;
-`gpu/bundle/compat/` declares a few calls and records as those sources give them, and names
-one class of the firmware's IOGPU framework, for the link.
+仓库不含 Apple 固件和 Apple 代码。`kernel/gen/` 中的系统调用和 MIG 名称来自 Apple 开源 XNU 表格；`gpu/bundle/compat/` 只声明少量调用、记录类型和 IOGPU 框架类名用于链接。
 
-The Android robot in the app's icon and boot picture is reproduced or modified from work
-created and shared by Google and used according to terms described in the
-[Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
-The apple is the project's own drawing.
+应用图标和启动画面中的 Android 机器人基于 Google 以 Creative Commons 3.0 Attribution License 发布的作品复制或修改。苹果图形为本项目自绘。
 
 ## License
 
-Copyright (C) 2026 the iDroid authors (each commit's author, in the git history).
+Copyright (C) 2026 the iDroid authors，每个提交的作者以 Git 历史为准。
 
-iDroid is free software: you can redistribute it and/or modify it under the terms of the
-GNU General Public License as published by the Free Software Foundation, either version 3
-of the License, or (at your option) any later version ([LICENSE](LICENSE)). It is
-distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
-implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. Each source file
-names its license on its first line (`SPDX-License-Identifier`).
+iDroid 是自由软件：你可以按照 GNU General Public License 第三版或更新版本再发布和修改它，见 [LICENSE](LICENSE)。软件按现状提供，不附带任何明示或默示担保，包括适销性和特定用途适用性。每个源文件首行标注自身许可证，使用 SPDX-License-Identifier。
 
-As section 7(e) of the GPL allows, the license grants no rights under trademark law to the
-name "iDroid" or to the project's picture: a changed version takes a name and an icon of its
-own ([TRADEMARKS.md](TRADEMARKS.md)).
+按 GPL 第 7(e) 条，许可证不授予 “iDroid” 名称或项目图片的商标权利。修改版本需要使用自己的名称和图标，见 [TRADEMARKS.md](TRADEMARKS.md)。
 
-Other people's work in the repository and in the app stays under its own license:
+仓库和应用中使用的他人作品仍保留原许可证：
 
-- `gpu/patches/` holds changes to `reims-vgpu` and `metal2vulkan`, which are their authors'
-  under the GNU GPL (version 2 or later) or LGPL (version 3 or later); the patches, and
-  `gpu/bundle/compat/` that the bundle's build uses, carry those licenses
-  (`GPL-2.0-or-later OR LGPL-3.0-or-later`). The app carries the two built from their
-  sources at the commits `gpu/sources.lock` pins, with these patches.
-- `tools/fwprep/aea/` is blacktop's, under the MIT license
-  ([its LICENSE](tools/fwprep/aea/LICENSE)).
+- `gpu/patches/` 修改 reims-vgpu 和 metal2vulkan，上游作者保留各自 GPL 2.0 或更高版本、LGPL 3.0 或更高版本许可。
+- `tools/fwprep/aea/` 来自 blacktop，使用 MIT 许可证，见其 LICENSE 文件。
+- SwiftShader 作为软件 Vulkan 依赖，源码提交记录在 `gpu/sources.lock`。
 
-Contributions are under the license of the files they change, signed off under the
-Developer Certificate of Origin: [CONTRIBUTING.md](CONTRIBUTING.md).
+贡献代码时按所修改文件的许可证授权，并按 [CONTRIBUTING.md](CONTRIBUTING.md) 签署 DCO。
 
 ## Upstream and dependencies
 
-This fork is based on the upstream project:
+本分叉版基于上游项目：
 
-- Original authors: tiann and the upstream iDroid contributors; each source file keeps its original SPDX license header.
-- Upstream repository: [tiann/iDroid](https://github.com/tiann/iDroid)
+- 原作者：tiann 和上游 iDroid 贡献者；每个源文件保留原始 SPDX 许可证头。
+- 上游仓库：[tiann/iDroid](https://github.com/tiann/iDroid)
 
-The fork changes below do not replace upstream copyright or license terms.
-
-The GPU path is built from the pinned sources listed in `gpu/sources.lock`:
+分叉改动不替换上游版权或许可条款。GPU 链路按 `gpu/sources.lock` 锁定的源码构建：
 
 - [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu)
 - [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan)
 - [bylaws/libadrenotools](https://github.com/bylaws/libadrenotools)
 - [mesa/mesa](https://gitlab.freedesktop.org/mesa/mesa.git)
+- [google/SwiftShader](https://github.com/google/swiftshader.git)
 
-Fork changes: application package and display name changed to iDroid Plus 333; launcher icon unchanged; minimum non-PAC kernel lowered from 4.19 to 4.14 with compatibility fallbacks added. No upstream component was removed.
-
-Current fork build: version 1.1.3, versionCode 7. Android 10 runtime compat shim supplies memfd_create, pthread_cond_clockwait and sem_clockwait; the GPU host C++ binary targets API 29 so condition_variable links timedwait instead of the Android 11 clockwait call. The in-app updater checks this fork's GitHub releases and downloads the APK in-app before handing it to the installer.
+分叉改动包括：应用包名和显示名改为 iDroid Plus 333；首启动和设置页提供硬件 GPU、软件 GPU、CPU 兜底三档；旧 CPU 渲染偏好自动迁移；非 PAC 最低内核从上游 4.19 降到 4.14，并补充兼容回退；应用内更新和下载入口指向个人仓库。
