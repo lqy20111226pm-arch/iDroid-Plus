@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 #include <sys/file.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <sys/xattr.h>
 #include <cstdlib>
 

@@ -10,7 +10,7 @@
 #include <fcntl.h>
 #include <linux/futex.h>
 #include <sys/mman.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <time.h>
 #include <unistd.h>
 
@@ -179,6 +179,13 @@ void clear_outside_nesting(uint64_t lo, uint64_t hi) {
 }
 
 }  // namespace
+
+// MAP_FIXED_NOREPLACE landed in Linux 4.17. On older kernels (down to 4.14) fall back to
+// MAP_FIXED: reserve_all() runs before any guest mapping, so the fixed reservation cannot
+// clobber an existing one in this process.
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE MAP_FIXED
+#endif
 
 void reserve_all() {
   if (identity::mac()) g_guest_hi = kGuestHiMac;

@@ -147,6 +147,8 @@ struct Value {
 struct DictEntry {
   std::string first;
   Value second;
+  DictEntry() = default;
+  DictEntry(std::string k, Value v) : first(std::move(k)), second(std::move(v)) {}
 };
 
 inline const Value* Value::get(const char* key) const {

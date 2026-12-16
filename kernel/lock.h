@@ -4,7 +4,7 @@
 // holds it, so a guest thread cannot be interrupted while holding it).
 #pragma once
 #include <linux/futex.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <unistd.h>
 
 #include <atomic>

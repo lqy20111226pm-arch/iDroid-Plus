@@ -7,7 +7,7 @@
 
 #include <dirent.h>
 #include <fcntl.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <unistd.h>
 
 #include <cerrno>

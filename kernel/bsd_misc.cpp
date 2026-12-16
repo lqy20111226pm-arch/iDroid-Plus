@@ -7,7 +7,7 @@
 #include <unistd.h>
 #include <cerrno>
 #include <cstdio>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <fcntl.h>
 
 #include <atomic>

@@ -17,7 +17,7 @@
 #include <sys/vfs.h>
 #include <sys/socket.h>
 #include <sys/un.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <sys/time.h>
 #include <sys/uio.h>
 #include <sys/xattr.h>

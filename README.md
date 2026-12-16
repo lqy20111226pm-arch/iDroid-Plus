@@ -93,7 +93,7 @@ The in-app setup guide checks your device automatically. See
 | Requirement | Details |
 | --- | --- |
 | **Processor** | arm64 with LSE atomics |
-| **Kernel** | Linux 4.19+ without pointer authentication. With it, Linux 5.13+ or a kernel with PAC key control backported (e.g. Android 5.10 GKI). |
+| **Kernel** | Linux 4.14+ without pointer authentication. With it, Linux 5.13+ or a kernel with PAC key control backported (e.g. Android 5.10 GKI). |
 | **Memory** | 6 GB RAM for iOS, 8 GB recommended. Support for 4 GB is experimental. Enable memory expansion if available. |
 | **Free storage** | 50 GB free (less when using a local IPSW file) |
 | **GPU** | Android 11 or later and a supported GPU ([KNOWN-ISSUES.md](KNOWN-ISSUES.md#gpu)). Other devices are not supported: iOS starts there only once you choose CPU rendering, which is slow. |
@@ -202,3 +202,18 @@ Other people's work in the repository and in the app stays under its own license
 
 Contributions are under the license of the files they change, signed off under the
 Developer Certificate of Origin: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Upstream and dependencies
+
+This fork is based on the upstream project:
+
+- Upstream: [tiann/iDroid](https://github.com/tiann/iDroid)
+
+The GPU path is built from the pinned sources listed in `gpu/sources.lock`:
+
+- [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu)
+- [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan)
+- [bylaws/libadrenotools](https://github.com/bylaws/libadrenotools)
+- [mesa/mesa](https://gitlab.freedesktop.org/mesa/mesa.git)
+
+Fork changes: application package and display name changed to iDroid Plus 333; launcher icon unchanged; minimum non-PAC kernel lowered from 4.19 to 4.14 with compatibility fallbacks added. No upstream component was removed.

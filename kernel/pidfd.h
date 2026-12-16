@@ -4,7 +4,7 @@
 #ifdef __ANDROID__
 #include <android/api-level.h>
 #endif
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <unistd.h>
 
 #include <cerrno>

@@ -15,7 +15,7 @@
 #include <sys/statfs.h>
 #include <sys/time.h>
 #include <sys/xattr.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <unistd.h>
 
 #include <algorithm>

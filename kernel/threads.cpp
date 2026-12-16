@@ -6,7 +6,7 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <sys/resource.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <unistd.h>
 
 #include <atomic>

@@ -4,7 +4,7 @@
 // (layout version 1). Offsets from xnu osfmk/arm/cpu_capabilities.h.
 #include <sys/auxv.h>
 #include <sys/mman.h>
-#include <sys/syscall.h>
+#include "syscall_compat.h"
 #include <sys/sysinfo.h>
 #include <unistd.h>
 
