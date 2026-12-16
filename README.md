@@ -33,6 +33,7 @@ The GPU path is built from the pinned sources listed in `gpu/sources.lock`:
 
 Fork changes: application package and display name changed to iDroid Plus 333; launcher icon
 unchanged; minimum non-PAC kernel lowered from 4.19 to 4.14 with compatibility fallbacks added.
-No upstream component was removed.
+An Android 10 compat shim preloads `pthread_cond_clockwait` and `memfd_create` so the GPU host
+runs on API 29. No upstream component was removed.
 
-Version: 1.0.0, versionCode 3.
+Version: 1.1.0, versionCode 4.
