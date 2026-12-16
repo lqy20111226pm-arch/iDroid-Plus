@@ -208,7 +208,10 @@ Developer Certificate of Origin: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This fork is based on the upstream project:
 
-- Upstream: [tiann/iDroid](https://github.com/tiann/iDroid)
+- Original authors: tiann and the upstream iDroid contributors; each source file keeps its original SPDX license header.
+- Upstream repository: [tiann/iDroid](https://github.com/tiann/iDroid)
+
+The fork changes below do not replace upstream copyright or license terms.
 
 The GPU path is built from the pinned sources listed in `gpu/sources.lock`:
 
