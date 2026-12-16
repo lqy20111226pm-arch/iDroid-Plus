@@ -13,6 +13,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <semaphore.h>
 #include <stddef.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -30,6 +31,9 @@
 #ifndef SYS_memfd_create
 #define SYS_memfd_create 279
 #endif
+
+/* sem_clockwait did not exist on API 29 either; keep a defensive fallback so a
+ * future rebuild linked against Android 11 still loads on Android 10. */
 
 /*
  * bionic's memfd_create on Android 11 forwards to the kernel syscall directly;
@@ -57,4 +61,18 @@ int pthread_cond_clockwait(pthread_cond_t *cond, pthread_mutex_t *mutex,
         return pthread_cond_wait(cond, mutex);
     }
     return pthread_cond_timedwait(cond, mutex, abstime);
+}
+
+/*
+ * sem_clockwait waits on a named or unnamed semaphore until the deadline. On
+ * API 29 there is only sem_timedwait; it uses the same absolute timespec, so the
+ * clock argument is ignored and the portable timedwait is the matching fallback.
+ */
+COMPAT_EXPORT
+int sem_clockwait(sem_t *sem, clockid_t clock_id, const struct timespec *abstime) {
+    (void)clock_id;
+    if (abstime == NULL) {
+        return sem_wait(sem);
+    }
+    return sem_timedwait(sem, abstime);
 }
