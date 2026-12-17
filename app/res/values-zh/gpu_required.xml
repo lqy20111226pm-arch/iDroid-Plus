@@ -2,6 +2,7 @@
 <resources>
     <string name="gpu_required">iOS 需要能为它绘制的 GPU，这台设备的 GPU 不行。已安装的内容会保留。</string>
     <string name="gpu_unsupported">GPU 无法为 iOS 绘制：不支持这台设备。</string>
+    <string name="gpu_required_before">旧版本在这台设备上会自动改用处理器绘制 iOS。现在需要你自己选择，入口在本页底部。已安装的内容会保留。</string>
     <string name="gpu_required_android">硬件渲染需要 Android 11 或更新版本：不支持这台设备。</string>
     <string name="gpu_required_build">这个版本的 App 不带 GPU 支持。</string>
     <string name="gpu_required_report">反馈这台设备的 GPU 时，请复制下面的详情。</string>
@@ -19,4 +20,5 @@
     <string name="settings_graphics_software_detail">用处理器运行内置软件 Vulkan 驱动。速度低于硬件 GPU，但能为不兼容设备保留图形命令链路。</string>
     <string name="settings_graphics_cpu">CPU 兜底</string>
     <string name="settings_graphics_cpu_detail">使用现有 CPU 窗口合成兜底。速度最慢，部分界面和应用可能显示异常。</string>
+    <string name="settings_cpu_rendering_lighter">为减轻处理器负担，iPhone 以 2× 绘制，并打开 iOS 的“降低透明度”。在下次启动 iPhone 时生效。</string>
 </resources>
