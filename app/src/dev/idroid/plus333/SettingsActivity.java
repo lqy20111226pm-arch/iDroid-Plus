@@ -1421,6 +1421,18 @@ public final class SettingsActivity extends Activity {
         ui.row(rate, getString(R.string.settings_refresh), getString(refresh.detail),
                 R.string.settings_refresh_help, v -> chooseRefreshMode(refresh));
         ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
+        Gpu.RenderMode renderMode = Gpu.RenderMode.current(this);
+        LinearLayout gfx = group(null);
+        ui.row(gfx, getString(R.string.settings_graphics_mode), getString(renderMode.detail),
+                v -> chooseRenderMode(renderMode));
+        boolean softwareCompat = Gpu.softwareCompat(this);
+        ui.switchRow(gfx, getString(R.string.settings_software_compat),
+                getString(R.string.settings_software_compat_detail), softwareCompat,
+                (button, checked) -> {
+                    Gpu.saveSoftwareCompat(this, checked);
+                    button.post(this::render);
+                });
+        ui.footer(gfx, Device.current(this).words(getString(R.string.display_next_boot)));
         if (Gpu.cpuChosen(this)) {
             // Chosen in the guide, where the GPU could not draw for iOS: turned off from here.
             LinearLayout cpu = group(null);
@@ -1535,44 +1547,30 @@ public final class SettingsActivity extends Activity {
                     (button, checked) -> prefs.edit().putBoolean(MacControls.PREF_TOP_HANDLE, checked).apply());
             ui.footer(input, getString(R.string.settings_mac_touch_external));
         }
-        Gpu.RefreshMode refresh = Gpu.RefreshMode.current(this);
-        LinearLayout rate = group(null);
-        ui.row(rate, getString(R.string.settings_refresh), getString(refresh.detail),
-                R.string.settings_refresh_help, v -> chooseRefreshMode(refresh));
-        ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
-        Gpu.RenderMode renderMode = Gpu.RenderMode.current(this);
-        LinearLayout gfx = group(null);
-        ui.row(gfx, getString(R.string.settings_graphics_mode), getString(renderMode.detail),
-                v -> chooseRenderMode(renderMode));
-        boolean softwareCompat = Gpu.softwareCompat(this);
-        ui.switchRow(gfx, getString(R.string.settings_software_compat),
-                getString(R.string.settings_software_compat_detail), softwareCompat,
-                (button, checked) -> {
-                    Gpu.saveSoftwareCompat(this, checked);
-                    button.post(this::render);
-                });
-        ui.footer(gfx, Device.current(this).words(getString(R.string.display_next_boot)));
-        if (Gpu.carriesTurnip(this)) {
-            Gpu.DriverMode driver = Gpu.DriverMode.current(this);
-            Gpu.TurnipMode mode = Gpu.TurnipMode.current(this);
-            LinearLayout gpu = group(getString(R.string.settings_advanced_graphics));
-            row(gpu, getString(R.string.settings_gpu_driver), getString(driver.label),
-                    v -> chooseDriverMode(driver));
-            ui.row(gpu, getString(R.string.settings_turnip_mode),
-                    getString(R.string.settings_turnip_detail, getString(mode.label)),
-                    R.string.settings_turnip_help, v -> chooseTurnipMode(mode));
-            ui.footer(gpu, Device.current(this).words(getString(R.string.display_next_boot)));
-        }
-        if (Device.current(this) == Device.PHONE) {
-            // The features of the running iOS, apart from how it is shown.
-            LinearLayout guest = group(null);
-            row(guest, getString(R.string.nav_title), getString(R.string.nav_detail), v -> {
-                startActivity(new android.content.Intent(this, MainActivity.class)
-                        .setAction(GuestQuickActions.ACTION)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                                | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            });
+    }
+
+    private void apps() {
+        title.setText(R.string.settings_cat_apps);
+        Device current = Device.current(this);
+        LinearLayout g = group(null);
+        row(g, getString(R.string.ipa_pick), getString(R.string.ipa_pick_detail, current.system),
+                v -> InstallActivity.pick(this));
+        row(g, getString(R.string.ipa_history), getString(R.string.ipa_history_detail),
+                v -> { Installer.recover(this); InstallHistory.show(this); });
+        row(g, getString(R.string.share_install), getString(current == Device.PAD ? R.string.share_detail_pad : R.string.share_detail),
+                v -> Installer.manageHelper(this, current));
+        if (current == Device.PHONE)
+            row(g, getString(R.string.clip_title), getString(R.string.clip_detail), v -> GuestClipboard.menu(this));
+        row(g, getString(R.string.folder_title), getString(R.string.folder_detail),
+                v -> AndroidFolder.choose(this, current));
+    }
+
+    private void hardware() {
+        title.setText(R.string.settings_cat_hardware);
+        Device current = Device.current(this);
+        LinearLayout g;
+        if (current == Device.PHONE) {
+            g = group(null);
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             ui.switchRow(g, getString(R.string.settings_camera), getString(R.string.settings_camera_detail),
                     prefs.getBoolean(CameraLink.ENABLED, true),
@@ -1667,6 +1665,166 @@ public final class SettingsActivity extends Activity {
             modes[which].save(this);
             render();
         });
+    }
+
+    private String privilegeModeLabel(HostPrivilege.Mode mode) {
+        switch (mode) {
+            case OFF: return getString(R.string.settings_priv_mode_off);
+            case SHIZUKU: return getString(R.string.settings_priv_mode_shizuku);
+            case ROOT: return getString(R.string.settings_priv_mode_root);
+            default: return getString(R.string.settings_priv_mode_auto);
+        }
+    }
+
+    private String privilegeStatusText() {
+        HostPrivilege.Mode mode = HostPrivilege.getMode(this);
+        if (mode == HostPrivilege.Mode.OFF) return getString(R.string.settings_priv_status_off);
+        switch (HostPrivilege.activeTier()) {
+            case DIRECT_ROOT:
+                return getString(R.string.settings_priv_status_root);
+            case SHIZUKU_ROOT:
+                return getString(R.string.settings_priv_status_shizuku_root);
+            case SHIZUKU_ADB:
+                return getString(R.string.settings_priv_status_shizuku_adb);
+            default:
+                return getString(R.string.settings_priv_status_waiting, privilegeModeLabel(mode));
+        }
+    }
+
+    private void choosePrivilegeMode() {
+        HostPrivilege.Mode[] modes = {
+                HostPrivilege.Mode.OFF,
+                HostPrivilege.Mode.AUTO,
+                HostPrivilege.Mode.SHIZUKU,
+                HostPrivilege.Mode.ROOT
+        };
+        String[] labels = new String[modes.length];
+        HostPrivilege.Mode cur = HostPrivilege.getMode(this);
+        int selected = 1;
+        for (int i = 0; i < modes.length; i++) {
+            labels[i] = privilegeModeLabel(modes[i]);
+            if (modes[i] == cur) selected = i;
+        }
+        ui.choose(getString(R.string.settings_privilege), labels, selected, which -> {
+            HostPrivilege.setMode(this, modes[which], true);
+            render();
+        });
+    }
+
+    /** Inline three-way theme control: System, Light, Dark. */
+    private void themePicker(LinearLayout card) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(12), dp(16), dp(14));
+        box.setTag("setting:" + getString(R.string.settings_theme));
+        ui.label(box, getString(R.string.settings_theme), 17, ui.textPrimary);
+
+        String[] labels = {
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark)
+        };
+        final int current = ThemePrefs.mode(this);
+
+        android.widget.FrameLayout segments = new android.widget.FrameLayout(this);
+        segments.setClipToOutline(true);
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(getColor(R.color.segment_track));
+        track.setCornerRadius(dp(10));
+        segments.setBackground(track);
+
+        View thumb = new View(this);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(8));
+        pill.setColor(getColor(R.color.segment_selected));
+        thumb.setBackground(pill);
+        android.widget.FrameLayout.LayoutParams thumbParams =
+                new android.widget.FrameLayout.LayoutParams(dp(100), dp(28), Gravity.START | Gravity.CENTER_VERTICAL);
+        segments.addView(thumb, thumbParams);
+
+        LinearLayout labelRow = new LinearLayout(this);
+        labelRow.setOrientation(LinearLayout.HORIZONTAL);
+        labelRow.setPadding(dp(3), dp(3), dp(3), dp(3));
+        labelRow.setElevation(dp(1));
+        TextView[] items = new TextView[labels.length];
+        int rippleColor = (ui.textPrimary & 0x00FFFFFF) | 0x1F000000;
+
+        for (int i = 0; i < labels.length; i++) {
+            final int mode = i;
+            TextView item = new TextView(this);
+            item.setText(labels[i]);
+            item.setGravity(Gravity.CENTER);
+            item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            item.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            item.setContentDescription(labels[i]);
+            item.setTextColor(getColor(i == current ? R.color.text_primary : R.color.text_secondary));
+            android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf(rippleColor), null,
+                    new android.graphics.drawable.ColorDrawable(Color.WHITE));
+            item.setBackground(ripple);
+            item.setOnClickListener(v -> {
+                if (ThemePrefs.mode(this) == mode || !thumb.isEnabled()) return;
+                thumb.setEnabled(false);
+                animateThemeThumb(thumb, items[mode]);
+                animateThemeText(items, mode);
+                ThemePrefs.setMode(this, mode);
+                // Let the thumb finish sliding before the activity is rebuilt with the new
+                // resources; the stored mode is applied by attachBaseContext on recreate.
+                segments.postDelayed(this::recreate, 170);
+            });
+            items[i] = item;
+
+            LinearLayout.LayoutParams itemParams =
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+            itemParams.leftMargin = i == 0 ? 0 : dp(2);
+            itemParams.rightMargin = i == labels.length - 1 ? 0 : dp(2);
+            labelRow.addView(item, itemParams);
+        }
+        segments.addView(labelRow, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        segments.post(() -> {
+            if (current < 0 || current >= items.length) return;
+            View selected = items[current];
+            android.view.ViewGroup.LayoutParams lp = thumb.getLayoutParams();
+            lp.width = selected.getWidth();
+            thumb.setLayoutParams(lp);
+            thumb.setX(selected.getLeft());
+        });
+
+        LinearLayout.LayoutParams trackParams =
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38));
+        trackParams.topMargin = dp(10);
+        box.addView(segments, trackParams);
+        card.addView(box);
+    }
+
+    private void animateThemeThumb(View thumb, View target) {
+        thumb.animate().cancel();
+        thumb.animate()
+                .x(target.getLeft())
+                .setDuration(160)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.2f))
+                .start();
+        android.view.ViewGroup.LayoutParams lp = thumb.getLayoutParams();
+        if (lp.width != target.getWidth()) {
+            lp.width = target.getWidth();
+            thumb.setLayoutParams(lp);
+        }
+    }
+
+    private void animateThemeText(TextView[] items, int selected) {
+        for (int i = 0; i < items.length; i++) {
+            final TextView item = items[i];
+            int target = getColor(i == selected ? R.color.text_primary : R.color.text_secondary);
+            android.animation.ValueAnimator color = android.animation.ValueAnimator.ofArgb(
+                    item.getCurrentTextColor(), target);
+            color.setDuration(130);
+            color.addUpdateListener(animator ->
+                    item.setTextColor((Integer) animator.getAnimatedValue()));
+            color.start();
+        }
     }
 
     private void chooseRefreshMode(Gpu.RefreshMode current) {

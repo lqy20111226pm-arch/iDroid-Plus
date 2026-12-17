@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.33`、versionCode `25`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库和签名校验；图形模式持久化和缺库回退还需要设备侧复核。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.34`、versionCode `26`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库和签名校验；图形模式持久化和缺库回退还需要设备侧复核。
 
 | 要求 | 说明 |
 | --- | --- |
@@ -94,7 +94,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 | [gpu/README.md](gpu/README.md) | 硬件渲染、GPU 构建、测试和帧率基准 |
 | [docs/gpu/README.md](docs/gpu/README.md) | GPU 工程笔记和驱动兼容性 workaround |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | 已知问题、设备要求和 GPU 支持状态 |
-| [CHANGELOG.md](CHANGELOG.md) | 版本更新记录，包含 1.20 code 13 的 GPU 加速优化、传感器加固和兼容性说明 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本更新记录，包含上游合并、崩溃根因与修复、GPU 兜底、重复实现清理和日志反馈通道说明 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 许可规则、DCO 签名和 clean-room 策略 |
 
 ## 兼容边界

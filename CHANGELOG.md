@@ -1,5 +1,61 @@
 # 更新日志
 
+## 1.34 code 26 — 2026-12-17
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.34`
+- versionCode：`26`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.34-code26.apk`
+- 源码归档：`iDroid-Plus-source-1.34-code26.zip`
+
+### 合并范围
+
+- 合并上游 `upstream/main`，tip `e8f8d3c0f891f1e9f5610ba3733294df0a3aa63c`，merge-base `c81713642c46ec04802ed4d4d92f29d700ec1a87`，共纳入上游 187 个提交；本地检查点 `b417204` 与上游 tip 形成双父合并提交 `3e55457`。
+- 合并入库 441 个文件，无冲突标记、无未跟踪残留；源码目录由上游 `dev/idroid/panel` 整体适配为本分叉包名 `dev/idroid/plus333`，Manifest `package` 与 JNI 导出符号同步改名，复核 `app/src/`、`docs/` 无 `dev.idroid.panel` 残留。
+- 上游新增的 Java 类（HostPrivilege、PrivilegeBinderProvider、PrivilegeRootServer、SafeModeNotice、SileoBootstrap、SileoDownload、ThemePrefs、UpdateFeed、UpdateSite、VideoEncoderLink、VolumeKeys 等）随合并进入；本分叉独有类 `CrashLog.java`、`UpdateApkProvider.java`、`UpdateCheck` 内 APK 内下载与安装逻辑、`host-compat.c` Android 10 shim 全部保留。
+- 上游线程模型、锁结构与防御性加固逐字保留；本轮未重写上游线程模型，未改动预编译 Rust vgpu 库，未重编 gpu-host C++ 二进制。
+
+### 崩溃根因与修复
+
+- 崩溃样本来自 HUAWEI BAH3-W09（Kirin 810，Android 10 API 29，内核 4.14.116，约 6.1 GB 内存）。Java 层先出现 `OutOfMemoryError: pthread_create (1040KB stack) failed: Out of memory`，栈分布在 `MainActivity.watchBoot`（启动线程）、`UpdateCheck.check`（update-check 线程，由设置页检查更新触发）、`CameraLink.<init>`（camera-link 线程）；随后 RenderThread 原生线程 `pthread_create failed: clone failed: Out of memory`，`libc++abi: terminating with uncaught exception of type std::__1::system_error: thread constructor failed: Out of memory`，触发 SIGABRT。
+- 线程生命周期复核结论：`MainActivity.bootWatch` 带存活与 generation 守卫复用；`UpdateCheck.check` 启动侧有 `launched` 标志去重、设置页 `checking` 布尔守卫；`CameraLink` 在 `openCameraLink` 有非空守卫，`onStop` 调 `pause`、`onDestroy` 调 `close` 并退出 socket 线程；BatteryLink、WifiLink、MicLink、MotionLink、HapticLink、AudioLink、PanelLink、VolumeLink、TorchLink、FirmwareDownload 等链接模式与上游一致，FirmwareDownload workers 全部 join；全仓仅 `Installer.java` 使用 `Executors.newSingleThreadExecutor()`，无共享线程池。Java 侧未发现可被消除的重复启动，线程 OOM 属于设备内存与线程上限环境压力，故不改动上游线程模型。
+- 合并冲突解决时丢失的上游方法已补回：`SettingsActivity` 的 `themePicker`、`animateThemeThumb`、`animateThemeText`、`privilegeModeLabel`、`privilegeStatusText`、`choosePrivilegeMode`、`apps`、`hardware` 共 8 个方法从上游同名文件恢复；同时移除被错误并入 `controls()` 的重复 guest、相机、麦克风、音频块（这些归属 `hardware()`），本分叉的图形模式与软件兼容开关行归位到 `display()`。
+- `MacDesktop` 恢复 `FULL_RANGE_COLOR_OPTIONS` 常量，移除误留的未用 `VIDEO_BIT_RATE`；`SettingsActivity` 的 `LAN` 权限常量改用字符串字面量 `android.permission.ACCESS_LOCAL_NETWORK`，规避本地 android-36 jar 未导出该字段导致的编译错误；Manifest 权限声明保持不变。
+- gpu-host C++ `std::thread` 未捕获异常先评估 Java 层规避；本轮未重编 NDK C++ host。若设备复现原生线程 OOM，优先释放链接线程与后台服务，再评估 host 二进制单独链接预编译 `.so` 重编。
+
+### GPU 兜底
+
+- 复核 `drivers()`：软件模式 `RenderMode.SOFTWARE` 且存在软件驱动时仅选 SOFTWARE；兼容开关开启时按 SYSTEM、TURNIP、PANVK、SOFTWARE 顺序；默认链为 SYSTEM、TURNIP、PANVK。SOFTWARE 仅在显式选择软件模式或兼容开关开启时进入自动链。
+- SOFTWARE 驱动经 `--env IDROID_VULKAN_DRIVER_NAME=libvk_swiftshader.so` 与 `--driver libs` 指定，host 导出 `IDROID_VULKAN_DRIVER_DIR`、`HOOK_DIR` 并 LD_PRELOAD shim，`vulkan_shim.c` 经 adrenotools 或 dlopen 加载；打包的 SwiftShader `libvk_swiftshader.so` 位于 `lib/arm64-v8a/`。
+- `cpuAllowed(c, home)` = `cpuChosen(c) || no-gpu` 标记文件存在；`Probe.cpuRendering()` 对 SERVICES、NO_HOST、REFUSED 返回 true；`safeBoot` 闸门在 `!cpuAllowed && probe.cpuRendering()` 时抛出 `gpu_required`。即硬件 GPU 与软件 GPU 均被拒时，CPU 兜底需显式选择 CPU 渲染或放置 `no-gpu` 标记，避免静默拒绝启动。
+- 预编译原生库齐备：`libgpuhost.so`、`libreims_vgpu.so`、`libreims_vgpu_compile.so`、`libidroid_vulkan.so`、`libvk_swiftshader.so`、`libhost-compat.so` 等 14 个 arm64-v8a 库全部进入 APK。
+
+### 重复实现清理
+
+- 仅合并真正重复的辅助逻辑；上游线程模型与本分叉防御性判空加固（Kernel、CameraLink、NetworkLink、WifiLink、Gpu、AppCrashes、DisplayLink、ExitReport、GuestClipboard、GuestQuickActions、LocationLink、MotionLink、PanelOutbox 等）全部保留，未为精简删掉已验证行为。
+- 扫描到的同名方法命中均为匿名内部类回调、枚举覆写或接口实现，属正常结构，未强行合并；未发现跨文件可安全去重的重复辅助方法。
+
+### 日志反馈通道
+
+- 复用现有 `LogShare.collect` / `LogShare.share`：`collect` 在原有 iOS crash 归档基础上新增 `appCrashReports`，把应用 `filesDir/crashes/` 下 `crash-<pid>-<stamp>.txt` 以 `app-crash/` 前缀纳入 ZIP 归档，沿用既有报告数量上限与尾部截断；分享走 `ACTION_SEND application/zip`。
+- 设置页保留既有 `shareLogs()`、`previewLogs()`、`feedback()`、`showCrashes()` 入口；`feedback()` 弹二选一：带设备详情打开带 `bug.yml` 模板的 Issues 新建页，或不带详情进入 GitHub Issues 选择页；退出报告流程复用 `LogShare.shareSummary` 摘要分享，未额外新增按钮。
+- 反馈目标指向本分叉仓库 `lqy20111226pm-arch/iDroid-Plus`：`UpdateCheck.REPO` 与 `SettingsActivity.SOURCE` 均指向该仓库，Issues 地址为 `https://github.com/lqy20111226pm-arch/iDroid-Plus/issues/new`。
+
+### 反馈方式（遇到 bug 时请按此操作）
+
+- 遇到崩溃、黑屏、启动失败或显示异常时，请在应用设置页使用自带日志通道导出日志 ZIP，把 ZIP 上传到本分叉仓库 Issues：`https://github.com/lqy20111226pm-arch/iDroid-Plus/issues/new`。反馈中附带设备型号、Android 版本、内核版本与图形模式选择；下次更新将优先查看带日志附件的反馈，无日志的描述难以定位原生层与线程层问题。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29（`aarch64-linux-android29-clang`），Go 1.23.0 构建 `libfwprep.so`；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验：`package=dev.idroid.plus333 versionCode=26 versionName=1.34`；dex 内含全部 `dev.idroid.plus333` 类；签名校验通过。
+- APK SHA-256：`57dca16ea0c5c5a2bc9e0a749e352061dda22eae77681401610ccf45a4de6526`
+- 源码包 SHA-256：`10a07c3bb74444559b748b5078fef605344575c8a9afe72ec30a8d6eab6895f1`
+
 ## 1.33 code 25 — 2026-12-17
 
 ### 版本信息
