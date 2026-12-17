@@ -1,0 +1,197 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0ef4a68..7efe3ff 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -256,6 +256,12 @@ set(SOURCE_DIR ${SWIFTSHADER_DIR}/src)
+ set(THIRD_PARTY_DIR ${SWIFTSHADER_DIR}/third_party)
+ set(TESTS_DIR ${SWIFTSHADER_DIR}/tests)
+ 
++if(ANDROID)
++    include_directories("${SWIFTSHADER_DIR}/include/Android")
++    add_definitions(-Dpthread_cond_clockwait=swiftshader_pthread_cond_clockwait)
++    add_definitions(-include "${SWIFTSHADER_DIR}/include/Android/swiftshader_pthread_compat.h")
++endif()
++
+ ###########################################################
+ # Initialize submodules
+ ###########################################################
+@@ -794,6 +800,8 @@ elseif(APPLE)
+     find_library(IOSURFACE_FRAMEWORK IOSurface)
+     find_library(METAL_FRAMEWORK Metal)
+     set(OS_LIBS "${COCOA_FRAMEWORK}" "${QUARTZ_FRAMEWORK}" "${CORE_FOUNDATION_FRAMEWORK}" "${IOSURFACE_FRAMEWORK}" "${METAL_FRAMEWORK}")
++elseif(ANDROID)
++    set(OS_LIBS log nativewindow)
+ endif()
+ 
+ ###########################################################
+@@ -854,6 +862,8 @@ elseif(APPLE)
+     target_compile_definitions(vk_base INTERFACE "VK_USE_PLATFORM_METAL_EXT")
+ elseif(FUCHSIA)
+     target_compile_definitions(vk_base INTERFACE "VK_USE_PLATFORM_FUCHSIA")
++elseif(ANDROID)
++    target_compile_definitions(vk_base INTERFACE "VK_USE_PLATFORM_ANDROID_KHR")
+ else()
+     message(FATAL_ERROR "Platform does not support Vulkan yet")
+ endif()
+diff --git a/include/Android/android/api-level.h b/include/Android/android/api-level.h
+index 2d2f096..b03f661 100644
+--- a/include/Android/android/api-level.h
++++ b/include/Android/android/api-level.h
+@@ -33,6 +33,6 @@
+  * Magic version number for a current development build, which has
+  * not yet turned into an official release.
+  */
+-#define __ANDROID_API__ 10000
++#define __ANDROID_API__ 29
+ 
+ #endif /* ANDROID_API_LEVEL_H */
+diff --git a/src/Vulkan/CMakeLists.txt b/src/Vulkan/CMakeLists.txt
+index bd05b0f..96a6336 100644
+--- a/src/Vulkan/CMakeLists.txt
++++ b/src/Vulkan/CMakeLists.txt
+@@ -19,6 +19,7 @@ set(ROOT_PROJECT_COMPILE_OPTIONS
+ 
+ set(VULKAN_SRC_FILES
+     libVulkan.cpp
++    android_compat.cpp
+     main.cpp
+     resource.h
+     Version.hpp
+@@ -48,6 +49,8 @@ set(VULKAN_SRC_FILES
+     VkDeviceMemory.hpp
+     VkDeviceMemoryExternalHost.cpp
+     VkDeviceMemoryExternalHost.hpp
++    VkDeviceMemoryExternalAndroid.cpp
++    VkDeviceMemoryExternalAndroid.hpp
+     VkDeviceMemoryExternalLinux.hpp
+     VkEvent.hpp
+     VkFence.hpp
+@@ -217,6 +220,8 @@ elseif(APPLE)
+     set(VULKAN_API_LIBRARY_NAME "libvulkan.dylib")
+ elseif(FUCHSIA)
+     set(VULKAN_API_LIBRARY_NAME "libvulkan.so")
++elseif(ANDROID)
++    set(VULKAN_API_LIBRARY_NAME "libvk_swiftshader.so")
+ else()
+     message(FATAL_ERROR "Platform does not support Vulkan yet")
+ endif()
+diff --git a/src/Vulkan/VkConfig.hpp b/src/Vulkan/VkConfig.hpp
+index cc4e3b9..6e1bc29 100644
+--- a/src/Vulkan/VkConfig.hpp
++++ b/src/Vulkan/VkConfig.hpp
+@@ -118,6 +118,7 @@ static_assert(MAX_MEMORY_ALLOCATION_SIZE <= 0x80000000ull, "maxMemoryAllocationS
+ #	define SWIFTSHADER_EXTERNAL_MEMORY_OPAQUE_FD 1
+ #	define SWIFTSHADER_EXTERNAL_SEMAPHORE_OPAQUE_FD 1
+ #elif defined(__ANDROID__)
++#	define SWIFTSHADER_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER 1
+ #	define SWIFTSHADER_EXTERNAL_SEMAPHORE_OPAQUE_FD 1
+ #endif
+ #if defined(__APPLE__)
+diff --git a/src/Vulkan/VkDeviceMemoryExternalAndroid.cpp b/src/Vulkan/VkDeviceMemoryExternalAndroid.cpp
+index 01813c6..376728e 100644
+--- a/src/Vulkan/VkDeviceMemoryExternalAndroid.cpp
++++ b/src/Vulkan/VkDeviceMemoryExternalAndroid.cpp
+@@ -21,7 +21,10 @@
+ #include "VkStringify.hpp"
+ #include "System/Debug.hpp"
+ 
+-namespace {
++namespace
++{
++constexpr uint32_t AHARDWAREBUFFER_FORMAT_YV12 = 0x20;
++constexpr uint32_t AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM = 0x07;
+ 
+ uint32_t GetAHBFormatFromVkFormat(VkFormat format)
+ {
+diff --git a/src/Vulkan/VkGetProcAddress.cpp b/src/Vulkan/VkGetProcAddress.cpp
+index e9c328b..b2f0556 100644
+--- a/src/Vulkan/VkGetProcAddress.cpp
++++ b/src/Vulkan/VkGetProcAddress.cpp
+@@ -834,11 +834,13 @@ hwvulkan_device_t hal_device = {
+ 	    .tag = HARDWARE_DEVICE_TAG,
+ 	    .version = HWVULKAN_DEVICE_API_VERSION_0_1,
+ 	    .module = &HAL_MODULE_INFO_SYM.common,
++	    .reserved = {},
+ 	    .close = CloseDevice,
+ 	},
+ 	.EnumerateInstanceExtensionProperties = vkEnumerateInstanceExtensionProperties,
+ 	.CreateInstance = vkCreateInstance,
+ 	.GetInstanceProcAddr = vkGetInstanceProcAddr,
++	.reserved = {},
+ };
+ 
+ int OpenDevice(const hw_module_t *module, const char *id, hw_device_t **device)
+@@ -861,7 +863,10 @@ extern "C" hwvulkan_module_t HAL_MODULE_INFO_SYM = {
+ 	    .name = "Swiftshader Pastel",
+ 	    .author = "Google",
+ 	    .methods = &module_methods,
+-	}
++	    .dso = nullptr,
++	    .reserved = {},
++	},
++	.dso = nullptr,
+ };
+ 
+ #endif  // __ANDROID__
+diff --git a/src/Vulkan/VkImage.cpp b/src/Vulkan/VkImage.cpp
+index b18f8ee..d6c73bd 100644
+--- a/src/Vulkan/VkImage.cpp
++++ b/src/Vulkan/VkImage.cpp
+@@ -320,53 +320,10 @@ void Image::bind(DeviceMemory *pDeviceMemory, VkDeviceSize pMemoryOffset)
+ #ifdef __ANDROID__
+ VkResult Image::prepareForExternalUseANDROID() const
+ {
+-	VkExtent3D extent = getMipLevelExtent(VK_IMAGE_ASPECT_COLOR_BIT, 0);
+-
+-	AHardwareBuffer_Desc ahbDesc = {};
+-	ahbDesc.width = extent.width;
+-	ahbDesc.height = extent.height;
+-	ahbDesc.layers = 1;
+-	ahbDesc.format = static_cast<uint32_t>(backingMemory.nativeBufferInfo.format);
+-	ahbDesc.usage = static_cast<uint64_t>(backingMemory.nativeBufferInfo.usage);
+-	ahbDesc.stride = static_cast<uint32_t>(backingMemory.nativeBufferInfo.stride);
+-
+-	AHardwareBuffer *ahb = nullptr;
+-	if(AHardwareBuffer_createFromHandle(&ahbDesc, backingMemory.nativeBufferInfo.handle, AHARDWAREBUFFER_CREATE_FROM_HANDLE_METHOD_CLONE, &ahb) != 0)
+-	{
+-		return VK_ERROR_OUT_OF_DATE_KHR;
+-	}
+-	if(!ahb)
+-	{
+-		return VK_ERROR_OUT_OF_DATE_KHR;
+-	}
+-
+-	ARect ahbRect = {};
+-	ahbRect.left = 0;
+-	ahbRect.top = 0;
+-	ahbRect.right = static_cast<int32_t>(extent.width);
+-	ahbRect.bottom = static_cast<int32_t>(extent.height);
+-
+-	AHardwareBuffer_Planes ahbPlanes = {};
+-	if(AHardwareBuffer_lockPlanes(ahb, AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, /*fence=*/-1, &ahbRect, &ahbPlanes) != 0)
+-	{
+-		return VK_ERROR_OUT_OF_DATE_KHR;
+-	}
+-
+-	int imageRowBytes = rowPitchBytes(VK_IMAGE_ASPECT_COLOR_BIT, 0);
+-	int bufferRowBytes = backingMemory.nativeBufferInfo.stride * getFormat().bytes();
+-	ASSERT(imageRowBytes <= bufferRowBytes);
+-
+-	uint8_t *srcBuffer = static_cast<uint8_t *>(deviceMemory->getOffsetPointer(0));
+-	uint8_t *dstBuffer = static_cast<uint8_t *>(ahbPlanes.planes[0].data);
+-	for(uint32_t i = 0; i < extent.height; i++)
+-	{
+-		memcpy(dstBuffer + (i * bufferRowBytes), srcBuffer + (i * imageRowBytes), imageRowBytes);
+-	}
+-
+-	AHardwareBuffer_unlock(ahb, /*fence=*/nullptr);
+-	AHardwareBuffer_release(ahb);
+-
+-	return VK_SUCCESS;
++	// This fork loads SwiftShader as an internal software Vulkan driver. The legacy
++	// Android native-buffer swapchain path is not exposed here, and its private NDK
++	// AHB handle entry point is unavailable in the public Android NDK.
++	return VK_ERROR_OUT_OF_DATE_KHR;
+ }
+ 
+ VkDeviceMemory Image::getExternalMemory() const

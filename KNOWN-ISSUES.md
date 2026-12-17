@@ -1,5 +1,9 @@
 # Known issues
 
+This file preserves upstream historical issue notes. The fork's issue tracker and APK
+download are in the personal iDroid-Plus repository; old upstream release and issue
+links below are attribution to the upstream history, not download entries for this fork.
+
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
@@ -77,13 +81,16 @@ Processors without `paca`/`pacg` (such as the Dimensity 9500): #68 removed that 
 
 ## GPU
 
-A device whose GPU cannot draw for iOS is not supported: the setup guide stops at its GPU
-step. CPU rendering can be chosen there. It is slow: animations and scrolling stutter, and
-some screens and apps do not draw correctly. That is expected, and reports of it are not
-looked into. Earlier versions drew on the CPU there without asking.
+A device whose GPU cannot draw for iOS can choose software GPU or CPU fallback in this
+fork. Software GPU loads the bundled SwiftShader Vulkan driver on the processor; it keeps
+the graphics command path but remains slower than a working hardware GPU. CPU fallback is
+the existing window-compositing path and is the slowest mode. Animations and scrolling may
+stutter, and some screens and apps may draw incorrectly. That performance and compatibility
+limit is expected, not a hardware-GPU bug. Earlier upstream versions drew on the CPU without
+asking.
 
-Android 10 is among those devices: the GPU host and its Vulkan library need Android 11 or
-later, independent of the Linux kernel version.
+Android 10 devices load `libhost-compat.so` for the libc symbols missing below Android 11;
+the GPU host targets API 29. System Vulkan availability still depends on the device driver.
 
 | GPU | State |
 | --- | --- |
@@ -99,10 +106,10 @@ helper lane, where the slower sampled path would read the correct texel. A plain
 `[[color(n)]]` fetch that does not feed a derivative is unaffected; the fault needs that
 narrow shader shape and a triangle edge in the same pixel.
 
-That is the case when the guide's "Graphics" item says the GPU cannot draw for iOS. To ask for a
-GPU, give its tracking issue a 👍 or write in
-[Discussions](https://github.com/tiann/iDroid/discussions/categories/ideas), rather than opening
-an issue.
+That is the case when the guide's "Graphics" item says the GPU cannot draw for iOS. For this
+fork, report the device in the personal repository's
+[Issues](https://github.com/lqy20111226pm-arch/iDroid-Plus/issues/new/choose). The upstream
+Discussions link in older notes belongs to tiann/iDroid history.
 
 ## The signing key
 
@@ -114,5 +121,5 @@ official app. Sign your own builds with your own key and package name
 
 Long-press iDroid's icon → **Settings** → **Share logs**, after the problem and before opening the
 app again (each boot overwrites the log), and attach the ZIP file to a
-[bug report](https://github.com/tiann/iDroid/issues/new/choose). A report without logs is closed
-at once; reply to it with them and it is reopened.
+[personal repository bug report](https://github.com/lqy20111226pm-arch/iDroid-Plus/issues/new/choose).
+A report without logs is closed at once; reply to it with them and it is reopened.

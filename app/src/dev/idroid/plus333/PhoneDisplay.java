@@ -45,6 +45,7 @@ final class PhoneDisplay {
     }
 
     PhoneDisplay effective(java.util.List<String> args) {
+        if (args == null) return this;
         int i = args.lastIndexOf("--phone-display");
         if (i < 0 && args.contains("--panel")) return null;
         if (i < 0) return standard() ? null : this;

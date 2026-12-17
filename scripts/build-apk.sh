@@ -19,11 +19,11 @@ O=build/apk
 # VERSION_CODE give them.
 if [ -z "$VERSION_NAME" ]; then
   VERSION_NAME="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')"
-  [ -n "$VERSION_NAME" ] || { VERSION_NAME=1.1.3; echo "build-apk.sh: no git tag: version $VERSION_NAME"; }
+  [ -n "$VERSION_NAME" ] || { VERSION_NAME=1.20; echo "build-apk.sh: no git tag: version $VERSION_NAME"; }
 fi
 if [ -z "$VERSION_CODE" ]; then
   VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null)"
-  [ -n "$VERSION_CODE" ] || { VERSION_CODE=7; echo "build-apk.sh: no git history: version code 7"; }
+  [ -n "$VERSION_CODE" ] || { VERSION_CODE=13; echo "build-apk.sh: no git history: version code 13"; }
 fi
 # A tool's wrapper may be a batch file rather than a plain file: the Windows SDK ships
 # d8.bat and apksigner.bat, while aapt2 and zipalign ship as .exe, which the shell finds by

@@ -40,6 +40,7 @@ final class ExitReport {
         Process child = watched;
         watched = null;
         if (child == null || child.isAlive()) return;
+        if (c == null) return;
         int code = child.exitValue();
         if (!Kernel.expectedExit(code)) save(c, code, (SystemClock.elapsedRealtime() - started) / 1000,
                 ExitSummary.category(Kernel.why(c)));

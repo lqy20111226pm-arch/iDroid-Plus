@@ -35,10 +35,12 @@ final class PanelOutbox {
     private long sentTime;
 
     void enqueueInput(boolean hasTime, long nanos, byte[] payload) {
+        if (payload == null) return;
         inputQueue.addLast(new Event(hasTime, nanos, payload));
     }
 
     boolean enqueueSensor(long nanos, byte[] payload) {
+        if (payload == null) return false;
         if (sensorQueue.size() > MAX_SENSOR_BACKLOG) return false;
         sensorQueue.addLast(new Event(true, nanos, payload));
         return true;
@@ -65,6 +67,7 @@ final class PanelOutbox {
         int len = 0;
         while (!q.isEmpty()) {
             Event next = q.peekFirst();
+            if (next == null || next.payload == null) break;
             boolean emitTime = next.hasTime && next.nanos != sentTime;
             int need = (emitTime ? TIME_SIZE : 0) + next.payload.length;
             if (len > 0 && len + need > batch.length) break;

@@ -14,7 +14,8 @@ Developer and technical documentation for iDroid.
 - [PACGA without a signal](pacga.md) — how `ikernel` rewrites the shared cache's trapping
   `pacga` to stubs on cores without pointer authentication.
 - [Compatibility layer](compatibility.md) — Android 10 libc shim, GPU host API 29
-  target, kernel and syscall fallbacks for older devices.
+  target, kernel and syscall fallbacks, hardware, SwiftShader software, and CPU
+  fallback render modes.
 - [GPU engineering notes](gpu/README.md) — deep-dive investigations and Vulkan driver
   workarounds (for GPU architecture, build, tests, and benchmarks, see
   [gpu/README.md](../gpu/README.md)).
@@ -26,6 +27,7 @@ Developer and technical documentation for iDroid.
   coding agents.
 - [KNOWN-ISSUES.md](../KNOWN-ISSUES.md) — known user-facing issues, device requirements, and
   GPU support status.
+- [CHANGELOG.md](../CHANGELOG.md) — version history and the 1.20 code 13 GPU and sensor hardening notes.
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — license headers, DCO sign-off, and clean-room
   rules.
 - [TRADEMARKS.md](../TRADEMARKS.md) — rules for using the iDroid name and logo.

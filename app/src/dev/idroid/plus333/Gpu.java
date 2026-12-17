@@ -67,6 +67,7 @@ final class Gpu {
      */
     static final String TURNIP = "libvulkan_freedreno.so";
     static final String PANVK = "libvulkan_panfrost.so";
+    static final String SOFTWARE_VK = "libvk_swiftshader.so";
     private static final String SHIM = "libidroid_vulkan.so";
     /** Beside the root: the driver the last host that took a device had ("system", "turnip", "panvk"). */
     static final String DRIVER = "gpu-driver";
@@ -74,7 +75,8 @@ final class Gpu {
     enum Driver {
         SYSTEM("system", "the device's driver"),
         TURNIP("turnip", "Turnip"),
-        PANVK("panvk", "PanVK");
+        PANVK("panvk", "PanVK"),
+        SOFTWARE("software", "SwiftShader");
         final String id, label;
         Driver(String id, String label) { this.id = id; this.label = label; }
     }
@@ -105,7 +107,29 @@ final class Gpu {
     private static boolean prefersTurnipSoc() {
         if (android.os.Build.VERSION.SDK_INT < 31) return false;
         String soc = android.os.Build.SOC_MODEL;
-        return "SM6475".equalsIgnoreCase(soc);
+        if (soc == null) return false;
+        soc = soc.trim();
+        if ("SM6475".equalsIgnoreCase(soc)) return true;
+        // Known Qualcomm Adreno SoC families: let the Turnip attempt come first on them.
+        String upper = soc.toUpperCase(java.util.Locale.ROOT);
+        return upper.startsWith("SM8") || upper.startsWith("SM7") || upper.startsWith("SM6")
+                || upper.startsWith("SDM") || upper.startsWith("SC") || upper.contains("QCOM");
+    }
+
+    /** Broad chipset vendor label for diagnostics; unknown where the model string gives no clue. */
+    static String hardwareVendor(Context c) {
+        String soc = android.os.Build.SOC_MODEL;
+        if (soc == null || soc.trim().isEmpty()) {
+            soc = android.os.Build.HARDWARE != null ? android.os.Build.HARDWARE : "";
+        }
+        if (soc == null || soc.trim().isEmpty()) return "unknown";
+        soc = soc.trim().toUpperCase(java.util.Locale.ROOT);
+        if (soc.startsWith("SM") || soc.startsWith("SDM") || soc.startsWith("SC") || soc.contains("QCOM"))
+            return "qualcomm";
+        if (soc.startsWith("MT") || soc.startsWith("HELIO") || soc.contains("MEDIATEK"))
+            return "mediatek";
+        if (soc.startsWith("EXYNOS") || soc.contains("ARM")) return "arm";
+        return "unknown";
     }
 
     enum TurnipMode {
@@ -134,24 +158,69 @@ final class Gpu {
         }
     }
 
-    /** The user's choice to have iOS drawn on the CPU where the GPU cannot draw for it. */
-    private static final String CPU_PREF = "cpu_rendering";
+    /** Hardware Vulkan, bundled software Vulkan, or the existing CPU window compositing fallback. */
+    enum RenderMode {
+        HARDWARE(R.string.settings_graphics_hardware, R.string.settings_graphics_hardware_detail),
+        SOFTWARE(R.string.settings_graphics_software, R.string.settings_graphics_software_detail),
+        CPU(R.string.settings_graphics_cpu, R.string.settings_graphics_cpu_detail);
+
+        private static final String PREF = "gpu_render_mode";
+        private static final String CPU_PREF = "cpu_rendering";
+        final int label;
+        final int detail;
+
+        RenderMode(int label, int detail) {
+            this.label = label;
+            this.detail = detail;
+        }
+
+        static RenderMode current(Context c) {
+            android.content.SharedPreferences prefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
+            String saved = prefs.getString(PREF, null);
+            if (saved == null) return prefs.getBoolean(CPU_PREF, false) ? CPU : HARDWARE;
+            try { return valueOf(saved); }
+            catch (IllegalArgumentException e) { return HARDWARE; }
+        }
+
+        void save(Context c) {
+            c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString(PREF, name()).apply();
+        }
+    }
+
+    static boolean softwareAvailable(Context c) {
+        return new File(c.getApplicationInfo().nativeLibraryDir, SOFTWARE_VK).isFile();
+    }
+
+    private static final String PREF_SOFTWARE_COMPAT = "gpu_software_compat";
+
+    /**
+     * Compatibility fallback switch: on, skip every hardware driver probe and start from the
+     * bundled SwiftShader software Vulkan; the CPU window compositor remains the last fallback.
+     * Off, the automatic chain runs system, Turnip, PanVK, SwiftShader, then CPU.
+     */
+    static boolean softwareCompat(Context c) {
+        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(PREF_SOFTWARE_COMPAT, false);
+    }
+
+    static void saveSoftwareCompat(Context c, boolean on) {
+        c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putBoolean(PREF_SOFTWARE_COMPAT, on).apply();
+    }
 
     static boolean cpuChosen(Context c) {
-        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CPU_PREF, false);
+        return RenderMode.current(c) == RenderMode.CPU;
     }
 
     static void chooseCpu(Context c, boolean on) {
-        c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putBoolean(CPU_PREF, on).apply();
+        (on ? RenderMode.CPU : RenderMode.HARDWARE).save(c);
     }
 
     /**
      * Drawn on the CPU iOS is slow, and where that was what a device got without asking, it
      * read as a bug of iDroid's. So a device whose GPU cannot draw for iOS is not supported:
      * the guide stops at its GPU step and a boot does not start (Kernel.boot), unless the
-     * user chose CPU rendering there, told what to expect (SetupActivity.chooseCpu; Settings
-     * turns it off again). For development an empty file no-gpu beside the root leaves the
-     * GPU out on purpose.
+     * user chose CPU rendering there, told what to expect (SetupActivity; Settings turns it
+     * off again). For development an empty file no-gpu beside the root leaves the GPU out on
+     * purpose.
      */
     static boolean cpuAllowed(Context c, File home) {
         return cpuChosen(c) || new File(home, "no-gpu").exists();
@@ -375,8 +444,10 @@ final class Gpu {
 
     private static boolean hasDriver(Context c, Driver drv) {
         if (drv == Driver.SYSTEM) return true;
+        if (c == null || c.getApplicationInfo() == null || c.getApplicationInfo().nativeLibraryDir == null) return false;
         File libs = new File(c.getApplicationInfo().nativeLibraryDir);
         if (!new File(libs, SHIM).exists()) return false;
+        if (drv == Driver.SOFTWARE) return new File(libs, SOFTWARE_VK).exists();
         String lib = drv == Driver.PANVK ? PANVK : TURNIP;
         return new File(libs, lib).exists();
     }
@@ -388,6 +459,23 @@ final class Gpu {
      */
     private static List<Driver> drivers(Context c, File home) {
         List<Driver> available = new ArrayList<>();
+        RenderMode render = RenderMode.current(c);
+        if (render == RenderMode.SOFTWARE && hasDriver(c, Driver.SOFTWARE)) {
+            available.add(Driver.SOFTWARE);
+            return available;
+        }
+        // Compatibility switch: keep the real GPU hardware acceleration attempt first, then
+        // bundled Mesa drivers, and use SwiftShader software Vulkan only as the compatibility
+        // fallback; CPU window compositing stays the last fallback.
+        if (softwareCompat(c)) {
+            available.add(Driver.SYSTEM);
+            if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
+            if (hasDriver(c, Driver.PANVK)) available.add(Driver.PANVK);
+            if (hasDriver(c, Driver.SOFTWARE)) available.add(Driver.SOFTWARE);
+            return available;
+        }
+        // Software mode was chosen but its bundled Vulkan library is missing: do not return an
+        // empty list, let the hardware attempts run and the CPU fallback close the chain.
         available.add(Driver.SYSTEM);
         if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
         if (hasDriver(c, Driver.PANVK)) available.add(Driver.PANVK);
@@ -442,7 +530,14 @@ final class Gpu {
     private static List<String> driver(Context c, Driver drv) {
         List<String> o = new ArrayList<>();
         if (drv == Driver.SYSTEM) return o;
-        String libs = c.getApplicationInfo().nativeLibraryDir;
+        String libs = c == null || c.getApplicationInfo() == null ? null
+                : c.getApplicationInfo().nativeLibraryDir;
+        if (libs == null) return o;
+        if (drv == Driver.SOFTWARE) {
+            Collections.addAll(o, "--env", "IDROID_VULKAN_DRIVER_NAME=" + SOFTWARE_VK,
+                    "--driver", libs);
+            return o;
+        }
         if (drv == Driver.PANVK) {
             Collections.addAll(o,
                     "--env", "IDROID_VULKAN_DRIVER_NAME=" + PANVK,
@@ -523,14 +618,7 @@ final class Gpu {
     private static boolean listens(Process p, File log, long from, String socket)
             throws InterruptedException {
         String ready = "gpu-host: listening on " + socket + "\n";
-        for (int i = 0; i < 150; i++) {
-            // Its line first, then whether it runs: a host that ends after the line is no.
-            boolean said = says(log, from, ready);
-            if (!p.isAlive()) return false;
-            if (said) return true;
-            Thread.sleep(100);
-        }
-        return false;
+        return BootWait.await(p, 15, () -> says(log, from, ready));
     }
 
     /**
@@ -589,7 +677,9 @@ final class Gpu {
         }
         Collections.addAll(o, "--system-env", "RB_DISABLE_GPU=1",
                 "--system-env", "CA_DISABLE_COMPUTE_BLUR=1",
-                "--system-env", "CA_DISABLE_BACKDROP_COMPUTE=1");
+                "--system-env", "CA_DISABLE_BACKDROP_COMPUTE=1",
+                "--system-env", "CA_DISABLE_COMPUTE_COPY_BASE_MIP=1",
+                "--system-env", "CA_DISABLE_COMPUTE_DOWNSAMPLE_BLUR=1");
         // iOS draws as often as this screen refreshes, up to the rate the system allows.
         // The fastest advertised mode can be above that (a 165 Hz mode on a panel capped
         // at 120 Hz): asking for it makes SurfaceFlinger repeat and drop frames unevenly.
@@ -689,23 +779,34 @@ final class Gpu {
         return allowed;
     }
 
-    /** Clear compiled pipeline/shader caches when the APK, GPU binaries, or OS fingerprint changes. */
+    /** An APK reinstall can change all the timestamps without changing any GPU code. */
     private static void invalidateStaleCache(Context c, File dir, File host, File bundleDst) {
         File bundleBin = new File(bundleDst, "reims-graphics");
         if (!bundleBin.exists()) bundleBin = new File(bundleDst, "Contents/MacOS/reims-graphics");
         File apk = new File(c.getApplicationInfo().sourceDir);
-        String fp = apk.length() + ":" + apk.lastModified()
+        String fp = "v2|" + apk.getPath() + "|" + apk.length() + ":" + apk.lastModified()
                 + "|" + host.length() + ":" + host.lastModified()
                 + "|" + bundleBin.length() + ":" + bundleBin.lastModified()
                 + "|" + Build.FINGERPRINT;
         File marker = new File(dir, ".cache-version");
         List<String> prev = Kernel.lines(marker);
-        if (!prev.isEmpty() && fp.equals(prev.get(0).trim())) return;
-        File cacheDir = new File(dir, ".cache");
-        deleteTree(new File(cacheDir, "reims-vgpu-rt"));
-        deleteTree(new File(cacheDir, "mesa"));
+        if (prev.size() == 2 && fp.equals(prev.get(0))) return;
+        String key = null;
+        try {
+            key = GpuCacheKey.content(host, bundleBin, Build.FINGERPRINT);
+        } catch (IOException e) {
+            Log.w(TAG, "cannot verify GPU cache compatibility", e);
+        }
+        if (key == null || prev.size() != 2 || !key.equals(prev.get(1))) {
+            marker.delete();
+            File cacheDir = new File(dir, ".cache");
+            File rt = new File(cacheDir, "reims-vgpu-rt"), mesa = new File(cacheDir, "mesa");
+            deleteTree(rt);
+            deleteTree(mesa);
+            if (key == null || rt.exists() || mesa.exists()) return;
+        }
         try (FileOutputStream out = new FileOutputStream(marker)) {
-            out.write((fp + "\n").getBytes(StandardCharsets.UTF_8));
+            out.write((fp + "\n" + key + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             Log.w(TAG, "cannot write gpu cache version marker", e);
         }

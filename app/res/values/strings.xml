@@ -274,6 +274,8 @@
     <string name="settings_gpu_driver_auto">Auto</string>
     <string name="settings_gpu_driver_turnip">Turnip</string>
     <string name="settings_gpu_driver_system">System</string>
+    <string name="settings_software_compat">Software GPU compatibility</string>
+    <string name="settings_software_compat_detail">Available on every device. Use the real GPU hardware acceleration directly, with the bundled graphics translation layer in between; bundled Mesa drivers and SwiftShader software Vulkan follow as compatibility fallbacks, and CPU window compositing stays last. The software fallback runs on the processor, so response and frame rate are slower than a working hardware GPU; it does not promise hardware-grade smoothness.</string>
     <string name="settings_turnip_mode">Turnip GPU Mode</string>
     <string name="settings_turnip_detail">%1$s</string>
     <string name="settings_turnip_safe">Safe (No UBWC)</string>

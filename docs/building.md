@@ -49,12 +49,23 @@ To build the APK **with GPU hardware rendering**, fetch and build the GPU stack 
 ```sh
 scripts/gpu-sources.sh      # clones & patches work/src/{reims-vgpu,metal2vulkan}
 scripts/build-gpu.sh        # builds library, Metal bundle, and gpu-host -> build/gpu/
+scripts/build-gpu.sh soft   # builds SwiftShader libvk_swiftshader.so -> build/gpu/driver/
 scripts/build.sh
 scripts/build-audio.sh
 scripts/build-dns.sh
 scripts/build-installer.sh
 scripts/build-apk.sh
 ```
+
+The `soft` target produces the bundled software Vulkan driver used by the software GPU
+render mode. If it is missing, the app falls back to the ordinary hardware driver list
+instead of loading a nonexistent SwiftShader library.
+
+The Android-specific SwiftShader changes are archived in
+[`gpu/patches/swiftshader/`](../gpu/patches/swiftshader/README.md) because the checked-out
+SwiftShader source lives under the Git-ignored `work/` directory. Apply the patch and
+copy the `files/` tree onto the pinned upstream commit recorded in `gpu/sources.lock`
+before rebuilding the software driver.
 
 > **Signing note:** The project's release signing key is private (`KNOWN-ISSUES.md`). Local
 > builds use your local keystore; if you distribute a modified build, change the app name,

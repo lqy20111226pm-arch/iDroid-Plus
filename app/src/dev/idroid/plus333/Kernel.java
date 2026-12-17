@@ -113,7 +113,12 @@ final class Kernel {
         java.util.List<String> program = safe ? java.util.Collections.emptyList() : lines(new File(home, "ikernel.run"));
         if (device == Device.PHONE && program.isEmpty() && panelEnabled(extra, panelSocket))
             boot.watchPhone(Setup.firstBoot(c));
-        String ikernel = c.getApplicationInfo().nativeLibraryDir + "/libikernel.so";
+        String libDir = c.getApplicationInfo() != null ? c.getApplicationInfo().nativeLibraryDir : null;
+        if (libDir == null || libDir.isEmpty()) {
+            return launchFailed(c, boot, "native library directory unavailable",
+                    new IllegalStateException("nativeLibraryDir missing"));
+        }
+        String ikernel = new File(libDir, "libikernel.so").getPath();
         java.util.List<String> cmd = new java.util.ArrayList<>();
         cmd.add(ikernel);
         cmd.add("--root");
@@ -470,6 +475,17 @@ final class Kernel {
         if (Device.current(c) != Device.PHONE || !hasFirmware(c)) return;
         switchTo(c, Device.PHONE);
         boot(c);
+    }
+
+    /** Accept a delayed package reboot only while its original guest boot still owns it. */
+    static synchronized boolean restartPhoneIfCurrent(Context c, int expectedGeneration) {
+        synchronized (bootLock) {
+            if (generation != expectedGeneration || Device.current(c) != Device.PHONE
+                    || !hasFirmware(c)) return false;
+            ++generation;  // claim the request before an end watcher can advance this boot
+        }
+        restartPhone(c);
+        return true;
     }
 
     /** Recheck the confirmed boot under the switch lock. The Home signal can beat its observer. */

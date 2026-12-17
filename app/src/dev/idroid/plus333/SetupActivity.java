@@ -492,6 +492,18 @@ public final class SetupActivity extends Activity {
         }.run();
     }
 
+    private void chooseRenderMode() {
+        Gpu.RenderMode current = Gpu.RenderMode.current(this);
+        Gpu.RenderMode[] modes = Gpu.RenderMode.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
+        ui.choose(getString(R.string.settings_graphics_mode), labels, current.ordinal(), which -> {
+            modes[which].save(this);
+            if (!probing) gpu = null;
+            render();
+        });
+    }
+
     /** Asks the GPU for its answer, as the GPU step does, where it has not been asked for this device. */
     private void askGpu() {
         if (gpuFor != Device.current(this) && !probing) gpu = null;
@@ -523,7 +535,7 @@ public final class SetupActivity extends Activity {
             } else {
                 item(R.string.gpu_title, getString(R.string.gpu_required_android), RED);
                 offerCancelDownload();
-                flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseCpu()));
+                flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseRenderMode()));
                 next.setEnabled(false);
             }
             return;
@@ -556,6 +568,7 @@ public final class SetupActivity extends Activity {
         int color = blocked ? RED : gpu == Gpu.Probe.YES || gpu == Gpu.Probe.APPS ? GREEN
                 : gpu == Gpu.Probe.EXPERIMENTAL ? BLUE : AMBER;
         item(R.string.gpu_title, getString(what), color);
+        flat(button(body, getString(R.string.settings_graphics_mode), v -> chooseRenderMode()));
         if (gpu == Gpu.Probe.NO_HOST || gpu == Gpu.Probe.REFUSED) {
             if (blocked) text(body, getString(R.string.gpu_required_report), 14, GREY);
             else if (Device.current(this) == Device.PHONE) text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
@@ -570,7 +583,7 @@ public final class SetupActivity extends Activity {
         }
         if (blocked) {
             offerCancelDownload();
-            flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseCpu()));
+            flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseRenderMode()));
             next.setEnabled(false);
         }
     }

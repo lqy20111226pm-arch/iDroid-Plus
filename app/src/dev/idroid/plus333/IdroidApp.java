@@ -5,6 +5,7 @@ package dev.idroid.plus333;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Resources;
+import android.util.Log;
 
 /**
  * Gives the application context the language chosen in Settings (AppLanguage). The resources
@@ -13,6 +14,18 @@ import android.content.res.Resources;
 public final class IdroidApp extends Application {
     private volatile String localizedTag = "";
     private volatile Context localized;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        CrashLog.install(this);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        Log.i("iDroid", "trim memory level=" + level);
+    }
 
     @Override
     public Resources getResources() {

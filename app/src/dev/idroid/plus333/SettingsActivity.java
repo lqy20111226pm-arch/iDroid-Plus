@@ -459,14 +459,18 @@ public final class SettingsActivity extends Activity {
         ui.row(rate, getString(R.string.settings_refresh), getString(refresh.detail),
                 R.string.settings_refresh_help, v -> chooseRefreshMode(refresh));
         ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
-        if (Gpu.cpuChosen(this)) {
-            // Chosen in the guide, where the GPU could not draw for iOS: turned off from here.
-            LinearLayout cpu = group(null);
-            ui.switchRow(cpu, getString(R.string.settings_cpu_rendering),
-                    Device.current(this).words(getString(R.string.settings_cpu_rendering_detail)).toString(), true,
-                    (button, checked) -> Gpu.chooseCpu(this, checked));
-            ui.footer(cpu, Device.current(this).words(getString(R.string.display_next_boot)));
-        }
+        Gpu.RenderMode renderMode = Gpu.RenderMode.current(this);
+        LinearLayout gfx = group(null);
+        ui.row(gfx, getString(R.string.settings_graphics_mode), getString(renderMode.detail),
+                v -> chooseRenderMode(renderMode));
+        boolean softwareCompat = Gpu.softwareCompat(this);
+        ui.switchRow(gfx, getString(R.string.settings_software_compat),
+                getString(R.string.settings_software_compat_detail), softwareCompat,
+                (button, checked) -> {
+                    Gpu.saveSoftwareCompat(this, checked);
+                    button.post(this::render);
+                });
+        ui.footer(gfx, Device.current(this).words(getString(R.string.display_next_boot)));
         if (Gpu.carriesTurnip(this)) {
             Gpu.DriverMode driver = Gpu.DriverMode.current(this);
             Gpu.TurnipMode mode = Gpu.TurnipMode.current(this);
@@ -548,6 +552,16 @@ public final class SettingsActivity extends Activity {
         String[] labels = AppLanguage.guestLabels(this);
         ui.choose(getString(R.string.settings_language_guest), labels, AppLanguage.guestSelected(this), which -> {
             AppLanguage.saveGuest(this, AppLanguage.TAGS[which]);
+            render();
+        });
+    }
+
+    private void chooseRenderMode(Gpu.RenderMode current) {
+        Gpu.RenderMode[] modes = Gpu.RenderMode.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
+        ui.choose(getString(R.string.settings_graphics_mode), labels, current.ordinal(), which -> {
+            modes[which].save(this);
             render();
         });
     }

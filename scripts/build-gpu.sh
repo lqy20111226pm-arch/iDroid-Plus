@@ -220,6 +220,22 @@ build_shim() {
     fi
 }
 
+build_swiftshader() {
+    local S=$GPU_SRC/swiftshader O=$GPU_OUT/soft
+    mkdir -p "$O"
+    logged "$O/cmake.log" cmake -S "$S" -B "$O/build" -G Ninja \
+        -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+        -DCMAKE_SYSTEM_NAME=Android -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DSWIFTSHADER_BUILD_TESTS=OFF -DSWIFTSHADER_BUILD_BENCHMARKS=OFF \
+        -DSWIFTSHADER_BUILD_PVR=OFF
+    logged "$O/ninja.log" ninja -C "$O/build" vk_swiftshader
+    mkdir -p "$GPU_OUT/driver"
+    cp "$O/build/Android/libvk_swiftshader.so" "$GPU_OUT/driver/libvk_swiftshader.so"
+    cp "$O/build/Android/vk_swiftshader_icd.json" "$GPU_OUT/driver/vk_swiftshader_icd.json"
+    echo "built $GPU_OUT/driver/libvk_swiftshader.so"
+}
+
 build_driver() {
     local D=$GPU_OUT/driver
     build_shim
@@ -338,7 +354,8 @@ for part in "$@"; do
         record) build_record ;;
         driver) build_driver ;;
         shim) build_shim ;;
-        *) echo "build-gpu.sh: no part '$part' (lib, bundle, host, record, driver, shim)" >&2; exit 2 ;;
+        soft) build_swiftshader ;;
+        *) echo "build-gpu.sh: no part '$part' (lib, bundle, host, record, driver, shim, soft)" >&2; exit 2 ;;
     esac
 done
 

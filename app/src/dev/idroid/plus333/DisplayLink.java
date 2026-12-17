@@ -64,7 +64,7 @@ final class DisplayLink {
 
     /** Hardware cursor overlay pixels (RGBA8888). */
     static synchronized void cursorImage(PanelView view, int width, int height, byte[] rgba) {
-        if (LOADED && view == owner) setCursorImage(width, height, rgba);
+        if (LOADED && view == owner && rgba != null) setCursorImage(width, height, rgba);
     }
 
     /** Hardware cursor overlay rectangle in panel pixels and whether it shows. */

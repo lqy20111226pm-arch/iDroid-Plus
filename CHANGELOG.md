@@ -1,0 +1,563 @@
+# 更新日志
+
+## 1.33 code 25 — 2026-12-17
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.33`
+- versionCode：`25`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.33-code25.apk`
+- 源码归档：`iDroid-Plus-source-1.33-code25.zip`
+
+### 上游提交评估与兼容采纳
+
+- 评估上游提交 `c7c80b96aa75d6de24703db22c46bbaa00acdd07` perf: skip unchanged GPU snapshots and shorten boot helper waits (#2774)。
+- 采纳面板侧等待与缓存标识部分：新增 `BootWait` 启动辅助等待器，gpu-host 就绪等待与 fwprep、locale 进程退出等待改为带退避的限时等待；GPU 缓存标记升级为 v2，APK 替换后按原生库、图形二进制与系统指纹的 SHA-256 内容标识判断是否保留缓存。
+- 未改动本分叉三档图形选择、TURNIP、PANVK、SwiftShader 软件兜底顺序，未改动偏好迁移与既有防御性修复。
+- 上游提交中的 gpu-host 快照跳过补丁属于预编译图形主机二进制链路，不在面板编译范围内，本轮未纳入；配套测试与 CI 清单改动未纳入。
+
+### 稳定性加固
+
+- 缓存标识不可读或内容校验失败时清空 rt 与 mesa 缓存；缓存目录仍存在时不写入新标记，避免把不完整缓存误记为有效。
+
+### 校验信息
+
+- APK SHA-256：`8603932872c151487d625558ecf29d2606a07e70535bd985bef45310bf0392ca`
+- 源码包 SHA-256：`6461a453ff5af8591dd5477b649c92dbfd1a978b631589d5eec1262257f16d75`
+
+## 1.32 code 24 — 2026-12-17
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.32`
+- versionCode：`24`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.32-code24.apk`
+- 源码归档：`iDroid-Plus-source-1.32-code24.zip`
+
+### 上游提交评估与兼容采纳
+
+- 评估上游提交 `c572ec255714b03ca17653e5143e8c950a667995` Claim package restart under boot lock：延迟发起的包重启在原 guest 启动仍持有 generation 时，先在启动锁内登记该请求再重启；启动代际不匹配、设备非 PHONE 或固件缺失时放弃重启。
+- 采纳范围仅限启动锁与重启代际防护；未改动本分叉三档图形选择、SwiftShader 软件兜底、GPU 环境变量与偏好迁移逻辑。上游该提交附带的 HomeReady 线程分岔在本分叉无对应代码路径，已跳过。
+- 复核上游提交 `b8ea48182cfe902732d334400d9440bcad430fc5` 的模糊渲染环境变量，本分叉 Gpu.java 与 boot-gpu.sh 已包含对应开关，无需再次合并。
+
+### 稳定性加固
+
+- 快捷操作重启线程记录发起时的启动代际，经 `restartPhoneIfCurrent` 校验；代际失效时不再触发重启与界面重建。
+
+### 校验信息
+
+- APK SHA-256：`3e00731757c8ba2a7f9a79a990aaa45b4ad9ed3acca2d151b48fb7002fba6a38`
+- 源码包 SHA-256：`22ac6912c4972ea3eb6a9fcd0ed98e97c471c4fba04cb68004ad63eb7ef05f05`
+
+## 1.31 code 23 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.31`
+- versionCode：`23`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.31-code23.apk`
+- 源码归档：`iDroid-Plus-source-1.31-code23.zip`
+
+### 稳定性加固
+
+- 网络回调：当前网络记录文件父目录为空时跳过重复启动判断，不再对空父目录做相等比较；默认网络回调注册与属性写入路径保持原有逻辑。
+- GPU 链路静态复核：Driver 枚举 SYSTEM、TURNIP、PANVK、SOFTWARE 与回退尝试列表完整可调用；SYSTEM 硬件厂商驱动 → TURNIP → PANVK → SwiftShader → CPU 兜底顺序未改动。预编译 guest 内核与 gpu-host 二进制不在面板编译链路内，性能结论仅为代码级与静态校验口径。
+- 蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 校验信息
+
+- APK SHA-256：`0e6f67eb78c5e7c760284b6db60958c5144ae317e7a0bd7b4744106f5cc54891`
+- 源码包 SHA-256：`6d9705030858a1fa26cd83f0f24ce5e5463c2493982172db0bde8f8208c6846f`
+
+## 1.30 code 22 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.30`
+- versionCode：`22`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.30-code22.apk`
+- 源码归档：`iDroid-Plus-source-1.30-code22.zip`
+
+### 稳定性加固
+
+- 退出报告：会话上下文在报告写入前被清空时直接返回，不再对空上下文读取偏好设置；退出分类与报告持久化路径保持原有逻辑。
+- 其余图形、传感器、定位与剪贴板路径沿用上一版防御；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 校验信息
+
+- APK SHA-256：`374c2e51658b717483d697b0a966feeb3f3708a3af6a91890e2005ccc649be76`
+- 源码包 SHA-256：`9d3a4ffd596f7f1d8a174c432a6973319c5c5090b5ef87bf07ede52ec824aa10`
+
+## 1.29 code 21 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.29`
+- versionCode：`21`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.29-code21.apk`
+- 源码归档：`iDroid-Plus-source-1.29-code21.zip`
+
+### 稳定性加固
+
+- 定位链路：`LocationManager.getAllProviders()` 返回空列表时跳过 provider 匹配，不再对空集合做包含判断；定位更新注册与末次定位发送路径保持原有逻辑。
+- 其余图形、传感器、网络与剪贴板路径沿用上一版防御；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 校验信息
+
+- APK SHA-256：`6b587b57bd94ba1d70a9e5e38320d133ee22b2afd2d77ae24c03a91fe3fa4500`
+- 源码包 SHA-256：`99c2b4205c347b1239d11e11bc0eb5f7ca555cc5149b8dd2a2aaf47795aeb248`
+
+## 1.28 code 20 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.28`
+- versionCode：`20`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.28-code20.apk`
+- 源码归档：`iDroid-Plus-source-1.28-code20.zip`
+
+### 稳定性加固
+
+- GPU 启动命令组装：Context 或 ApplicationInfo 为空、nativeLibraryDir 缺失时返回空参数列表，不再把空库目录拼进驱动命令；SYSTEM 硬件驱动路径保持原有顺序不变。
+- 驱动回退链沿用 SYSTEM → TURNIP → PANVK → SwiftShader → CPU 兜底；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 校验信息
+
+- APK SHA-256：`6a0181dea6dc272be0eab9e0d2b1e507d4eb7adb317e9cb3dc4cae6c6178ced9`
+- 源码包 SHA-256：`ee8ff7b2a869cd68a450e609d4f4dc950757d04e37ed54aaf1c3a34e9b72813d`
+
+## 1.27 code 19 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.27`
+- versionCode：`19`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.27-code19.apk`
+- 源码归档：`iDroid-Plus-source-1.27-code19.zip`
+
+### 稳定性加固
+
+- 崩溃汇总：崩溃日志文件句柄为空时返回空列表，不再进入文件通道读取；崩溃落盘记录器沿用既有失败不掩盖原始异常的防护。
+- 其余图形、传感器、网络与剪贴板路径沿用上一版防御；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `19`、versionName `1.27`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`0fc39085acc525903431fe792e8caf4506ff02bf2f337de3cabda59e0e191610`。
+- 源码归档 SHA-256：`223db7dea2d48eb6d432d81259bef8e3a147f76d9d7d285668b632ae276af2d7`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；崩溃汇总实际表现需设备侧复核。
+
+## 1.26 code 18 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.26`
+- versionCode：`18`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.26-code18.apk`
+- 源码归档：`iDroid-Plus-source-1.26-code18.zip`
+
+### 稳定性加固
+
+- 壁纸缓存扫描：扩展目录为空时返回空集合，不再对空目录对象拼接子路径；既有纹理与透明快照判定逻辑不变。
+- 面板事件、显示、剪贴板与音频防御沿用上一版；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `18`、versionName `1.26`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`7795cb41e655da3f581c54fe08692a6b00f8c9203817ae34f3a516ee8930c9ac`。
+- 源码归档 SHA-256：`ce39b8c1edda857b8a6a3c04d8c3f53ea4b712c38fb92b197f3516c7b4f5cbde`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；壁纸缓存实际表现需设备侧复核。
+
+## 1.25 code 17 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.25`
+- versionCode：`17`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.25-code17.apk`
+- 源码归档：`iDroid-Plus-source-1.25-code17.zip`
+
+### 稳定性加固
+
+- 剪贴板传输：剪贴板服务缺失时直接结束传输并释放忙状态，不再空指针读取主剪贴板。
+- 音频链路沿用既有连接关闭与中断防护；图形、传感器、网络路径沿用上一版防御。
+- 蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `17`、versionName `1.25`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`780e9fceba2ebe50d062340011364c6540325109f35f70612c03e73a569acb3b`。
+- 源码归档 SHA-256：`98019a3bfe506f64a8e2ba956f2e273e969048cdebdcb95ff4773b4bf95f958a`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；剪贴板与音频实际表现需设备侧复核。
+
+## 1.23 code 16 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.23`
+- versionCode：`16`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.23-code16.apk`
+- 源码归档：`iDroid-Plus-source-1.23-code16.zip`
+
+### 稳定性加固
+
+- 显示链路：光标覆盖层像素缓冲为空时不下发原生绘制；显示模式参数列表为空时按默认尺寸处理，避免越界读取。
+- 面板尺寸计算与刷新率跟随逻辑保持不变；其余图形、传感器、网络路径沿用上一版防御。
+- 蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `16`、versionName `1.23`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`47e081717a4b118be526d1845c22add3db07e8053995132ff40b8698f3aea50f`。
+- 源码归档 SHA-256：`005cea8027b00def59b997096cce5c4cc295055387e75610168c50756f9fe2c2`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；显示链路实际表现需设备侧复核。
+
+## 1.22 code 15 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.22`
+- versionCode：`15`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.22-code15.apk`
+- 源码归档：`iDroid-Plus-source-1.22-code15.zip`
+
+### 稳定性加固
+
+- 面板事件出站队列：输入与传感器事件载荷为空时不入队；排空批次时空事件与空载荷被跳过，避免数组拷贝读到空指针。
+- 队列优先级与时间戳包顺序保持不变；图形、相机、网络路径沿用上一版防御。
+- 蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `15`、versionName `1.22`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`50c7b7bd0df220f0868661ce3474e0ee3ab47cba4f72dfa4d3a93277e40f3e3e`。
+- 源码归档 SHA-256：`8a80da2ea42f2e112ba27471794721b5f0f4db1ad1bc40117eb9c463693c12e1`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；事件队列实际表现需设备侧复核。
+
+## 1.21 code 14 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.21`
+- versionCode：`14`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.21-code14.apk`
+- 源码归档：`iDroid-Plus-source-1.21-code14.zip`
+
+### 稳定性加固
+
+- 震动反馈：震动服务缺失时构造与播放路径安全返回，不再读取空 Vibrator；持续震动结束前做空引用防护。
+- 震动链路：同步队列关闭时使用安全退出，避免线程在事件排空前被强制终止。
+- 其余图形、相机、网络与蓝牙路径保持上一版状态；蓝牙仍等待上游主仓库支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `14`、versionName `1.21`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`；zipalign 校验通过。
+- APK SHA-256：`bcdd8c4f8438413fcedbae74e21ab0c54501471f54b564b570d07ce5a9951ee2`。
+- 源码归档 SHA-256：`4272d0cc80edc7a1c54eb3d65a8cdbfb0ff426fda217d95069023b165eebe46c`。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；震动实际表现与缺库回退还需设备侧复核。
+
+## 1.20 code 13 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.20`
+- versionCode：`13`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.20-code13.apk`
+- 源码归档：`iDroid-Plus-source-1.20-code13.zip`
+
+### GPU 加速与稳定性加固
+
+- GPU 启动链：真实硬件 GPU（系统厂商驱动）优先，经内置图形调用转移层后依次尝试 Turnip、PanVK，SwiftShader 软件 Vulkan 与 CPU 窗口合成仅作最后兜底；启动顺序沿用既有探测与记忆机制。
+- 传感器链路：传感器事件值缺失或长度不足时安全丢弃，不再把空值写入缓存；传感器服务为空时退出订阅流程，避免注册与读取阶段空指针。
+- 姿态与指南针：旋转向量四元数样本长度校验后再做坐标重映射；设备姿态缓存与重力加速度样本在缺失时保持上次有效值，防止指南针朝向计算读取越界。
+- 兼容性回退：面板层保留旧内核与低版本安卓的空值防御路径；蓝牙代码保持原样，等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `13`、versionName `1.20`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`，v2/v3 签名方案有效；zipalign 校验通过。
+- 原生库均为 ARM aarch64；SwiftShader 仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so`、`libc.so`。
+- DEX 内可检索到 `gpu_software_compat`、`hardwareVendor`、`gpu_render_mode`、`libvk_swiftshader.so`。
+- APK SHA-256：`203c54ebfe64416c620e0321c0b1430b3f87bd4ed74bf4938bf5ef3d880abff1`，大小 67,783,917 字节。
+- 源码归档 SHA-256：`6bc3c41edb5b6de3d42e5783e75d8da25f7849334859e4b49175c2f2fa863e26`，大小 3,068,640 字节。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；图形性能、传感器与指南针实际表现、开关持久化与缺库回退还需设备侧复核。预编译 guest 内核与 GPU host 二进制不在面板编译链路内，本版不重编译这些产物。源码默认 GPL-3.0-or-later，例外许可见 `CONTRIBUTING.md`；SwiftShader 锁定提交 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`。
+
+## 1.1.8 code 12 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.1.8`
+- versionCode：`12`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.1.8-code12.apk`
+- 源码归档：`iDroid-Plus-source-1.1.8-code12.zip`
+
+### 稳定性与兼容性加固
+
+- GPU 兼容路径：优先直接使用真实 GPU 硬件加速，中间经过内置图形调用转移层；其后依次为 Mesa 驱动、SwiftShader 软件 Vulkan，CPU 窗口合成排在最后。兼容开关适用于所有设备。
+- 相机链路：逐相机捕获 `CameraAccessException` 与 `IllegalArgumentException`，跳过不可读相机；空特性、空预览/静态尺寸、YUV 平面缺失或空平面时安全返回，避免采集线程崩溃。
+- 网络链路：路由表、地址列表与地址对象增加空值防护；Wi-Fi 与蜂窝回退在网络回调缺失属性时保持上次有效状态，不抛出空指针。
+- 内核启动：原生库目录缺失时返回启动失败状态，不再拼接空路径；厂商识别在 `SOC_MODEL` 缺失时回退到硬件标识。
+- 蓝牙代码保持原样，未改动；等待上游主仓库后续支持。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `12`、versionName `1.1.8`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`，v2/v3 签名方案有效；zipalign 校验通过。
+- 原生库均为 ARM aarch64；SwiftShader 仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so`、`libc.so`。
+- DEX 内可检索到 `gpu_software_compat`、`hardwareVendor`、`Android Cellular`、`gpu_render_mode`、`libvk_swiftshader.so`。
+- APK SHA-256：`bbb2414261d803e882f42c9fcc9b8d55d91f03959202367997bb04bc1eb519b9`，大小 67,783,917 字节。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；三档图形、相机采集、网络连通性、开关持久化与缺库回退还需设备侧复核。源码默认 GPL-3.0-or-later，例外许可见 `CONTRIBUTING.md`；SwiftShader 锁定提交 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`。
+
+## 1.1.7 code 11 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.1.7`
+- versionCode：`11`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.1.7-code11.apk`
+- 源码归档：`iDroid-Plus-source-1.1.7-code11.zip`
+
+### 软件 GPU 兼容开关
+
+- 新增独立偏好 `gpu_software_compat`，设置页标题「软件 GPU 兼容」。
+- **开启**：跳过全部硬件驱动探测，直接使用内置 SwiftShader 软件 Vulkan；软件 Vulkan 无法运行时，CPU 窗口合成仍是最后兜底。
+- **关闭**：保持自动回退链，系统驱动 → Turnip → PanVK → SwiftShader → CPU。
+- 代价说明：软件路径由处理器执行，响应速度和帧率比可用的硬件 GPU 慢；仅用于兼容性兜底，不承诺硬件级流畅度，也不调用真实 GPU 硬件加速。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `11`、versionName `1.1.7`，应用名 `iDroid Plus 333`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`，v2/v3 签名方案有效。
+- 原生库均为 ARM aarch64；SwiftShader 仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so`、`libc.so`。
+- DEX 内可检索到 `gpu_software_compat`、`hardwareVendor`、`Android Cellular`、`gpu_render_mode`、`libvk_swiftshader.so`。
+- APK SHA-256：`aa58ae6997c9add0d3942e74e0b810169f8eda686c5ff6effa06c472a45f3359`，大小 67,783,917 字节。
+
+### 边界与归属
+
+无真机崩溃日志，本版仅代码级防御与静态校验；三档图形、开关持久化、缺库回退和蜂窝 Guest 连通性仍需设备侧复核。源码默认 GPL-3.0-or-later，例外许可见 `CONTRIBUTING.md`；SwiftShader 锁定提交 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`。
+
+## 1.1.6 code 10 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.1.6`
+- versionCode：`10`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.1.6-code10.apk`
+- 源码归档：`iDroid-Plus-source-1.1.6-code10.zip`
+
+### 目标
+
+在 1.1.5 稳定性修复基础上再做一轮兼容性和代码级清扫。本版没有真机崩溃日志，因此只做代码层防御和静态校验，不声称已在真机复现或修复任何问题。
+
+### 兼容性与防御性改动
+
+- **GPU 探测与厂商识别**：`Gpu` 增加芯片厂商标签（Qualcomm、ARM、MediaTek、unknown）；Turnip 优先的 SoC 判断从 SM6475 扩展到已知 Adreno 系列前缀；驱动库存在性判断对空 Context 和空原生库目录做了防护。
+- **回退链加固**：硬件驱动（系统、Turnip、PanVK）全部尝试之后，才轮到内置 SwiftShader 软件 Vulkan，最后才是 CPU 窗口合成；软件模式被选中但其库缺失时不再返回空驱动列表，继续走硬件尝试和 CPU 兜底。
+- **软件 GPU 兜底开关**：设置中新增「软件 GPU 兜底」开关（偏好 `gpu_force_software`）。开启后，硬件驱动全部失败才尝试 SwiftShader 软件 Vulkan；该路径由处理器执行光栅化，响应比可用的硬件 GPU 慢，CPU 窗口合成仍是最后兜底。
+- **旧偏好迁移**：`cpu_rendering` 到 `gpu_render_mode` 的迁移保留；未知枚举值继续回落到默认硬件模式。
+- **空指针与网络回调防护**：`NetworkLink` 和 `WifiLink` 对路由目标、网关、链路地址、回调网络对象增加空值判断；缺失地址不再中断整条记录发布。
+- **低内存与旧版本**：应用实现 `onTrimMemory` 记录内存级别；网络回调的权限异常继续被捕获，不向崩溃处理器抛出。
+- **资源与 so 缺失**：GPU 主机库和可选 Shim 库按文件存在性检查；缺失库时跳过对应驱动尝试，不伪装驱动已加载。
+
+### 本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `10`、versionName `1.1.6`，应用名 `iDroid Plus 333`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`，v2/v3 签名方案有效。
+- 原生库均为 ARM aarch64；SwiftShader 仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so`、`libc.so`。
+- DEX 内可检索到 `gpu_force_software`、`hardwareVendor`、`Android Cellular`、`gpu_render_mode`、`libvk_swiftshader.so` 与模糊关闭项环境变量。
+- APK SHA-256：`85f20fe5257efb1386ba9d96448e17e4f58727145f092948b638fa3ab5fa60e0`，大小 67,783,917 字节。
+
+### 尚未完成的设备侧复核
+
+- 硬件、软件、CPU 三档及兜底开关的真机启动、模式持久化、缺库回退。
+- 蜂窝网络下的 Guest 连通性；低内存场景的界面表现。
+- Linux 环境无法构建的 iOS guest 守护进程、Metal/watch/macOS Mach-O bundle、音频驱动和相机 ISP，仍属于上游工具链兼容边界。
+
+### 性能边界与归属
+
+硬件 GPU 为最快路径；软件 GPU 只保证图形命令链路，不承诺硬件帧率；CPU 兜底最慢。本分叉基于 [tiann/iDroid](https://github.com/tiann/iDroid)，SwiftShader 锁定提交 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`；源码默认 GPL-3.0-or-later，例外许可见 `CONTRIBUTING.md`。
+
+## 1.1.5 code 9 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.1.5`
+- versionCode：`9`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.1.5-code9.apk`
+- 源码归档：`iDroid-Plus-source-1.1.5-code9.zip`
+
+### 稳定性目标
+
+本版以稳定性为主，不新增面向用户的功能。当前没有真机崩溃日志，因此不推断崩溃根因，只在代码层保留可复核的证据。
+
+### 崩溃记录与日志落盘
+
+- 新增 `CrashLog`：注册默认未捕获异常处理器，把线程、进程 PID、时间戳、包名和完整堆栈写入应用私有目录 `files/crashes/crash-<pid>-<时间戳>.txt`；记录完成后交回原有处理器，系统默认崩溃流程不受影响。
+- 记录过程自身捕获所有 `Throwable`，失败时只写一条错误日志，不会掩盖原始异常。
+
+### 网络链路
+
+- `WifiLink` 的网络请求在 Wi-Fi 之外补充蜂窝网络传输类型；没有 Wi-Fi 可用时选择已连接的蜂窝链路作为兜底，入站记录使用合成标识 `Android Cellular`。
+- `NetworkLink` 继续发布默认网络的 IPv4 前缀、网关和 DNS，不区分传输类型。
+
+### 图形回退链
+
+- 硬件模式下驱动尝试顺序为系统驱动 → Turnip → PanVK；全部失败后再尝试内置 SwiftShader 软件 Vulkan，最后才落到 CPU 窗口合成兜底。
+- 三档偏好 `gpu_render_mode` 与旧 `cpu_rendering` 布尔偏好的迁移保持不变。
+- 选择软件 GPU 但本机缺少 SwiftShader 库时，应用回退到现有硬件驱动列表，不会伪装成软件驱动已经加载。
+
+### 上游合并
+
+- 合并上游 tiann/iDroid 提交 `b8ea48182cfe902732d334400d9440bcad430fc5`（Core Animation variable blur 改走 render passes）：`Gpu.options()` 增加 `CA_DISABLE_COMPUTE_COPY_BASE_MIP=1` 和 `CA_DISABLE_COMPUTE_DOWNSAMPLE_BLUR=1`，并同步 `scripts/boot-gpu.sh` 与 `gpu/README.md` 的说明。冲突处保留本分叉的三档图形、偏好迁移和 SwiftShader 补丁。
+
+### 性能边界
+
+- 硬件 GPU 为最快路径；软件 GPU 由处理器执行光栅化，只保证图形命令链路，不承诺硬件帧率；CPU 兜底最慢，部分界面和应用可能绘制异常。
+- 软件渲染帧率取决于处理器核心与实现，本版不提供帧率承诺。
+
+### 本版本地静态校验
+
+- `aapt2 dump badging`：包名 `dev.idroid.plus333`、versionCode `9`、versionName `1.1.5`，应用名 `iDroid Plus 333`，原生代码 `arm64-v8a`。
+- `apksigner verify` 通过，签名 DN `CN=iDroid debug`，v2/v3 签名方案有效。
+- APK 原生库均为 ARM aarch64；SwiftShader 共享库仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so` 和 `libc.so`。
+- DEX 内可检索到 `CrashLog`、`Android Cellular`、`gpu_render_mode`、`libvk_swiftshader.so` 与新关闭项环境变量。
+- APK SHA-256：`b46040bb5cf912e4dd262e2c4880f6b3ca4972e5e0638dbfc0b01614f50bb001`，大小 67,783,917 字节。
+
+### 尚未完成的设备侧复核
+
+- 硬件 GPU、软件 GPU、CPU 兜底三条路径的真机启动和界面绘制。
+- 图形模式选择持久化、旧偏好迁移、缺库回退，以及蜂窝网络下的 iOS 网络连通性。
+- Linux 环境无法构建的 iOS guest 守护进程、Metal/watch/macOS Mach-O bundle、音频驱动和相机 ISP，仍属于上游工具链兼容边界，不代表本分叉删除了这些源码。
+
+### 上游归属与许可证
+
+本分叉基于 [tiann/iDroid](https://github.com/tiann/iDroid)。SwiftShader 来自 [google/SwiftShader](https://github.com/google/swiftshader.git)，锁定提交为 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`。分叉改动不替换上游版权、许可证或许可条款；源码默认 GPL-3.0-or-later，`gpu/patches/` 与 `gpu/bundle/compat/` 的例外许可见 `CONTRIBUTING.md`。
+
+## 1.1.4 code 8 — 2026-12-16
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.1.4`
+- versionCode：`8`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.1.4-code8.apk`
+- 源码归档：`iDroid-Plus-source-1.1.4-code8.zip`
+
+### 图形模式
+
+- 首启动配置页和设置页提供三档图形模式：硬件 GPU、软件 GPU、CPU 兜底。
+- 软件 GPU 打包 SwiftShader 软件 Vulkan 驱动 `libvk_swiftshader.so`，由处理器执行光栅化。
+- 软件 GPU 只保证保留图形命令链路，速度低于正常硬件 GPU，不承诺硬件帧率。
+- CPU 兜底沿用上游现有窗口合成路径，仍是最慢的一档，部分界面可能绘制异常。
+- 旧版 `cpu_rendering` 布尔偏好会自动迁移到新的 `gpu_render_mode` 字符串偏好：旧值开启映射为 CPU 兜底，旧值关闭映射为硬件 GPU。
+- 选择软件 GPU 但本机缺少 SwiftShader 库时，应用回退到现有硬件驱动列表，不会伪装成软件驱动已经加载。
+
+### 兼容性与行为
+
+- 保留上游已有触摸、返回、边缘滑动和音量键逻辑，本轮不新增手势映射。
+- 保留现有系统驱动、Turnip 和 PanVK 驱动尝试顺序。
+- SwiftShader 的 Android 构建补丁归档在 `gpu/patches/swiftshader/`，上游锁定提交记录在 `gpu/sources.lock`。
+- 应用内更新检查、源码入口、Issues 和 APK 下载入口均指向本个人仓库；上游仓库仅用于归属和依赖说明。
+
+### 本版已完成的本地校验
+
+- `aapt2 dump badging` 显示包名 `dev.idroid.plus333`、versionCode `8`、versionName `1.1.4`，应用名 `iDroid Plus 333`。
+- APK 原生代码为 `arm64-v8a`。
+- APK 内包含 `lib/arm64-v8a/libvk_swiftshader.so`，大小 `48,895,784` 字节。
+- 打包库 SHA-256 与驱动目录库一致：`fa9ef0976b763ff7b307d010d26dbce8b7cf3953eb97d7a44c4bede4410dc118`。
+- `apksigner verify` 通过，调试证书 DN 为 `CN=iDroid debug`。
+- SwiftShader 驱动为 ELF64 AArch64 共享库，仅依赖 `liblog.so`、`libnativewindow.so`、`libm.so`、`libdl.so` 和 `libc.so`。
+- APK 大小 `67,783,917` 字节。
+
+### 尚未完成的设备侧复核
+
+- 硬件 GPU、软件 GPU、CPU 兜底三条路径的真机启动和界面绘制。
+- 图形模式选择持久化、首启动图形步骤、旧偏好迁移和软件库缺失时的回退行为。
+- Linux 环境无法构建的 iOS guest 守护进程、Metal/watch/macOS Mach-O bundle、音频驱动和相机 ISP，仍属于上游工具链兼容边界，不代表本分叉删除了这些源码。
+
+### 上游归属
+
+本分叉基于 [tiann/iDroid](https://github.com/tiann/iDroid)。SwiftShader 来自 [google/SwiftShader](https://github.com/google/swiftshader.git)，锁定提交为 `f004bd69ef474cdfebe9a61ebffab4d1d906de93`。分叉改动不替换上游版权、许可证或许可条款。

@@ -170,9 +170,10 @@ final class MotionLink implements SensorEventListener {
         if (!listening || worker.getLooper() != android.os.Looper.myLooper()) return;
         int type = event.sensor.getType();
         if (type == Sensor.TYPE_GAME_ROTATION_VECTOR) type = Sensor.TYPE_ROTATION_VECTOR;
+        float[] v = event.values;
+        if (v == null || v.length < 3) return;
         for (int i = 0; i < TYPES.length; i++) {
             if (type != TYPES[i] || event.timestamp <= times[i]) continue;
-            float[] v = event.values;
             if (i == 5) {
                 SensorManager.getQuaternionFromVector(quaternion, v);
                 headingError = v.length > 4 && v[4] >= 0 ? (float)Math.toDegrees(v[4]) : -1;

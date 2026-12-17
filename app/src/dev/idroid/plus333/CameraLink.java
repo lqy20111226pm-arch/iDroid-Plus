@@ -206,9 +206,16 @@ final class CameraLink implements Closeable {
         if (manager == null) { disconnect(client.socket); return; }
         try {
             int facing = client.front ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK;
-            for (String id : manager.getCameraIdList()) {
-                CameraCharacteristics info = manager.getCameraCharacteristics(id);
-                if (!Integer.valueOf(facing).equals(info.get(CameraCharacteristics.LENS_FACING))) continue;
+            String[] ids;
+            try { ids = manager.getCameraIdList(); }
+            catch (CameraAccessException | SecurityException e) { ids = new String[0]; }
+            for (String id : ids) {
+                CameraCharacteristics info;
+                try { info = manager.getCameraCharacteristics(id); }
+                catch (CameraAccessException | IllegalArgumentException | SecurityException e) { continue; }
+                if (info == null) continue;
+                Integer infoFacing = info.get(CameraCharacteristics.LENS_FACING);
+                if (!Integer.valueOf(facing).equals(infoFacing)) continue;
                 Size[] sizes = yuvSizes(info);
                 if (sizes == null || stillSize(activity, info, sizes) == null) continue;
                 // Some guests offer only 1x and 2x even when the profile has both lenses.
@@ -380,7 +387,10 @@ final class CameraLink implements Closeable {
         JSONObject lenses = new JSONObject();
         if (manager == null) return lenses;
         for (String id : manager.getCameraIdList()) {
-            CameraCharacteristics info = manager.getCameraCharacteristics(id);
+            CameraCharacteristics info;
+            try { info = manager.getCameraCharacteristics(id); }
+            catch (CameraAccessException | IllegalArgumentException e) { continue; }
+            if (info == null) continue;
             Integer facing = info.get(CameraCharacteristics.LENS_FACING);
             if (facing == null || (facing != CameraCharacteristics.LENS_FACING_FRONT &&
                                   facing != CameraCharacteristics.LENS_FACING_BACK)) continue;
@@ -481,6 +491,7 @@ final class CameraLink implements Closeable {
             Size still = client.sentStill != null ? client.sentStill : stillSize(activity, info, sizes);
             Size preview = client.sentPreview != null ? client.sentPreview : previewSize(activity, sizes);
             if (preview == null) preview = still;
+            if (still == null || preview == null) { disconnect(client.socket); return; }
             reader = makeReader(client, out, preview, 0);
             if (!still.equals(preview))
                 stillReader = makeReader(client, out, still, 1);
@@ -567,6 +578,8 @@ final class CameraLink implements Closeable {
                     retries = errors = 0;
                     header.putLong(1, image.getTimestamp());
                     Image.Plane[] planes = image.getPlanes();
+                    if (planes == null || planes.length < 3
+                            || planes[0] == null || planes[1] == null || planes[2] == null) return;
                     Image.Plane y = planes[0], u = planes[1], v = planes[2];
                     yuv.copy(frame, payload,
                             y.getBuffer(), y.getRowStride(), y.getPixelStride(),

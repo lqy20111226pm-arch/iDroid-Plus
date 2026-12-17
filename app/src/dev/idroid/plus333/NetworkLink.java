@@ -32,7 +32,8 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
 
     static synchronized void start(Context context, File home) {
         ConnectivityManager cm = context.getApplicationContext().getSystemService(ConnectivityManager.class);
-        if (cm == null || (current != null && current.file.getParentFile().equals(home))) return;
+        File currentParent = current != null && current.file != null ? current.file.getParentFile() : null;
+        if (cm == null || (current != null && home.equals(currentParent))) return;
         try {
             if (current != null) cm.unregisterNetworkCallback(current);
             current = new NetworkLink(home);
@@ -69,16 +70,21 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
                 if (properties != null) {
                     byte[] gateway = new byte[4];
                     boolean hasDefault = false;
-                    for (RouteInfo r : properties.getRoutes()) {
-                        if (r.isDefaultRoute() && r.getDestination().getAddress() instanceof Inet4Address) {
+                    for (RouteInfo r : nullSafeRoutes(properties.getRoutes())) {
+                        if (r == null) continue;
+                        InetAddress dest = r.getDestination() == null ? null : r.getDestination().getAddress();
+                        InetAddress gw = r.getGateway();
+                        if (r.isDefaultRoute() && dest instanceof Inet4Address) {
                             hasDefault = true;
-                            if (r.getGateway() instanceof Inet4Address) gateway = r.getGateway().getAddress();
+                            if (gw instanceof Inet4Address) gateway = gw.getAddress();
                             break;
                         }
                     }
-                    for (LinkAddress a : properties.getLinkAddresses()) {
-                        if (!(a.getAddress() instanceof Inet4Address)) continue;
-                        out.write(a.getAddress().getAddress());
+                    for (LinkAddress a : nullSafeAddresses(properties.getLinkAddresses())) {
+                        if (a == null) continue;
+                        InetAddress addr = a.getAddress();
+                        if (addr == null || !(addr instanceof Inet4Address)) continue;
+                        out.write(addr.getAddress());
                         int prefix = a.getPrefixLength();
                         out.writeInt(prefix == 0 ? 0 : -1 << (32 - prefix));
                         out.write(gateway);
@@ -124,8 +130,16 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
         }
     }
 
+    private static java.util.List<RouteInfo> nullSafeRoutes(java.util.List<RouteInfo> routes) {
+        return routes == null ? java.util.Collections.emptyList() : routes;
+    }
+
+    private static java.util.List<LinkAddress> nullSafeAddresses(java.util.List<LinkAddress> addresses) {
+        return addresses == null ? java.util.Collections.emptyList() : addresses;
+    }
+
     static boolean privateDnsActive(LinkProperties properties) {
-        return Build.VERSION.SDK_INT >= 28
+        return properties != null && Build.VERSION.SDK_INT >= 28
                 && (properties.getPrivateDnsServerName() != null || properties.isPrivateDnsActive());
     }
 }

@@ -50,14 +50,16 @@ class Haptics implements HapticDetector.Sink {
 
     Haptics(Context c) {
         vibrator = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
-        amplitude = vibrator.hasAmplitudeControl();
-        primitives = Build.VERSION.SDK_INT >= 30 && vibrator.areAllPrimitivesSupported(
+        boolean has = vibrator != null && vibrator.hasVibrator();
+        amplitude = has && vibrator.hasAmplitudeControl();
+        primitives = has && Build.VERSION.SDK_INT >= 30 && vibrator.areAllPrimitivesSupported(
                 VibrationEffect.Composition.PRIMITIVE_CLICK, VibrationEffect.Composition.PRIMITIVE_TICK);
-        tapSupport = Build.VERSION.SDK_INT >= 30 && amplitude && !primitives
+        tapSupport = has && Build.VERSION.SDK_INT >= 30 && amplitude && !primitives
                 ? vibrator.areEffectsSupported(TAP_EFFECTS) : null;
     }
 
     private void play(VibrationEffect e) {
+        if (vibrator == null) return;
         try {
             vibrator.vibrate(e, ATTRIBUTES);
         } catch (RuntimeException x) {
@@ -117,7 +119,7 @@ class Haptics implements HapticDetector.Sink {
 
     @Override
     public void sustainEnd() {
-        if (until != 0) vibrator.cancel();
+        if (vibrator != null && until != 0) vibrator.cancel();
         until = 0;
     }
 }

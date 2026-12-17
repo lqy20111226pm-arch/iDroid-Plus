@@ -5,16 +5,21 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork build: version 1.1.3, versionCode 7.
+Current fork target: version 1.33, versionCode 25. The packaged APK passed the
+static release checks listed below. Runtime mode persistence and missing-library
+fallback still require a device-side check; this document does not claim those
+runtime behaviours have already been verified.
 
 ## Scope
 
-The compatibility work covers three layers:
+The fork keeps three compatibility layers plus a graphics-mode fallback path:
 
 1. Android runtime libc symbols missing on API 29, supplied by a preloaded shim.
 2. Native build targets: the GPU host C++ binary compiles against API 29 so it does
    not reference the Android 11 clockwait calls.
 3. Kernel and syscall number fallbacks for older kernels and older NDK headers.
+4. Render modes: hardware Vulkan, bundled SwiftShader software Vulkan, and the
+   existing CPU window-compositing fallback.
 
 Java SDK_INT branches elsewhere in the app already have a legacy default path beside
 each high-version call: the branch skips the call, returns a default value, or uses
@@ -45,6 +50,28 @@ directly, so the shim is not preloaded.
 `Gpu.supportsHost()` returns true from API 29 upward. Upstream gated the host on
 Android 11; the fork lowers that gate to API 29 because the shim covers the missing
 libc calls.
+
+## Software Vulkan — SwiftShader
+
+`Gpu.RenderMode` stores the selected mode in `gpu_render_mode`:
+
+- `HARDWARE`: use the device Vulkan driver, with the existing Turnip and PanVK
+  fallback list when those bundled drivers are present.
+- `SOFTWARE`: load `libvk_swiftshader.so` through the GPU host driver path. SwiftShader
+  rasterizes on the processor, so it is slower than a working hardware GPU and must
+  not be described as hardware-speed rendering.
+- `CPU`: use the existing CPU window-compositing fallback. This remains the slowest
+  mode and the most likely to have partial drawing issues.
+
+The old boolean preference `cpu_rendering` migrates on read: `true` becomes `CPU`,
+`false` becomes `HARDWARE`. An unknown saved mode falls back to `HARDWARE`. If
+`SOFTWARE` is selected but `libvk_swiftshader.so` is absent from the native library
+directory, `Gpu.drivers()` returns to the ordinary hardware driver list instead of
+pretending the software driver loaded.
+
+The SwiftShader source commit is pinned in `gpu/sources.lock`. Local Android
+compatibility changes are archived in `gpu/patches/swiftshader/`, because the
+SwiftShader checkout under `work/` is ignored by Git.
 
 ## GPU host build target — `gpu/env.sh`, `scripts/build-gpu.sh`
 
@@ -98,10 +125,11 @@ Build environment: NDK 29, SDK platform, JDK 17.
 export PATH=/home/user/jdk17/bin:$PATH
 export ANDROID_HOME=/home/user/android-sdk
 export ANDROID_NDK=/home/user/android-sdk/ndk/android-ndk-r29
-VERSION_NAME=1.1.3 VERSION_CODE=7 bash scripts/build-apk.sh
+scripts/build-gpu.sh soft
+VERSION_NAME=1.33 VERSION_CODE=25 bash scripts/build-apk.sh
 ```
 
-Verification used for the shipped build:
+Previous shipped build, version 1.1.3 / versionCode 7, passed these checks:
 
 - `aapt2 dump badging`: package `dev.idroid.plus333`, versionCode 7,
   versionName 1.1.3, launchable `MainActivity`.
@@ -110,6 +138,80 @@ Verification used for the shipped build:
   `pthread_cond_clockwait`, `sem_clockwait`.
 - `llvm-readelf -S`: `.debug_info` kept in the packaged native libraries; the APK
   is built with debug symbols retained, not stripped for size.
+
+The 1.1.4 / versionCode 8 APK passed these static checks:
+
+- `aapt2 dump badging` reports package `dev.idroid.plus333`, versionCode 8,
+  versionName 1.1.4, label `iDroid Plus 333`, and native code `arm64-v8a`.
+- The APK contains `lib/arm64-v8a/libvk_swiftshader.so`, 48,895,784 bytes.
+- The packaged library SHA-256 matches the driver directory library:
+  `fa9ef0976b763ff7b307d010d26dbce8b7cf3953eb97d7a44c4bede4410dc118`.
+- `apksigner verify` passes with signer DN `CN=iDroid debug`.
+- The driver is an ELF64 AArch64 shared object and depends only on `liblog.so`,
+  `libnativewindow.so`, `libm.so`, `libdl.so`, and `libc.so`.
+- APK size is 67,783,917 bytes.
+
+The 1.1.5 / versionCode 9 APK passed these static checks:
+
+- `aapt2 dump badging` reports package `dev.idroid.plus333`, versionCode 9,
+  versionName 1.1.5, label `iDroid Plus 333`, and native code `arm64-v8a`.
+- `apksigner verify` passes with signer DN `CN=iDroid debug`; v2 and v3 schemes
+  are valid.
+- The packaged `libvk_swiftshader.so` keeps the 1.1.4 SHA-256
+  `fa9ef0976b763ff7b307d010d26dbce8b7cf3953eb97d7a44c4bede4410dc118` and the
+  same five system dependencies.
+- DEX strings include `CrashLog`, `Android Cellular`, `gpu_render_mode`,
+  `libvk_swiftshader.so`, and `CA_DISABLE_COMPUTE_DOWNSAMPLE_BLUR`.
+- APK SHA-256: `b46040bb5cf912e4dd262e2c4880f6b3ca4972e5e0638dbfc0b01614f50bb001`;
+  size 67,783,917 bytes.
+
+The 1.1.6 / versionCode 10 APK passed these static checks:
+
+- `aapt2 dump badging` reports package `dev.idroid.plus333`, versionCode 10,
+  versionName 1.1.6, label `iDroid Plus 333`, and native code `arm64-v8a`.
+- `apksigner verify` passes with signer DN `CN=iDroid debug`; v2 and v3 schemes
+  are valid.
+- Native libraries remain ELF64 AArch64; SwiftShader depends only on `liblog.so`,
+  `libnativewindow.so`, `libm.so`, `libdl.so`, and `libc.so`.
+- DEX strings include `gpu_force_software`, `hardwareVendor`, `Android Cellular`,
+  `gpu_render_mode`, `libvk_swiftshader.so`, and the blur-disable environment
+  variable.
+- APK SHA-256: `85f20fe5257efb1386ba9d96448e17e4f58727145f092948b638fa3ab5fa60e0`;
+  size 67,783,917 bytes.
+
+The 1.1.7 / versionCode 11 APK passed these static checks:
+
+- `aapt2 dump badging` reports package `dev.idroid.plus333`, versionCode 11,
+  versionName 1.1.7, label `iDroid Plus 333`, and native code `arm64-v8a`.
+- `apksigner verify` passes with signer DN `CN=iDroid debug`; v2 and v3 schemes
+  are valid.
+- Native libraries remain ELF64 AArch64; SwiftShader depends only on `liblog.so`,
+  `libnativewindow.so`, `libm.so`, `libdl.so`, and `libc.so`.
+- DEX strings include `gpu_software_compat`, `hardwareVendor`, `Android Cellular`,
+  `gpu_render_mode`, and `libvk_swiftshader.so`.
+- APK SHA-256: `aa58ae6997c9add0d3942e74e0b810169f8eda686c5ff6effa06c472a45f3359`;
+  size 67,783,917 bytes.
+
+The 1.1.8 / versionCode 12 APK passed these static checks:
+
+- `aapt2 dump badging` reports package `dev.idroid.plus333`, versionCode 12,
+  versionName 1.1.8, label `iDroid Plus 333`, and native code `arm64-v8a`.
+- `apksigner verify` passes with signer DN `CN=iDroid debug`; v2 and v3 schemes
+  are valid; zipalign verification passes.
+- Native libraries remain ELF64 AArch64; SwiftShader depends only on `liblog.so`,
+  `libnativewindow.so`, `libm.so`, `libdl.so`, and `libc.so`.
+- DEX strings include `gpu_software_compat`, `hardwareVendor`, `Android Cellular`,
+  `gpu_render_mode`, and `libvk_swiftshader.so`.
+- APK SHA-256: `bbb2414261d803e882f42c9fcc9b8d55d91f03959202367997bb04bc1eb519b9`;
+  size 67,783,917 bytes.
+
+Device-side checks still required before treating code 12 as fully release-verified:
+
+- Confirm hardware, software, and CPU mode selection persists across app restarts.
+- Confirm the old `cpu_rendering` preference migrates to the new mode preference.
+- Confirm missing SwiftShader storage falls back to the hardware driver list.
+- Confirm the guest network link keeps working on cellular when no Wi-Fi network is active.
+- Confirm the software GPU fallback switch persists across app restarts.
 
 ## Known boundaries
 

@@ -86,8 +86,9 @@ final class LocationLink {
                     ? new String[] {LocationManager.FUSED_PROVIDER}
                     : new String[] {LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER};
             Location best = null;
+            java.util.List<String> allProviders = lm.getAllProviders();
             for (String p : providers) {
-                if (!lm.getAllProviders().contains(p)) continue;
+                if (allProviders == null || !allProviders.contains(p)) continue;
                 lm.requestLocationUpdates(p, INTERVAL_MS, 0f, l, Looper.getMainLooper());
                 any = true;
                 Location known = lm.getLastKnownLocation(p);

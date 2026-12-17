@@ -12,4 +12,11 @@
     <string name="gpu_cpu_wait">仍然使用（%1$d）</string>
     <string name="settings_cpu_rendering">CPU 渲染（不受支持）</string>
     <string name="settings_cpu_rendering_detail">这台设备的 GPU 无法为 iOS 绘制，iOS 仍然启动。很慢；速度和显示问题属于预期。</string>
+    <string name="settings_graphics_mode">图形模式</string>
+    <string name="settings_graphics_hardware">硬件 GPU</string>
+    <string name="settings_graphics_hardware_detail">使用设备的 Vulkan GPU。驱动能为 iOS 绘制时速度最快。</string>
+    <string name="settings_graphics_software">软件 GPU</string>
+    <string name="settings_graphics_software_detail">用处理器运行内置软件 Vulkan 驱动。速度低于硬件 GPU，但能为不兼容设备保留图形命令链路。</string>
+    <string name="settings_graphics_cpu">CPU 兜底</string>
+    <string name="settings_graphics_cpu_detail">使用现有 CPU 窗口合成兜底。速度最慢，部分界面和应用可能显示异常。</string>
 </resources>

@@ -77,6 +77,7 @@ final class MotionSensors implements SensorEventListener {
 
     /** iOS wants a sample of `sensor` every `us` microseconds; 0: none. */
     synchronized void rate(int sensor, int us) {
+        if (manager == null) return;
         if (sensor < 1 || sensor > 5 || micros[sensor] == us) return;
         if (us != 0) refreshDisplayRotation();
         if (sensor == DEVICE_MOTION) {
@@ -174,6 +175,7 @@ final class MotionSensors implements SensorEventListener {
     @Override
     public void onSensorChanged(SensorEvent e) {
         float[] v = e.values;
+        if (v == null || v.length < 3) return;
         // Sensor events are stamped on elapsedRealtimeNanos' clock, the link's is the
         // monotonic one (System.nanoTime), which stops while the phone sleeps.
         long nanos = e.timestamp - (SystemClock.elapsedRealtimeNanos() - System.nanoTime());
@@ -200,6 +202,7 @@ final class MotionSensors implements SensorEventListener {
     private final SensorEventListener motion = new SensorEventListener() {
         @Override
         public void onSensorChanged(SensorEvent e) {
+            if (e.values == null || e.values.length < 4) return;
             // Keep cached rate and userAcceleration in natural sensor coordinates and
             // remap them with the same display rotation as the attitude when emitting,
             // so a live display rotation never mixes two coordinate frames in one sample.

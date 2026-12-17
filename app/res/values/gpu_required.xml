@@ -12,4 +12,11 @@
     <string name="gpu_cpu_wait">Use anyway (%1$d)</string>
     <string name="settings_cpu_rendering">CPU rendering (not supported)</string>
     <string name="settings_cpu_rendering_detail">iOS starts although this device\'s GPU cannot draw for it. Slow; problems of speed or drawing are expected.</string>
+    <string name="settings_graphics_mode">Graphics mode</string>
+    <string name="settings_graphics_hardware">Hardware GPU</string>
+    <string name="settings_graphics_hardware_detail">Use the device\'s Vulkan GPU. Fastest where the driver can draw for iOS.</string>
+    <string name="settings_graphics_software">Software GPU</string>
+    <string name="settings_graphics_software_detail">Run a bundled software Vulkan driver on the processor. Slower than hardware GPU, but keeps the graphics command path for unsupported devices.</string>
+    <string name="settings_graphics_cpu">CPU fallback</string>
+    <string name="settings_graphics_cpu_detail">Use the existing CPU window compositing fallback. Slowest; some screens and apps may draw incorrectly.</string>
 </resources>
