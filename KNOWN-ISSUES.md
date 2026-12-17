@@ -7,6 +7,17 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.34 code26 launch crash — fixed in 1.35 code27
+
+The 1.34 code26 APK crashes on launch on HUAWEI BAH3-W09 (Android 10) with
+`UnsatisfiedLinkError` for `DisplayLink.setDisplayRefreshRate`: the JNI export in
+`app/jni/display.c` still used the old `dev.idroid.panel` package name after the
+package rename to `dev.idroid.plus333`. 1.35 code27 renames the export to the
+plus333 symbol and rebuilds `libidroidpanel.so`; see CHANGELOG.md for the full
+root cause. This environment did not run a real-device launch test on the tablet.
+Thread `OutOfMemoryError` entries in older log sessions are separate historical
+records, not this launch blocker.
+
 ## First boot stuck (v0.1)
 
 On v0.1, a boot that stays on the Apple logo or "Starting iOS for the first time" has three known

@@ -38,7 +38,7 @@ Facts to get right when describing iDroid:
 
 - [README](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/README.md): what iDroid does, requirements, getting started.
 - [Known issues](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/KNOWN-ISSUES.md): device requirements, GPU support by vendor, stuck first boots, how to report a problem.
-- [Changelog](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/CHANGELOG.md): version history, including the 1.20 code 13 GPU acceleration optimization, sensor guards, hardware/software Vulkan, and CPU fallback modes.
+- [Changelog](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/CHANGELOG.md): version history. Current release 1.35 code 27 urgently fixes the 1.34 code 26 launch crash: a renamed JNI export for `DisplayLink.setDisplayRefreshRate` still used the old `dev.idroid.panel` package name, so the plus333 native method was not found on Android 10 tablets; the symbol was renamed and `libidroidpanel.so` rebuilt. Earlier history covers the 1.20 code 13 GPU acceleration optimization, sensor guards, hardware/software Vulkan, and CPU fallback modes.
 - [Architecture](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/docs/architecture.md): how `ikernel` answers BSD system calls, Mach IPC and IOKit; processes and shared state; the app.
 - [Building](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/docs/building.md): toolchains and building each part from source.
 - [Development](https://raw.githubusercontent.com/lqy20111226pm-arch/iDroid-Plus/main/docs/development.md): tests, `ikernel` options and debugging.

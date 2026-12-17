@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.34`、versionCode `26`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库和签名校验；图形模式持久化和缺库回退还需要设备侧复核。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.35`、versionCode `27`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库和签名校验；图形模式持久化和缺库回退还需要设备侧复核。1.35 code27 紧急修复 1.34 code26 的 JNI 符号缺失启动闪退，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

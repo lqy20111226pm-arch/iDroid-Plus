@@ -16,7 +16,7 @@ its belly, in the forms it is used in:
                                                 runs in an <img>), in a loop
 
 The shapes, numbers and the story's timing are those of
-app/src/dev/idroid/panel/BootAnimation.java, in its units (the robot's body 168 wide,
+app/src/dev/idroid/plus333/BootAnimation.java, in its units (the robot's body 168 wide,
 x = 0 its middle); change them there and here together.
 
 usage: uv run tools/gen_logo.py      (from anywhere; writes into the repository)
@@ -25,7 +25,8 @@ import math
 import os
 import re
 
-GREEN, WHITE = "#3DDC84", "#F5F5F7"
+# Two-tone flat: the head and body are the light green, the arms and antennae the deep green.
+GREEN_MAIN, GREEN_DARK, WHITE = "#5CE8A0", "#1E9E63", "#F5F5F7"
 
 # The robot.
 HALF, BODY_TOP, BOTTOM, CORNER, HEAD_Y = 84, -44, 74, 34, -52
@@ -367,7 +368,7 @@ def apple_svg():
 
 
 def antennae_svg():
-    return f'<path stroke="{GREEN}" stroke-width="{n(ANTENNA_WIDTH)}" stroke-linecap="round" fill="none" d="{ANTENNAE}"/>'
+    return f'<path stroke="{GREEN_DARK}" stroke-width="{n(ANTENNA_WIDTH)}" stroke-linecap="round" fill="none" d="{ANTENNAE}"/>'
 
 
 def svg(label, body):
@@ -385,7 +386,8 @@ def svg(label, body):
 def logo_svg():
     return svg("iDroid: an Android robot with an apple on its belly", f"""<g transform="translate(0 {REST_Y})">
 {antennae_svg()}
-{svg_fill(GREEN, HEAD + BODY + ARMS)}
+{svg_fill(GREEN_MAIN, HEAD + BODY)}
+{svg_fill(GREEN_DARK, ARMS)}
 {svg_fill(WHITE, EYES)}
 <g transform="translate({n(BELLY_X)} {n(BELLY_Y)}) scale({APPLE_SCALE})">{apple_svg()}</g>
 </g>""")
@@ -396,7 +398,7 @@ def boot_svg():
     def arm_svg(side):
         pivot = (side * ARM_X, BODY_TOP + ARM / 2)
         track = "left-arm" if side < 0 else "right-arm"
-        return f'<path fill="{GREEN}" d="{arm(side)}">{animate(track, kind="rotate", wrap=lambda v: (-side * v[0],) + pivot)}</path>'
+        return f'<path fill="{GREEN_DARK}" d="{arm(side)}">{animate(track, kind="rotate", wrap=lambda v: (-side * v[0],) + pivot)}</path>'
     return svg("iDroid boot animation: an Android robot catches an apple and swallows it", f"""<g>{animate("fade", "opacity")}
 <g transform="translate(0 {REST_Y})">{animate("pan", kind="translate")}
 <g opacity="0">{animate("approach-opacity", "opacity")}
@@ -407,12 +409,12 @@ def boot_svg():
 <g transform="translate(0 {BOTTOM})"><g>{animate("robot-scale", kind="scale")}<g transform="translate(0 {-BOTTOM})">
 <g>{animate("lid", kind="rotate", wrap=lambda v: (v[0], HALF, HEAD_Y))}
 {antennae_svg()}
-{svg_fill(GREEN, HEAD)}
+{svg_fill(GREEN_MAIN, HEAD)}
 <g>{animate("look", kind="translate")}<g transform="translate(0 {EYE_Y})"><g>{animate("eyes", kind="scale")}<g transform="translate(0 {-EYE_Y})">
 {svg_fill(WHITE, EYES)}
 </g></g></g></g>
 </g>
-{svg_fill(GREEN, BODY)}
+{svg_fill(GREEN_MAIN, BODY)}
 {arm_svg(-1)}
 {arm_svg(1)}
 <g transform="translate({n(BELLY_X)} {n(BELLY_Y)})">{animate("belly-opacity", "opacity")}<g transform="scale({APPLE_SCALE})">{animate("belly-scale", kind="scale")}
@@ -434,7 +436,8 @@ def main():
         f.write(boot_svg())
     with open(f"{out}/ic_launcher_foreground.xml", "w") as f:
         f.write(drawable("in its colours", [
-            stroke(GREEN, ANTENNAE), fill(GREEN, HEAD), fill(WHITE, EYES), fill(GREEN, BODY), fill(GREEN, ARMS),
+            stroke(GREEN_DARK, ANTENNAE), fill(GREEN_MAIN, HEAD), fill(WHITE, EYES),
+            fill(GREEN_MAIN, BODY), fill(GREEN_DARK, ARMS),
             on_belly([fill(WHITE, apple()), fill(WHITE, STALK), fill(WHITE, LEAF)]),
         ]))
     # One colour: what is white above is a hole here. The apple's parts go into the body's

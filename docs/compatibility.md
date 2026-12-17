@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.34, versionCode 26. The packaged APK passed the
+Current fork target: version 1.35, versionCode 27. The packaged APK passed the
 static release checks listed below. Runtime mode persistence and missing-library
 fallback still require a device-side check; this document does not claim those
 runtime behaviours have already been verified.
@@ -126,7 +126,7 @@ export PATH=/home/user/jdk17/bin:$PATH
 export ANDROID_HOME=/home/user/android-sdk
 export ANDROID_NDK=/home/user/android-sdk/ndk/android-ndk-r29
 scripts/build-gpu.sh soft
-VERSION_NAME=1.34 VERSION_CODE=26 bash scripts/build-apk.sh
+VERSION_NAME=1.35 VERSION_CODE=27 bash scripts/build-apk.sh
 ```
 
 Previous shipped build, version 1.1.3 / versionCode 7, passed these checks:

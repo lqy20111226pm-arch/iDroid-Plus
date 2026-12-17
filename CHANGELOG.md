@@ -1,5 +1,42 @@
 # 更新日志
 
+## 1.35 code 27 — 2026-12-17
+
+> **【紧急更新】本版紧急修复 1.34 code 26 在部分 Android 10 平板上启动即闪退的问题；仍在使用 1.34 的设备请优先升级到本版。**
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.35`
+- versionCode：`27`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.35-code27.apk`
+- 源码归档：`iDroid-Plus-source-1.35-code27.zip`
+
+### 上一版本 1.34 code 26 的 bug
+
+- **现象**：HUAWEI BAH3-W09（Kirin 810，Android 10 API 29，内核 4.14.116）安装 1.34 code26 后启动即闪退；崩溃栈为 `MainActivity.onStart → syncDisplayRefreshRate → DisplayLink.displayRefreshRate`。
+- **异常**：`java.lang.UnsatisfiedLinkError: No implementation found for void dev.idroid.plus333.DisplayLink.setDisplayRefreshRate(int, float, float, boolean)`；虚拟机依次尝试解析 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate` 与 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate__IFFZ` 两个符号，均未在原生库中命中。
+- **根因**：包名由 `dev.idroid.panel` 改为 `dev.idroid.plus333` 时，`app/jni/display.c` 中 `setDisplayRefreshRate` 的 JNI 导出函数名仍为 `Java_dev_idroid_panel_DisplayLink_setDisplayRefreshRate`；预编译 `libidroidpanel.so` 的 `nm` 符号也只有 panel 版本。Java 侧按 plus333 包名查找原生方法失败，应用在启动阶段同步显示刷新率时抛出链接错误。
+- **日志区分**：日志中历史 `OutOfMemoryError` 线程崩溃属于旧会话记录，不是本次启动阻断点；本次唯一启动阻断是上述 JNI 符号缺失。
+
+### 本轮修复
+
+- 将 `display.c` 该导出符号改为 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate`；全量审计 `app/jni` 与所有 Java native 类，确认源码、注释与文档中不再残留 `dev_idroid_panel` / `dev.idroid.panel`。
+- 使用 NDK r29 的 `aarch64-linux-android29-clang` 重编 `libidroidpanel.so`；`nm -D` 验证导出 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate`，且无 panel 包名符号；其余预编译原生库未重编。
+- About 页应用名与介绍文案更新为 iDroid Plus 333，中英文 strings 同步；源代码行保持指向 fork 仓库 `lqy20111226pm-arch/iDroid-Plus`，未改回上游 tiann；必要的开源许可声明与商标说明保留。
+- 启动图标改为扁平双色风格：保留安卓机器人头部、身体、手臂、胸前白色苹果与黑色圆角底；同步更新 `ic_launcher_foreground.xml`、`ic_launcher_monochrome.xml`、`assets/idroid-logo.svg`、`assets/idroid-boot.svg`；adaptive-icon 结构与黑色背景 `#000000` 保持不变。
+- 保留 `UpdateCheck.REPO`、CrashLog 崩溃安装、LogShare 日志收集与分享通道。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29（`aarch64-linux-android29-clang`），Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验：`package=dev.idroid.plus333 versionCode=27 versionName=1.35`；dex 仅含 `dev.idroid.plus333` 类；签名校验通过。
+- **设备实测说明**：本环境无法在华为平板上实测启动；本轮仅完成静态编译、原生符号、资源与打包校验，未做真机启动验证。
+- APK SHA-256：`f64dea88d52254aa388e58745a92a51ad5077c8e78c4b80ace9902fa2e8bcbe7`
+- 源码包 SHA-256：`31f1d36226d131adf72684f361b3bd167d995925974629d6058325c3ede39740`
+
 ## 1.34 code 26 — 2026-12-17
 
 ### 版本信息
