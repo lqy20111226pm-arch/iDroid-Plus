@@ -1,5 +1,32 @@
 # 更新日志
 
+## 1.36 code 28 — 2026-12-17
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.36`
+- versionCode：`28`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.36-code28.apk`
+- 源码归档：`iDroid-Plus-source-1.36-code28.zip`
+
+### 本轮范围
+
+- 本版是 1.35 code27 之上的维护打包迭代，继续携带上一版 `DisplayLink` JNI 包名修复；`app/jni/display.c` 的 plus333 导出符号保持不变。
+- 本轮未合并新的上游提交，未改动 JNI 导出、GPU 主机、网络链接、线程模型、固件准备流程，也未改动 `UpdateCheck.REPO`、CrashLog 崩溃归档与 LogShare 日志分享通道。
+- APK 版本元数据刷新为 `1.36` / `28`；README、兼容性说明、站点首页与 `llms.txt` 的版本描述同步更新。
+- 上一版 1.35 code27 的历史条目、已知问题记录和旧版本兼容说明继续保留。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29（`aarch64-linux-android29-clang`），Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验：`package=dev.idroid.plus333 versionCode=28 versionName=1.36`；dex 仅含 `dev.idroid.plus333` 类；签名校验通过。
+- **设备实测说明**：本环境无法在华为平板上实测启动；本轮仅完成静态编译、原生符号、资源与打包校验，未做真机启动验证。
+- APK SHA-256：`05d919fce4efe5181010dbea0e930454c74a1c59886579d3934360de5e9e7876`
+- 源码包 SHA-256：`cff9ebf048fa5dbcf43cf68296b60cc10d783af5c984ded7b9a8b6dc7851453f`
+
 ## 1.35 code 27 — 2026-12-17
 
 > **【紧急更新】本版紧急修复 1.34 code 26 在部分 Android 10 平板上启动即闪退的问题；仍在使用 1.34 的设备请优先升级到本版。**
