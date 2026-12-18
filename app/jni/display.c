@@ -1655,10 +1655,15 @@ JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* 
   const char* vendor = eglQueryString(display, EGL_VENDOR);
   const char* renderer = eglQueryString(display, EGL_RENDERER);
   const char* version = eglQueryString(display, EGL_VERSION);
-  char buf[768];
-  snprintf(buf, sizeof buf, "EGL %d.%d | vendor=%s | renderer=%s | version=%s", major, minor,
-           vendor != NULL ? vendor : "unknown", renderer != NULL ? renderer : "unknown",
-           version != NULL ? version : "unknown");
+  const char* extensions = eglQueryString(display, EGL_EXTENSIONS);
+  EGLint configCount = 0;
+  eglGetConfigs(display, NULL, 0, &configCount);
+  char buf[1024];
+  snprintf(buf, sizeof buf,
+           "EGL %d.%d | vendor=%s | renderer=%s | version=%s | configs=%d | extensions=%s",
+           major, minor, vendor != NULL ? vendor : "unknown",
+           renderer != NULL ? renderer : "unknown", version != NULL ? version : "unknown",
+           configCount, extensions != NULL && extensions[0] != '\0' ? extensions : "none");
   eglTerminate(display);
   return (*env)->NewStringUTF(env, buf);
 }

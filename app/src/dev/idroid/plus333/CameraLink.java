@@ -119,6 +119,8 @@ final class CameraLink implements Closeable {
             socketThread.start();
         } catch (Throwable t) {
             Log.w("iDroidCamera", "camera thread unavailable", t);
+            try { if (listener != null) listener.close(); } catch (IOException ignored) {}
+            try { if (bound != null) bound.close(); } catch (IOException ignored) {}
             throw new IOException("camera thread unavailable", t);
         }
         handler = new Handler(thread.getLooper());

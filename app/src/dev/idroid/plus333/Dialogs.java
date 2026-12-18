@@ -400,18 +400,23 @@ final class Dialogs {
             messageView.setVisibility(value == null || value.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
-        private android.graphics.drawable.Drawable buttonBackground(int color) {
+        private GradientDrawable rounded(int color) {
             GradientDrawable shape = new GradientDrawable();
-            shape.setColor(Color.TRANSPARENT);
+            shape.setColor(color);
+            shape.setCornerRadius(dp(14));
+            return shape;
+        }
+
+        private android.graphics.drawable.Drawable buttonBackground(int color) {
             int rippleColor = (color & 0x00FFFFFF) | 0x26000000;
-            return new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null);
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor),
+                    rounded(Color.TRANSPARENT), rounded(Color.WHITE));
         }
 
         private RippleDrawable ripple() {
             int rippleColor = (accent & 0x00FFFFFF) | 0x26000000;
-            GradientDrawable shape = new GradientDrawable();
-            shape.setColor(Color.TRANSPARENT);
-            return new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null);
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor),
+                    rounded(Color.TRANSPARENT), rounded(Color.WHITE));
         }
 
         private int dp(float v) {

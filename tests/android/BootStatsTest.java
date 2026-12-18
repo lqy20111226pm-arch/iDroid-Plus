@@ -128,6 +128,13 @@ public class BootStatsTest {
         b.sample(11100, 60, 60);
         if (b.fps != 20 || b.displayHz != 60 || b.first != 2100) throw new AssertionError();
 
+        BootStats fallback = new BootStats(100, 0);
+        fallback.connection(200);
+        fallback.fallbackHome(300);
+        if (fallback.ready != 300 || !fallback.homeFallback) throw new AssertionError("home-ready fallback not recorded");
+        fallback.home(400);
+        if (fallback.ready != 300 || !fallback.homeFallback) throw new AssertionError("real home marker must not replace fallback timestamp");
+
         // Effective macOS panel spec: last valid --panel before the program wins, like kernel/main.cpp.
         String base = "2560x1920@440";
         checkPanelSpec(base, java.util.Collections.<String>emptyList(), base);

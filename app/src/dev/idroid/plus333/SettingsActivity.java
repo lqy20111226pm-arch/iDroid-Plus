@@ -1999,7 +1999,7 @@ public final class SettingsActivity extends Activity {
         randomBg.setColor((accent & 0x00FFFFFF) | 0x1F000000);
         randomBg.setCornerRadius(dp(14));
         random.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), randomBg, null));
+                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), randomBg, randomBg));
         random.setOnClickListener(v -> {
             String generated = Kernel.randomSerial();
             edit.setError(null);
@@ -2523,7 +2523,7 @@ public final class SettingsActivity extends Activity {
     /** Secondary button placed inside a card (#1C1C1E): use black background so it stands out. */
     private Button cardButton(LinearLayout parent, String label, View.OnClickListener click) {
         Button b = ui.button(parent, label, click);
-        b.setBackgroundTintList(ColorStateList.valueOf(ui.bg));
+        ui.flat(b);
         return b;
     }
 

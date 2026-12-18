@@ -7,6 +7,32 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.43 code37 home-ready fallback, UI corners and open rendering limits
+
+code37 keeps the Home-ready poller alive when the `FileObserver` cannot start,
+and records a panel-side timeout fallback separately from the guest's real
+`home-ready` file. The fallback means the panel's own timeout brought the UI
+forward; it does not prove the guest wrote the readiness file.
+
+The remaining Android buttons and dialog ripple masks use explicit rounded
+shapes. This changes only the app's own Android interface. It does not alter
+the guest iOS framebuffer, Metal texture, shader, descriptor set or Vulkan
+swapchain.
+
+The EGL/GLES probe still initializes and terminates the default EGL display
+only. It now also reports the EGL config count and extension string, but
+creates no GL surface, context or framebuffer, does not translate Metal to
+OpenGL, and does not replace the Vulkan host. The Android panel itself uses
+`AHardwareBuffer` and `ASurfaceControl`; EGL is diagnostic only.
+
+Stripes, moiré texture and missing liquid-glass blur were not reproduced in
+this environment. The captured settings screen belongs to the guest iOS UI.
+Android 10 API 29 cannot use `FLAG_BLUR_BEHIND` or `RenderEffect`, so guest
+glass blur must not be attributed to an Android window-blur failure. The
+control-center command reaches the guest through `quick-actions.fifo`; a real
+device log of the FIFO, its reader and the guest daemon is still required
+before claiming that path works.
+
 ## 1.34 code26 launch crash — fixed in 1.35 code27
 
 The 1.34 code26 APK crashes on launch on HUAWEI BAH3-W09 (Android 10) with

@@ -4,6 +4,7 @@ package dev.idroid.plus333;
 
 import android.content.Context;
 import android.os.FileObserver;
+import android.util.Log;
 
 import java.io.File;
 
@@ -42,6 +43,7 @@ final class HomeReady {
     private final android.app.Activity activity;
     private FileObserver observer;
     private Thread poller;
+    private volatile boolean running;
     private long lastNotifiedStamp = -1L;
 
     HomeReady(Context c, PanelView panel, GuestShare share) {
@@ -60,19 +62,25 @@ final class HomeReady {
     @SuppressWarnings("deprecation")  // FileObserver(File, int) is Android 10's
     synchronized void start() {
         stop();
-        dir.mkdirs();
-        observer = new FileObserver(dir.getPath(), FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE | FileObserver.CREATE) {
-            @Override
-            public void onEvent(int event, String path) {
-                if (NAME.equals(path)) check();
-                else if (REBOOT_REQUEST.equals(path) && (event & FileObserver.MOVED_TO) != 0)
-                    checkRebootRequest();
-                else if (SafeModeNotice.NAME.equals(path)
-                        && (event & (FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE)) != 0)
-                    SafeModeNotice.checkAndShow(activity);
-            }
-        };
-        observer.startWatching();
+        running = true;
+        if (!dir.exists() && !dir.mkdirs()) Log.w("iDroidHome", "home-ready directory unavailable");
+        try {
+            observer = new FileObserver(dir.getPath(), FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE | FileObserver.CREATE) {
+                @Override
+                public void onEvent(int event, String path) {
+                    if (NAME.equals(path)) check();
+                    else if (REBOOT_REQUEST.equals(path) && (event & FileObserver.MOVED_TO) != 0)
+                        checkRebootRequest();
+                    else if (SafeModeNotice.NAME.equals(path)
+                            && (event & (FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE)) != 0)
+                        SafeModeNotice.checkAndShow(activity);
+                }
+            };
+            observer.startWatching();
+        } catch (Throwable t) {
+            Log.w("iDroidHome", "file observer unavailable; poller continues", t);
+            observer = null;
+        }
         poller = new Thread(this::pollHomeReady, "home-ready poller");
         poller.setDaemon(true);
         poller.start();
@@ -81,6 +89,7 @@ final class HomeReady {
     }
 
     synchronized void stop() {
+        running = false;
         share.stop();
         if (observer != null) observer.stopWatching();
         observer = null;
@@ -94,7 +103,7 @@ final class HomeReady {
         while (!Thread.currentThread().isInterrupted()) {
             android.os.SystemClock.sleep(1000);
             synchronized (this) {
-                if (observer == null) return;
+                if (!running) return;
             }
             check();
         }
@@ -116,9 +125,9 @@ final class HomeReady {
     }
 
     private synchronized void check() {
-        if (observer == null) return;
+        if (!running) return;
         File f = new File(dir, NAME);
-        boolean ready = f.exists();
+        boolean ready = f.exists() && f.length() > 0;
         long stamp = ready ? f.lastModified() : 0L;
         panel.onReady(ready, stamp);
         SafeModeNotice.checkAndShow(activity);

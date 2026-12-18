@@ -1,5 +1,55 @@
 # 更新日志
 
+## 1.43 code 37 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.43`
+- versionCode：`37`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.43-code37.apk`
+- 源码归档：`iDroid-Plus-source-1.43-code37.zip`
+
+### 界面圆角补全
+
+- `Ui` 的普通次要按钮、主按钮和平铺按钮改为显式 16 dp 圆角 `GradientDrawable`，补齐 44 dp 最小高度和内边距。
+- `BootHelp` 启动帮助按钮改用圆角卡片背景；对话框按钮与检查行的波纹使用独立不透明圆角遮罩，避免按压波纹超出卡片圆角。
+- 设置页卡片按钮通过 `Ui.flat` 统一圆角背景；快捷磁贴背景同时作为波纹遮罩。既有卡片、检查行和代码块的圆角保持不变。
+
+### Home-ready 信号与超时兜底
+
+- `HomeReady` 的 `running` 标记独立于 `FileObserver`：观察器创建或启动失败时记录日志，每秒轮询继续运行；目录递归创建失败记录日志；就绪文件必须存在且长度大于 0。
+- `BootStats.fallbackHome(now)` 明确记录这是宿主面板超时兜底，并设置 `homeFallback=true`；真实 `home(now)` 信号不会覆盖兜底时间戳。
+- `PanelView.keepMoving()` 仅在已连接且超过就绪最晚时间时写入兜底标记。该兜底不代表访客已经写入真实 `home-ready` 文件。
+
+### 面板与相机链路启动清理
+
+- `PanelLink.start()` 捕获传感器或线程创建、启动阶段的 `Throwable`，失败时调用 `stop()` 清理已有资源。
+- `CameraLink` 线程启动失败时关闭 listener 和已绑定套接字，再抛出 `IOException`。原有协议、消息格式和访客行为未改动。
+
+### EGL/GLES 诊断信息
+
+- `GlesProbe` 原生探针在 vendor、renderer、版本之外增加 EGL 配置数量和扩展字符串。
+- 探针仍只初始化并终止默认 EGL 显示；不创建 GL surface、context 或 framebuffer，不把 Metal 命令翻译为 OpenGL，也不替代现有 Vulkan host。Android 面板链路使用 `AHardwareBuffer` 与 `ASurfaceControl`，EGL 仅用于只读诊断。
+
+### 未闭环的图形与控制中心问题
+
+- 花斑条纹、摩尔纹和访客液态玻璃模糊未在本地真机复现。本次新截图属于访客 iOS 设置画面；Android 10 API 29 不支持 `FLAG_BLUR_BEHIND` 和 `RenderEffect`，不能把访客玻璃模糊未渲染归因或修复成 Android 窗口模糊。
+- 控制中心命令路径为 `GuestQuickActions` → `Installer.quickAction` → `quick-actions.fifo`；FIFO 不存在、不可写或访客守护进程未运行时提示不可用。当前缺少真机 FIFO、读者进程和 installd 日志，不能在 Android 代码层继续下结论。
+- 本轮未重建 Rust `reims-vgpu` 与 `metal2vulkan` 运行时；Vulkan、纹理采样、帧缓冲格式、alpha 预乘和访客 UI 资源问题仍需真机帧画面与纹理检查闭环。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- 本地 Java 测试：`BootStatsTest`、`GpuDriverTest`、`BootWaitTest`、`UpdateSiteTest`、`UpdateFeedTest`、`GlesProbeTest` 通过；多语言键完整性检查通过；fwprep Go 测试通过 `with-apfs.sh` 包装脚本运行。
+- badging：`package=dev.idroid.plus333 versionCode=37 versionName=1.43`，原生代码 `arm64-v8a`。
+- APK SHA-256：`284eb9fa7e29ffcca8a3be5ab48d6fb468238630fa41a9161f7c2691c855744a`
+- APK 大小：69,948,751 字节
+- 源码包 SHA-256：`d8192cee32c926d40526145be3a81a87d1baf99fba6435cbcac652dee1636ae4`
+- 源码包大小：5,254,867 字节
+
 ## 1.42 code 36 — 2026-12-18
 
 ### 版本信息

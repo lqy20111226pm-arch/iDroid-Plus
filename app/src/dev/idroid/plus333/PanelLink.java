@@ -115,12 +115,17 @@ final class PanelLink {
         if (!running || started || path == null) return;
         this.path = path;
         started = true;
-        sensors = new MotionSensors(context, this);
-        sensors.setDisplayQuarterTurns(displayQuarterTurns);
-        reader = new Thread(this::readLoop, "panel-link-in");
-        writer = new Thread(this::writeLoop, "panel-link-out");
-        reader.start();
-        writer.start();
+        try {
+            sensors = new MotionSensors(context, this);
+            sensors.setDisplayQuarterTurns(displayQuarterTurns);
+            reader = new Thread(this::readLoop, "panel-link-in");
+            writer = new Thread(this::writeLoop, "panel-link-out");
+            reader.start();
+            writer.start();
+        } catch (Throwable t) {
+            android.util.Log.w("iDroidPanel", "panel link worker unavailable", t);
+            stop();
+        }
     }
 
     void refreshDisplayRotation() {

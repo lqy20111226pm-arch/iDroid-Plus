@@ -114,7 +114,7 @@ final class GuestQuickActions {
                 activity.getColor(R.color.quick_tile_bottom),
                 activity.getColor(R.color.quick_tile_stroke));
         b.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(activity.getColor(R.color.quick_ripple)), tile, null));
+                ColorStateList.valueOf(activity.getColor(R.color.quick_ripple)), tile, tile));
         b.setOnClickListener(v -> { close(); action.run(); });
         row.addView(b, cell());
         return b;

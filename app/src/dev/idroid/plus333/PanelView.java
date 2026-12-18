@@ -1461,12 +1461,15 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     /** Keeps the picture moving while the animation tells its story or fades, or may soon start. */
     private void keepMoving() {
         boolean moving;
+        BootStats boot;
         synchronized (lock) {
             long now = SystemClock.uptimeMillis();
             boolean up = up(now);
             moving = (surfaceReady || externalHolder != null) && (splashStart == 0 ? !up
                     : splashFade != 0 || up || now - splashStart < (long) (BootAnimation.INTRO * 1000));
+            boot = (!ready && connected && now - connectedAt >= readyAtLatest) ? stats : null;
         }
+        if (boot != null) boot.fallbackHome(SystemClock.elapsedRealtime());
         if (moving && !ticking) {
             ticking = true;
             Choreographer.getInstance().postFrameCallback(tick);

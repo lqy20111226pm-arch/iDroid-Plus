@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.42`、versionCode `36`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；更新检测、线程启动、相机与音频 worker 增加防御处理，界面圆角与玻璃配色统一为中性基线。SwiftShader 软件 Vulkan 的物理设备枚举、运行时特性门槛、帧渲染和黑紫玻璃图层仍需设备侧复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.43`、versionCode `37`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；按钮和对话框波纹补齐圆角，Home-ready 观察器失败后轮询继续，面板与相机线程启动失败会清理资源。访客帧画面花斑、液态玻璃模糊和控制中心命令到达情况仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

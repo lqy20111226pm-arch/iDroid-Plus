@@ -405,8 +405,10 @@ final class Ui {
         b.setText(words(label));
         b.setAllCaps(false);
         b.setOnClickListener(click);
-        b.setBackgroundTintList(ColorStateList.valueOf(card));
+        b.setBackground(buttonShape(card));
         b.setTextColor(accent);
+        b.setMinHeight(dp(44));
+        b.setPadding(dp(18), dp(12), dp(18), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(8);
@@ -418,16 +420,20 @@ final class Ui {
     /** The guide's forward button: filled with the accent. */
     void primary(Button b) {
         b.setAllCaps(false);
-        b.setBackgroundTintList(ColorStateList.valueOf(accent));
+        b.setBackground(buttonShape(accent));
         b.setTextColor(Color.BLACK);
         b.setMinWidth(dp(120));
+        b.setMinHeight(dp(44));
+        b.setPadding(dp(18), dp(12), dp(18), dp(12));
     }
 
     /** The guide's back button: flat, in the secondary grey. */
     void flat(Button b) {
         b.setAllCaps(false);
-        b.setBackgroundTintList(ColorStateList.valueOf(bg));
+        b.setBackground(buttonShape(bg));
         b.setTextColor(textSecondary);
+        b.setMinHeight(dp(44));
+        b.setPadding(dp(18), dp(12), dp(18), dp(12));
     }
 
     // ---- the pieces both screens reach for ----
@@ -466,10 +472,22 @@ final class Ui {
         return chevron;
     }
 
+    private GradientDrawable roundedShape(int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(16));
+        return shape;
+    }
+
+    private GradientDrawable buttonShape(int color) {
+        GradientDrawable shape = roundedShape(color);
+        shape.setCornerRadius(dp(16));
+        return shape;
+    }
+
     private Drawable ripple() {
         int rippleColor = (textPrimary & 0x00FFFFFF) | 0x22000000;
-        return new RippleDrawable(ColorStateList.valueOf(rippleColor), null,
-                new ColorDrawable(textPrimary));
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), null, roundedShape(textPrimary));
     }
 
     // ---- the glass sheet (the install history, the guest quick actions) ----

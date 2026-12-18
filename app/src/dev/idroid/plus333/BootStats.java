@@ -8,7 +8,7 @@ final class BootStats {
     long launched = -1, connected = -1, ready = -1, first = -1, last = -1;
     long sampled = -1, fps = -1;
     int displayHz;
-    boolean failed, gpu, serviceGpu;
+    boolean failed, gpu, serviceGpu, homeFallback;
     Process child;
 
     // A long boot is a reason to offer help, never to decide the guest has hung.
@@ -192,5 +192,16 @@ final class BootStats {
 
     synchronized void home(long now) {
         if (ready < 0) ready = now;
+    }
+
+    /**
+     * Marks the boot ready only because the panel's own timeout has brought the guest up.
+     * This is a host-side fallback, not the guest's Home-ready file signal.
+     */
+    synchronized void fallbackHome(long now) {
+        if (ready < 0) {
+            ready = now;
+            homeFallback = true;
+        }
     }
 }
