@@ -24,6 +24,7 @@
 // custom driver when either override is explicitly requested, so the system driver can be
 // filtered too.
 #include <dlfcn.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -133,11 +134,18 @@ static void open_loader(void) {
     require_panvk = strcmp(name, "libvulkan_panfrost.so") == 0;
     load_hidden_extensions(require_panvk);
     void* loader = NULL;
-    if (dir && hooks)
+    int software = strcmp(name, "libvk_swiftshader.so") == 0;
+    if (software && dir) {
+        char path[PATH_MAX];
+        snprintf(path, sizeof(path), "%s%s", dir, name);
+        loader = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+        if (loader) fprintf(stderr, "libidroid_vulkan: SwiftShader direct %s\n", path);
+    }
+    if (!loader && dir && hooks)
         loader = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, NULL, hooks, dir,
                                             name, NULL, NULL);
     if (loader) {
-        fprintf(stderr, "libidroid_vulkan: the driver %s%s\n", dir, name);
+        if (!software) fprintf(stderr, "libidroid_vulkan: the driver %s%s\n", dir, name);
     } else {
         if (dir) fprintf(stderr, "libidroid_vulkan: no driver %s%s: the system's\n", dir, name);
         loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);

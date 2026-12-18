@@ -572,6 +572,7 @@ final class Gpu {
         DriverMode pref = DriverMode.current(c);
         if (includePanvk(hasDriver(c, Driver.PANVK), hasMaliKbase(), pref))
             available.add(Driver.PANVK);
+        if (hasDriver(c, Driver.SOFTWARE)) available.add(Driver.SOFTWARE);
         String currentStamp = stamp(c);
         boolean preferTurnip = available.contains(Driver.TURNIP)
                 && preferTurnip(home, currentStamp, Device.current(c));

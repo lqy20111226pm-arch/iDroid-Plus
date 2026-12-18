@@ -1,5 +1,36 @@
 # 更新日志
 
+## 1.39 code 31 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.39`
+- versionCode：`31`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.39-code31.apk`
+- 源码归档：`iDroid-Plus-source-1.39-code31.zip`
+
+### 上游合并
+
+- 已合并上游 `tiann/iDroid` `main` 至提交 `844b1fdd`；此前监控到的 `10075dd`、`7abe9848`、`3ea4b016` 已在 code30 基线中，本版不重复摘取。
+- 上游新增的 scissor 玻璃全屏裁剪优化随源码合并进入工作树；分叉包名、`UpdateCheck.REPO`、崩溃归档、日志分享和三档图形模式保持原样。
+
+### SwiftShader 软件 Vulkan 修复
+
+- 12-18 华为 BAH3-W09 日志显示，`libvk_swiftshader.so` 已被指定为驱动，但 adrenotools 自定义驱动链路返回系统 Vulkan loader，枚举不到 SwiftShader 物理设备；随后 Mali-G52 硬件驱动又因缺少 Vulkan 1.2/1.3 特性被运行时拒绝，最终进入 CPU 兜底。
+- `vulkan_shim.c` 对 `libvk_swiftshader.so` 改为按应用原生库目录绝对路径直接 `dlopen`，不再经过 adrenotools 的自定义驱动 hook；其他 Turnip、PanVK 和系统驱动链路保持不变。
+- Auto 驱动顺序补齐 SwiftShader 兜底：系统驱动、Turnip、PanVK 之后才尝试 `libvk_swiftshader.so`，最后保留原有 CPU 窗口合成兜底。
+- 本版只完成静态编译、原生符号、DEX 包名、资源打包和签名校验；当前环境无法连接真机，未验证 SwiftShader 在平板上的实际帧渲染。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验目标为 `package=dev.idroid.plus333 versionCode=31 versionName=1.39`；DEX 仅含 `dev.idroid.plus333` 类；`libidroid_vulkan.so` 导出 `vkGetInstanceProcAddr`，并包含 SwiftShader 直接加载路径；Gpu 驱动选择单元测试通过。
+- APK SHA-256：`5dc0c92af4999b0936cd6bf378ac2b739d93a72c47513d7ddc86e6de662fb16f`
+- 源码包 SHA-256：`1da4ae83ecbe315ebf0b417b3ff1bdedc0cca53f9a49ccc4373d79a9a2324bd3`
+
 ## 1.38 code 30 — 2026-12-18
 
 ### 版本信息

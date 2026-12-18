@@ -5,10 +5,10 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.38, versionCode 30. The packaged APK passed the
-static release checks listed below. Runtime mode persistence and missing-library
-fallback still require a device-side check; this document does not claim those
-runtime behaviours have already been verified.
+Current fork target: version 1.39, versionCode 31. The packaged APK passed the
+static release checks listed below. Runtime mode persistence, SwiftShader device
+enumeration and missing-library fallback still require a device-side check; this
+document does not claim those runtime behaviours have already been verified.
 
 ## Scope
 
@@ -57,17 +57,19 @@ libc calls.
 
 - `HARDWARE`: use the device Vulkan driver, with the existing Turnip and PanVK
   fallback list when those bundled drivers are present.
-- `SOFTWARE`: load `libvk_swiftshader.so` through the GPU host driver path. SwiftShader
-  rasterizes on the processor, so it is slower than a working hardware GPU and must
-  not be described as hardware-speed rendering.
+- `SOFTWARE`: load `libvk_swiftshader.so` through the GPU host driver path. The
+  shim opens SwiftShader directly by absolute path instead of the adrenotools
+  custom-driver hook. SwiftShader rasterizes on the processor, so it is slower
+  than a working hardware GPU and must not be described as hardware-speed rendering.
 - `CPU`: use the existing CPU window-compositing fallback. This remains the slowest
   mode and the most likely to have partial drawing issues.
 
 The old boolean preference `cpu_rendering` migrates on read: `true` becomes `CPU`,
-`false` becomes `HARDWARE`. An unknown saved mode falls back to `HARDWARE`. If
-`SOFTWARE` is selected but `libvk_swiftshader.so` is absent from the native library
-directory, `Gpu.drivers()` returns to the ordinary hardware driver list instead of
-pretending the software driver loaded.
+`false` becomes `HARDWARE`. An unknown saved mode falls back to `HARDWARE`. Auto
+appends the packaged SwiftShader driver after the system, Turnip and PanVK
+attempts. If `SOFTWARE` is selected but `libvk_swiftshader.so` is absent from the
+native library directory, `Gpu.drivers()` returns to the ordinary hardware driver
+list instead of pretending the software driver loaded.
 
 The SwiftShader source commit is pinned in `gpu/sources.lock`. Local Android
 compatibility changes are archived in `gpu/patches/swiftshader/`, because the
