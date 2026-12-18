@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.39, versionCode 31. The packaged APK passed the
+Current fork target: version 1.40, versionCode 32. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration and missing-library fallback still require a device-side check; this
 document does not claim those runtime behaviours have already been verified.

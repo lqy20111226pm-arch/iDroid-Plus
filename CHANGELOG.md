@@ -1,5 +1,40 @@
 # 更新日志
 
+## 1.40 code 32 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.40`
+- versionCode：`32`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.40-code32.apk`
+- 源码归档：`iDroid-Plus-source-1.40-code32.zip`
+
+### 更新检查绑定 fork 仓库
+
+- `UpdateSite` 的站点路径原先仍指向上游 `tiann/iDroid`，只有站点读取失败后的 API 兜底才走 fork；本版让站点路径直接复用 `UpdateCheck.REPO`，两条链路都指向 `lqy20111226pm-arch/iDroid-Plus`。
+- Release APK 资产名按 fork 发布口径生成：去掉标签前导 `v`，使用 `idroid-<版本>.apk`；旧逻辑按上游命名拼 `iDroid-<tag>.apk`，站点路径 HEAD 找不到资产后只能退回 Release 页面。
+- `UpdateSiteTest` 与 `UpdateFeedTest` 的仓库地址、feed 链接和资产名断言同步到 fork；JVM 测试通过。
+
+### 启动刷新率调用防御
+
+- `DisplayLink.displayRefreshRate()` 在原生 `setDisplayRefreshRate` 方法缺失时捕获 `UnsatisfiedLinkError`，记录 warning 后返回；刷新率同步是可选辅助信息，不应阻断 `MainActivity` 启动。
+- 附件崩溃记录来自旧构建 1.37；code31 APK 的 `libidroidpanel.so` 已导出对应 plus333 JNI 符号。本版改动是防御性保护，当前环境没有新的真机 logcat，不能声称已在平板上复现并修复启动闪退。
+
+### SwiftShader 路径修复
+
+- `vulkan_shim.c` 直接加载 `libvk_swiftshader.so` 时，目录与库名之间显式拼接 `/`，避免目录末尾缺少分隔符时形成错误路径。
+- Auto 驱动顺序保持系统驱动、Turnip、PanVK、SwiftShader 软件 Vulkan、CPU 窗口合成兜底；本版只完成静态编译、符号、路径字符串、DEX 包名、资源打包和签名校验，未在真机验证 SwiftShader 物理设备枚举或帧渲染。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验目标为 `package=dev.idroid.plus333 versionCode=32 versionName=1.40`；DEX 仅含 `dev.idroid.plus333` 类；`libidroidpanel.so` 导出 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate`；`libidroid_vulkan.so` 保留 SwiftShader 直接加载路径。
+- APK SHA-256：`e114ef687ede6b6380195ece777020cc0661d429e5a4206ba6945ff7bff3fddc`
+- 源码包 SHA-256：`68e2f9465c42a0de4542a1a19eb6c3befe1c4da1dc8fd1b15712b3357b80194e`
+
 ## 1.39 code 31 — 2026-12-18
 
 ### 版本信息

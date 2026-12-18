@@ -3,6 +3,7 @@
 package dev.idroid.plus333;
 
 import android.os.Build;
+import android.util.Log;
 import android.view.Display;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -102,7 +103,12 @@ final class DisplayLink {
 
     /** The physical display's live presented refresh rate (bounded by its active mode), for ADPF targets. */
     static void displayRefreshRate(int displayId, float modeHz, float liveHz, boolean capped) {
-        if (LOADED && (modeHz > 0f || liveHz > 0f)) setDisplayRefreshRate(displayId, modeHz, liveHz, capped);
+        if (!LOADED || (modeHz <= 0f && liveHz <= 0f)) return;
+        try {
+            setDisplayRefreshRate(displayId, modeHz, liveHz, capped);
+        } catch (UnsatisfiedLinkError e) {
+            Log.w("iDroid", "display refresh rate native method unavailable", e);
+        }
     }
 
     /**

@@ -137,7 +137,7 @@ static void open_loader(void) {
     int software = strcmp(name, "libvk_swiftshader.so") == 0;
     if (software && dir) {
         char path[PATH_MAX];
-        snprintf(path, sizeof(path), "%s%s", dir, name);
+        snprintf(path, sizeof(path), "%s/%s", dir, name);
         loader = dlopen(path, RTLD_NOW | RTLD_LOCAL);
         if (loader) fprintf(stderr, "libidroid_vulkan: SwiftShader direct %s\n", path);
     }
