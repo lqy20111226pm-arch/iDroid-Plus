@@ -96,8 +96,8 @@
         <a class="btn" href="https://github.com/lqy20111226pm-arch/iDroid-Plus"><svg class="ghi" viewBox="0 0 16 16" aria-hidden="true"><use href="#gh-mark"/></svg><span class="en">Source on GitHub</span><span class="zh">GitHub 源码</span></a>
       </div>
       <p class="lede" style="margin-top:18px">
-        <span class="en"><b>Current release 1.47 code 41:</b> the texture-import audit records BGRA8/RGBA8 channel order, premultiplied-alpha flag, color-space tag and explicit stride. A black or purple frame is logged under a diagnostic category: uninitialized texture, channel-order mismatch, missing alpha, sync race, or surface invalidated by memory reclaim; any import, render or Present failure retains the prior valid frame and records the fallback reason. EGL/GLES remains a read-only probe with no alternate render context, and guest compositing issues still need a real-device check.</span>
-        <span class="zh"><b>当前版本 1.47 code 41：</b>纹理导入审计记录 BGRA8/RGBA8 通道顺序、Alpha 预乘标志、色彩空间标签与显式 stride；黑屏紫屏按未初始化纹理、通道顺序错误、Alpha 缺失、同步竞争、Surface 失效分类记录，导入、渲染或 Present 失败保留上一帧并记录回退原因。EGL/GLES 仍为只读探针，不创建替代渲染上下文，访客合成问题仍需真机复核。</span>
+        <span class="en"><b>Current release 1.48 code 42:</b> the audio Unix listener is pre-created at startup, `vkCreateInstance` keeps only enumerated instance extensions, and the `reims-vgpu`/`metal2vulkan` Rust runtime is rebuilt. Mali-G52 Vulkan gaps and SwiftShader missing extensions remain device-side issues; EGL/GLES stays a read-only probe with no alternate render context, and guest compositing issues still need a real-device check with real framebuffer evidence.</span>
+        <span class="zh"><b>当前版本 1.48 code 42：</b>音频 Unix 监听在启动期预创建，`vkCreateInstance` 只保留枚举到的实例扩展，`reims-vgpu`/`metal2vulkan` Rust 运行时已重建；Mali-G52 的 Vulkan 特性缺口与 SwiftShader 缺扩展仍是设备侧问题。EGL/GLES 仍为只读探针，不创建替代渲染上下文，访客合成问题仍需真机帧画面复核。</span>
       </p>
       <div class="nots">
         <span class="en">No flashing</span><span class="zh">无需刷机</span>

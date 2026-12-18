@@ -48,6 +48,9 @@ static pid_t g_audio_owner = 0;  // the process that opened the speaker (audiomx
 int g_port = kDefaultPort;
 const char* g_panel_socket = nullptr;
 const char* g_audio_socket = nullptr;
+// Audio Unix listener opened at startup so the socket file exists before the guest audio
+// server opens the speaker; the app's AudioLink connects to it without waiting for audio_open.
+int g_audio_listen = -1;
 DeviceInfo boot_keyboards[kKeyboards], boot_mice[kMice], boot_gamepads[kGamepads];
 int g_refresh_hz = 60;
 
@@ -625,6 +628,10 @@ int accept_link(int ls, bool unix_socket) {
 }
 
 void* listen_main(void*) {
+  // Open the speaker's Unix listener at startup: the socket file must exist before the guest
+  // audio server opens the device, otherwise the app's AudioLink sees ENOENT on every retry.
+  g_audio_listen = g_audio_socket ? listen_unix(g_audio_socket, "audio") : -1;
+  if (g_audio_listen >= 0) logf("ikernel: audio link on %s", g_audio_socket);
   const int ls_unix = g_panel_socket ? listen_unix(g_panel_socket, "panel", 4) : -1;
   if (ls_unix >= 0) logf("ikernel: panel link on %s", g_panel_socket);
   const int ls_tcp = g_port > 0 ? listen_tcp(g_port, 4, "panel") : -1;
@@ -1093,8 +1100,8 @@ void* audio_main(void* arg) {
   pthread_setname_np(pthread_self(), "audio-link");
   setpriority(PRIO_PROCESS, 0, -8);
   const int in = static_cast<int>(reinterpret_cast<intptr_t>(arg));
-  const int ls_unix = g_audio_socket ? listen_unix(g_audio_socket, "audio") : -1;
-  if (ls_unix >= 0) logf("ikernel: audio link on %s", g_audio_socket);
+  const int ls_unix = g_audio_listen;
+  if (ls_unix >= 0) logf("ikernel: audio link listener ready on %s", g_audio_socket);
   // A previous speaker may still own the optional TCP port when its replacement opens.
   int ls_tcp = -1;
   uint64_t retry_at = 0;
@@ -1189,7 +1196,6 @@ void* audio_main(void* arg) {
     }
   }
   drop_client();
-  if (ls_unix >= 0) close(ls_unix);
   if (ls_tcp >= 0) close(ls_tcp);
   close(in);
   return nullptr;

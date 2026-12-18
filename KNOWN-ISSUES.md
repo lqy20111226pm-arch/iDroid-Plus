@@ -7,7 +7,9 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
-## 1.47 code41 texture-import audit, black/purple frame classification and retained-frame fallback
+## 1.48 code42 audio socket listener, Vulkan instance extension filtering and rebuilt Rust runtime
+
+code42 pre-creates the audio Unix listener at panel startup so `audio.sock` exists before the guest audio service opens the device, and `vkCreateInstance` keeps only instance extensions listed by `vkEnumerateInstanceExtensionProperties`; the `reims-vgpu` and `metal2vulkan` patch series are realigned and the Rust runtime, `reims-vgpu-compile` and `gpu-host` are rebuilt.
 
 code41 records the BGRA8/RGBA8 channel-order check, premultiplied-alpha flag, color-space tag and
 explicit stride for a texture import. A black or purple frame is logged under a diagnostic

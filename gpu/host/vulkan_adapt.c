@@ -2662,7 +2662,39 @@ static void VKAPI_CALL DestroyInstance(VkInstance inst, const VkAllocationCallba
 static VkResult VKAPI_CALL CreateInstance(const VkInstanceCreateInfo* info,
                                           const VkAllocationCallbacks* a, VkInstance* out) {
     PFN_vkCreateInstance create = (PFN_vkCreateInstance)next_gipa(NULL, "vkCreateInstance");
-    VkResult r = create(info, a, out);
+    // Drop optional instance extensions the loader/driver does not expose: asking for an
+    // unsupported extension makes vkCreateInstance fail with "Extension specified does not
+    // exist" before any device is chosen. Core Vulkan 1.0 instance functionality does not
+    // depend on these names; keep only what vkEnumerateInstanceExtensionProperties lists.
+    PFN_vkEnumerateInstanceExtensionProperties enum_inst =
+        (PFN_vkEnumerateInstanceExtensionProperties)next_gipa(NULL, "vkEnumerateInstanceExtensionProperties");
+    VkInstanceCreateInfo filtered = *info;
+    const char** kept_ext = NULL;
+    uint32_t kept_count = 0;
+    if (enum_inst && info->enabledExtensionCount > 0) {
+        uint32_t avail_count = 0;
+        VkResult er = enum_inst(NULL, &avail_count, NULL);
+        if (er == VK_SUCCESS && avail_count > 0) {
+            VkExtensionProperties* avail = malloc(avail_count * sizeof *avail);
+            if (avail) {
+                er = enum_inst(NULL, &avail_count, avail);
+                if (er == VK_SUCCESS) {
+                    for (uint32_t i = 0; i < info->enabledExtensionCount; ++i) {
+                        const char* name = info->ppEnabledExtensionNames[i];
+                        int listed = 0;
+                        for (uint32_t j = 0; j < avail_count; ++j)
+                            if (!strcmp(name, avail[j].extensionName)) { listed = 1; break; }
+                        if (listed) add_name(&kept_ext, &kept_count, name);
+                    }
+                    filtered.ppEnabledExtensionNames = kept_ext;
+                    filtered.enabledExtensionCount = kept_count;
+                }
+                free(avail);
+            }
+        }
+    }
+    VkResult r = create(&filtered, a, out);
+    free(kept_ext);
     if (r != VK_SUCCESS) return r;
     Instance* in = calloc(1, sizeof *in);
     in->handle = *out;

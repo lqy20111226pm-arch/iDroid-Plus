@@ -126,8 +126,10 @@ by_name = {}
 for pkg in reachable.values():
     by_name.setdefault(pkg["name"], []).append(pkg)
 
-def require_pkg(name):
+def require_pkg(name, optional=False):
     matches = by_name.get(name, [])
+    if len(matches) == 0 and optional:
+        return None
     if len(matches) != 1:
         sys.stderr.write(
             f"lib_notices: expected 1 resolved {name} package for {target}, found {len(matches)}\n"
@@ -145,26 +147,30 @@ def read_notice(path):
         sys.exit(1)
     return text
 
-jemalloc_sys = require_pkg("tikv-jemalloc-sys")
-jemallocator = require_pkg("tikv-jemallocator")
-sys_dir = pathlib.Path(jemalloc_sys["manifest_path"]).parent
-alloc_dir = pathlib.Path(jemallocator["manifest_path"]).parent
-
-sections = [
-    (
-        f"== jemalloc (tikv-jemalloc-sys {jemalloc_sys['version']})",
-        read_notice(sys_dir / "jemalloc" / "COPYING"),
-    ),
-    (
-        f"== tikv-jemalloc-sys {jemalloc_sys['version']}",
-        read_notice(sys_dir / "LICENSE-MIT"),
-    ),
-    (
-        f"== tikv-jemallocator {jemallocator['version']}",
-        read_notice(alloc_dir / "LICENSE-MIT"),
-    ),
-]
-sys.stdout.write("\n\n".join(f"{header}\n{body}" for header, body in sections) + "\n\n")
+jemalloc_sys = require_pkg("tikv-jemalloc-sys", optional=True)
+jemallocator = require_pkg("tikv-jemallocator", optional=True)
+sections = []
+if jemalloc_sys is not None and jemallocator is not None:
+    sys_dir = pathlib.Path(jemalloc_sys["manifest_path"]).parent
+    alloc_dir = pathlib.Path(jemallocator["manifest_path"]).parent
+    sections = [
+        (
+            f"== jemalloc (tikv-jemalloc-sys {jemalloc_sys['version']})",
+            read_notice(sys_dir / "jemalloc" / "COPYING"),
+        ),
+        (
+            f"== tikv-jemalloc-sys {jemalloc_sys['version']}",
+            read_notice(sys_dir / "LICENSE-MIT"),
+        ),
+        (
+            f"== tikv-jemallocator {jemallocator['version']}",
+            read_notice(alloc_dir / "LICENSE-MIT"),
+        ),
+    ]
+if sections:
+    sys.stdout.write("\n\n".join(f"{header}\n{body}" for header, body in sections) + "\n\n")
+else:
+    sys.stdout.write("== jemalloc: not linked on this target (system allocator used)\n\n")
 PY
     then
         rm -f "$tmp"

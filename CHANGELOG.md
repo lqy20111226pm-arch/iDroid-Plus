@@ -1,5 +1,39 @@
 # 更新日志
 
+## 1.48 code 42 — 2026-12-19
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.48`
+- versionCode：`42`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.48-code42.apk`
+- 源码归档：`iDroid-Plus-source-1.48-code42.zip`
+
+### 本轮实质改动
+
+- 音频链路：`kernel/hostlink.cpp` 将音频 Unix 监听 fd 提前到 `listen_main` 启动期预创建，`audio_main` 复用同一监听 fd，退出线程时不再关闭监听；`audio.sock` 在访客音频服务打开设备之前存在，消除 `AudioLink` 首连 `No such file or directory` 的重复报错。
+- Vulkan 实例扩展剔除：`gpu/host/vulkan_adapt.c` 在调用真实 `vkCreateInstance` 前枚举已列出的实例扩展，只保留枚举列表内存在的启用扩展；枚举不可用时原样透传，避免 SwiftShader 报 `Extension specified does not exist`。
+- Rust 运行时重建：`work/src/reims-vgpu` 与 `work/src/metal2vulkan` patch series 重新对齐后全量落地，`libreims_vgpu.so`、`reims-vgpu-compile`、`harness` 与 `gpu-host` 重新编译打包；`scripts/build-gpu.sh` 的许可证收集对未链接的 jemalloc 目标改为可选跳过并写明系统分配器口径。
+
+### 校验与未闭环边界
+
+- 本机 Mali-G52 仍低于运行时 Vulkan 要求，SwiftShader 缺扩展、`gpu-host: no graphics device (status 5)` 的设备侧问题不因本轮重编译消失；Surface CPU copy fallback、420f 双平面布局与压缩格式 `0x26386630` 被拒后的线性格式重试保持 code41 诊断口径。
+- 访客黑屏、紫屏、花斑、控制中心块状纹理与摩尔纹、弹窗按钮与正文重叠、Home 指示条错位、切换面板全黑均未标记为已修复；探针只读，不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。Rust 运行时本轮已重建，但缺少真实帧缓冲证据，不声称访客 Metal/Vulkan 合成已修复。
+- Poster/Widget 缓冲池 LRU 淘汰属宿主 Rust 运行时范畴，本轮未新增淘汰代码，内存压力下的 buffer 复用与缩小留待后续。
+- `AudioLink` 修复结论与图形问题分开陈述，不计入图形闭环。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=42 versionName=1.48`，原生代码 `arm64-v8a`。
+- APK SHA-256：`18375c306489cded4e242ae35e46f0b423dfe1ccd82b1135bcb583c7b7aac9ff`
+- APK 大小：72,418,639 字节
+- 源码包 SHA-256：`6ad0b963e9a9a5fc1b3a34b70e4880a47dcc28df6415cc7efc66fc21db09ffed`
+- 源码包大小：5,295,159 字节
+
 ## 1.47 code 41 — 2026-12-19
 
 ### 版本信息
