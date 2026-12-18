@@ -1,5 +1,55 @@
 # 更新日志
 
+## 1.45 code 39 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.45`
+- versionCode：`39`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.45-code39.apk`
+- 源码归档：`iDroid-Plus-source-1.45-code39.zip`
+
+### EGL 探针扩展（只读边界不变）
+
+- 探针在首个 EGL 配置上补充 `EGL_RENDERABLE_TYPE`、`EGL_SURFACE_TYPE`、`EGL_NATIVE_VISUAL_ID`、`EGL_BIND_TO_TEXTURE_RGBA`、`EGL_BIND_TO_TEXTURE_RGB`、`EGL_ALPHA_MASK_SIZE` 等只读属性；GLES 能力位通过 renderable type 位掩码推断 ES1/ES2/ES3 支持情况，不创建 context 后调用 GL 查询字符串。
+- 探针仍只初始化并终止默认 EGL 显示；不创建 GL surface、context 或 framebuffer，不创建替代渲染上下文，不把 Metal 命令翻译为 OpenGL，也不替代现有 Vulkan host。
+- Mali-G52 / Android 10 API29 设备上，可用与缺失能力以探针日志为准：display、config、renderable type、surface type、GLES 版本位与扩展字符串逐项记录；缺失项归类为宿主适配限制，不归因于访客 UI 合成。
+
+### 纹理格式、行跨度与平面布局诊断
+
+- 内部格式诊断覆盖 BGRA8、RGBA8、YUV 420f 等已知 FourCC；格式表记录是否带 Alpha 通道。创建日志输出 alpha=0/1，并标注 BGRA/RGBA 通道顺序须与 GPU 导入格式一致，ikernel 本身不交换通道。
+- 行跨度只读取 Surface 提供的显式 BytesPerRow，禁止默认 `stride = width * bytes_per_pixel`；未知格式在 `pages_for_gpu()` 直接拒绝进入 GPU 采样路径，不假定每元素字节数。
+- 各平面单独输出 Surface ID、格式、宽高、行跨度、平面偏移与尺寸；布局校验覆盖行跨度是否满足格式要求、总内存长度是否足够、平面起始偏移是否正确、纹理尺寸是否超出有效范围。
+- Alpha 混合排查路径保留为分层验证：不透明背景先验证纹理，再恢复透明，最后恢复模糊；代码侧只记录 Alpha 标志与通道顺序，预乘与混合修正属于访客渲染链路，本轮不声称已修复。
+
+### 同步状态与备用合成保护
+
+- Surface 同步状态分三态记录：0 未同步、1 等待 GPU 完成、2 写入完成后再被读取；提交进入宿主时记 Pending/1，提交或交换成功记 Active/2。
+- Present 被宿主拒绝、或交换回复失败时，该 Surface 标记保留上一帧有效画面（frame retained）并进入 CPU 备用合成路径；失败原因、同步状态与 Present 结果逐层写入日志。
+- 双缓冲缓冲交换、每帧独立同步对象与 Fence/SYNC_FD 超时等待属于宿主 GPU 运行时职责；本地缺少 vgpu/metal2vulkan 运行时源码，本轮只在 ikernel 状态记录、日志分类与回退保护层面落地，不删除同步等待，也不声称运行时双缓冲已实现。
+
+### 边界与未闭环问题
+
+- Android 宿主侧 EGL/GLES 只是探针和适配保护；本轮不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。
+- 本地未重建 Rust `reims-vgpu` 与 `metal2vulkan` 运行时；访客 UI 花斑、控制中心背景块状纹理、弹窗按钮与文字重叠、Home 指示条错位，以及底部液态玻璃滑动切换的任务切换面板完全无法加载、整屏全黑，均属于访客 UI 合成与 Surface 布局问题，文档不写死为已修复访客 GPU 合成。
+- `AudioLink` socket 报错属于独立音频链路，不计入图形结论。
+
+### 许可证区分
+
+- 继续沿用 `NOTICE.md`：分叉新增改动仅供个人学习、研究与非商用评估；上游 GPL/LGPL 代码与 MIT、BSD、Apache 等第三方组件保留各自原始许可证，仓库主 LICENSE 保持 GPL-3.0-or-later 不变。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=39 versionName=1.45`，原生代码 `arm64-v8a`。
+- APK SHA-256：`9729e8e0f92ce9247ae97ac9930a13a556881fdc01309f4dd35d363ad8f11713`
+- APK 大小：69,961,039 字节
+- 源码包 SHA-256：`26400d7b10afd58edf485e368a4e9e9b68b0fb0238bbd0643f2a25827c6795a4`
+- 源码包大小：5,287,641 字节
+
 ## 1.44 code 38 — 2026-12-18
 
 ### 版本信息

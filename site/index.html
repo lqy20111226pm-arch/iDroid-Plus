@@ -96,8 +96,8 @@
         <a class="btn" href="https://github.com/lqy20111226pm-arch/iDroid-Plus"><svg class="ghi" viewBox="0 0 16 16" aria-hidden="true"><use href="#gh-mark"/></svg><span class="en">Source on GitHub</span><span class="zh">GitHub 源码</span></a>
       </div>
       <p class="lede" style="margin-top:18px">
-        <span class="en"><b>Current release 1.44 code 38:</b> GPU refusals are split into Device, Surface, Memory, Pipeline, Present and Fallback stages, the surface state machine tracks CPU pending, active and CPU fallback paths, and the microphone link reuses one worker thread. EGL/GLES remains a read-only diagnostic, and guest rendering issues still need a real-device check.</span>
-        <span class="zh"><b>当前版本 1.44 code 38：</b>GPU 拒绝按设备、Surface、内存、管线、提交、回退六类记录，Surface 状态机区分待 GPU、已激活与 CPU 回退，麦克风链路复用单一工作线程。EGL/GLES 仍为只读诊断，访客渲染问题仍需真机复核。</span>
+        <span class="en"><b>Current release 1.45 code 39:</b> the read-only EGL probe adds renderable type, surface type, native visual id, texture binding and alpha mask attributes, and infers GLES version support from the renderable-type bits. Surface logs record BGRA8, RGBA8 and YUV 420f formats, explicit row stride, plane offsets and sync state; a rejected Present or failed swap keeps the prior valid frame and falls back to CPU compositing. EGL/GLES remains a diagnostic probe with no alternate render context, and guest compositing issues still need a real-device check.</span>
+        <span class="zh"><b>当前版本 1.45 code 39：</b>只读 EGL 探针补充 renderable type、surface type、native visual、纹理绑定与 alpha mask 属性，并按位掩码推断 GLES 版本支持。Surface 日志记录 BGRA8、RGBA8、YUV420f 格式、显式行跨度、平面偏移与同步状态；提交或交换失败时保留上一帧并进入 CPU 备用合成。EGL/GLES 仍为诊断探针，不创建替代渲染上下文，访客合成问题仍需真机复核。</span>
       </p>
       <div class="nots">
         <span class="en">No flashing</span><span class="zh">无需刷机</span>

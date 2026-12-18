@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.44`、versionCode `38`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；GPU 拒绝原因按 Device/Surface/Memory/Pipeline/Present/Fallback 分类记录，Surface 状态机区分 CPU 待 GPU、已激活与 CPU 回退，麦克风链路复用单一工作线程。访客帧画面花斑、液态玻璃模糊和控制中心命令到达情况仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.45`、versionCode `39`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；EGL 探针补充 renderable type、surface type、native visual、纹理绑定与 alpha mask 等只读属性，Surface 日志记录 BGRA8/RGBA8/YUV420f 格式、显式行跨度、平面偏移与同步状态，提交或交换失败时保留上一帧并进入 CPU 备用合成。访客帧画面花斑、控制中心背景块状纹理、弹窗布局错位仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

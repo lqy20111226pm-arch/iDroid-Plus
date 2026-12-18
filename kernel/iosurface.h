@@ -47,6 +47,8 @@ struct Props {
   // The pixel format is not in the known table: row bytes cannot be derived from a guessed
   // element size, so an explicit stride is required rather than assuming one byte per element.
   bool format_unknown = false;
+  // The known format carries a straight or premultiplied alpha channel; planar YUV formats do not.
+  bool has_alpha = false;
 };
 
 // Derives missing stride/size fields and checks that explicit strides and sizes hold every row's elements.
@@ -102,6 +104,13 @@ void gpu_status_active(uint32_t id);
 void gpu_status_fallback(uint32_t id, const char* reason);
 // The host refused the placement or frame submit; the surface must not be read as GPU-backed.
 void gpu_status_refused(uint32_t id, const char* reason);
+// A fallback/refused surface keeps its previous valid frame rather than being cleared or covered
+// by a forced replacement layer. This records the retained-frame diagnostic state; it does not
+// copy pixels itself.
+void gpu_status_retained(uint32_t id, const char* reason);
+// Records the surface's synchronization state at Present/swap time: 0 unsynced, 1 awaiting the
+// host's completion, 2 the prior frame's writes are observed before the compositor reads.
+void gpu_sync_recorded(uint32_t id, uint8_t state);
 // A locked pixel range already mapped by this process. Unlike pages_for_gpu
 // this is a CPU write, and must not mark the surface as GPU-backed.
 bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at);

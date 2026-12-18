@@ -1082,9 +1082,10 @@ gpulink::SwapResult swap_surface(uint32_t surface, uint64_t since_ns, uint64_t p
   if (result == kIOReturnUnsupported) return gpulink::SwapResult::Separate;
   if (result == 0) {
     iosurface::gpu_status_active(surface);
+    iosurface::gpu_sync_recorded(surface, 2);
   } else {
-    iosurface::gpu_status_fallback(surface, "swap reply failed; frame returns to the CPU path");
-    logf("ikernel: GPU[%s] surface %u: swap failed (result %#x), fallback to CPU path",
+    iosurface::gpu_status_retained(surface, "swap reply failed; prior frame retained, frame returns to the CPU path");
+    logf("ikernel: GPU[%s] surface %u: swap failed (result %#x), fallback to CPU path, previous frame kept",
          kDiagFallback, surface, static_cast<unsigned>(result));
   }
   // A lost reply may follow a completed present. Do not replay it.
@@ -1109,9 +1110,10 @@ bool present_surface(uint32_t surface, bool* copied, uint64_t since_ns, uint64_t
       display_call(gpulink::kPresent, {surface, since_ns, period_ns, swap, not_before_ns}, &out) == 0;
   if (shown) {
     iosurface::gpu_status_active(surface);
+    iosurface::gpu_sync_recorded(surface, 2);
   } else {
-    iosurface::gpu_status_refused(surface, "Present: host rejected the frame submit");
-    logf("ikernel: GPU[%s] surface %u: frame submit refused by host (swap %u)", kDiagPresent, surface, swap);
+    iosurface::gpu_status_retained(surface, "Present: host rejected the frame submit; prior valid frame retained");
+    logf("ikernel: GPU[%s] surface %u: frame submit refused by host (swap %u); previous frame kept", kDiagPresent, surface, swap);
   }
   if (copied) *copied = shown && out == 1;
   return shown;

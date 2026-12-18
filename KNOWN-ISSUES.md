@@ -7,6 +7,31 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.45 code39 EGL capability probe, format/stride diagnostics and retained-frame fallback
+
+code39 extends the read-only EGL probe with renderable type, surface type, native
+visual id, bind-to-texture RGBA/RGB, alpha mask and inferred ES1/ES2/ES3 support
+bits. The probe still initializes and terminates the default display only; it
+creates no GL surface, context or framebuffer, no alternate render context, and
+does not translate Metal to OpenGL or replace the Vulkan host.
+
+Surface diagnostics record BGRA8, RGBA8 and YUV 420f formats, the Alpha flag and
+the BGRA/RGBA channel-order note. Stride comes only from the surface's explicit
+BytesPerRow; `stride = width * bytes_per_pixel` is not defaulted, and unknown
+formats are refused before entering the GPU sampling path. Each plane logs its
+Surface ID, format, dimensions, row stride, plane offset and size.
+
+Sync state is recorded as unsynced, awaiting GPU completion, or observed after
+write completion. A rejected Present or failed swap keeps the prior valid frame
+and falls back to CPU compositing; per-frame sync objects, Fence/SYNC_FD
+timeout handling and actual buffer swapping remain host-runtime responsibilities.
+Because the local vgpu/metal2vulkan runtime sources were not rebuilt, this round
+adds Android-side diagnostics, state recording and fallback protection only;
+guest GPU compositing, control-center block texture, dialog button/text overlap,
+Home-indicator misplacement, and the bottom liquid-glass swipe switcher that
+fails to load and stays fully black are not marked fixed. The `AudioLink` socket
+error is a separate audio-link issue and is not counted against graphics results.
+
 ## 1.44 code38 GPU diagnostic categories, surface state machine and thread reuse
 
 code38 records GPU placement refusals in six stages — Device, Surface, Memory,
