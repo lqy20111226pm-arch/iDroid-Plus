@@ -18,6 +18,20 @@ root cause. This environment did not run a real-device launch test on the tablet
 Thread `OutOfMemoryError` entries in older log sessions are separate historical
 records, not this launch blocker.
 
+## 1.40 code34 GPU fallback and unverified rendering
+
+code34 keeps bundled SwiftShader first, then continues to the system driver,
+Turnip and PanVK, with CPU window compositing retained as the closing fallback.
+The Vulkan shim logs instance creation and physical-device enumeration results.
+
+The Rust `reims-vgpu` and `metal2vulkan` runtime were not rebuilt for this
+release. Missing Vulkan 1.2 features, descriptor indexing, buffer device address,
+64-bit integer support and swapchain extension gaps are still enforced by the
+existing runtime. The black or purple liquid-glass layer symptom was not
+reproduced in this environment; its framebuffer, shader and texture-format cause
+remains open. A real-device logcat is required before claiming home-ready
+delivery, SwiftShader enumeration, hardware fallback or frame rendering works.
+
 ## First boot stuck (v0.1)
 
 On v0.1, a boot that stays on the Apple logo or "Starting iOS for the first time" has three known

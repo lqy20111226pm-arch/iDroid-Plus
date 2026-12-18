@@ -2,7 +2,7 @@
 <!-- Written by tools/gen_logo.py. -->
 <title>iDroid: an Android robot with an apple on its belly</title>
 <desc>The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. The apple is the iDroid project's own drawing.</desc>
-<rect x="-200" y="-200" width="400" height="400" rx="44" fill="#000000"/>
+<rect x="-200" y="-200" width="400" height="400" rx="44" fill="#07100C"/>
 <g transform="translate(0 38)">
 <path stroke="#1E9E63" stroke-width="8.4" stroke-linecap="round" fill="none" d="M-40,-119L-56.4,-149.9M40,-119L56.4,-149.9"/>
 <path fill="#5CE8A0" d="M-84,-52A84,84 0 0 1 84,-52ZM-84,-44L84,-44L84,40A34,34 0 0 1 50,74L-50,74A34,34 0 0 1 -84,40Z"/>

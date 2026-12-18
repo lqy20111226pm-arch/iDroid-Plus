@@ -42,6 +42,8 @@ static PFN_vkGetInstanceProcAddr target;
 static PFN_vkGetPhysicalDeviceProperties2 real_get_props2;
 static PFN_vkCreateDevice real_create_device;
 static PFN_vkEnumerateDeviceExtensionProperties real_enum_device_ext;
+static PFN_vkCreateInstance real_create_instance;
+static PFN_vkEnumeratePhysicalDevices real_enumerate_physical_devices;
 static int require_panvk;
 static pthread_once_t once = PTHREAD_ONCE_INIT;
 
@@ -126,6 +128,25 @@ __attribute__((constructor)) static void publish_gralloc_modifier(void) {
 }
 #endif
 
+static VkResult VKAPI_CALL shim_create_instance(const VkInstanceCreateInfo* info,
+                                                const VkAllocationCallbacks* alloc, VkInstance* out) {
+    if (!real_create_instance) return VK_ERROR_INITIALIZATION_FAILED;
+    VkResult result = real_create_instance(info, alloc, out);
+    fprintf(stderr, "libidroid_vulkan: vkCreateInstance result %d\n", (int)result);
+    return result;
+}
+
+static VkResult VKAPI_CALL shim_enumerate_physical_devices(VkInstance instance, uint32_t* count,
+                                                          VkPhysicalDevice* devices) {
+    if (!real_enumerate_physical_devices) return VK_ERROR_INITIALIZATION_FAILED;
+    VkResult result = real_enumerate_physical_devices(instance, count, devices);
+    if (result == VK_SUCCESS || result == VK_INCOMPLETE)
+        fprintf(stderr, "libidroid_vulkan: physical devices %u\n", count ? *count : 0u);
+    else
+        fprintf(stderr, "libidroid_vulkan: vkEnumeratePhysicalDevices result %d\n", (int)result);
+    return result;
+}
+
 static void open_loader(void) {
     const char* dir = getenv("IDROID_VULKAN_DRIVER_DIR");
     const char* hooks = getenv("IDROID_VULKAN_HOOK_DIR");
@@ -140,6 +161,7 @@ static void open_loader(void) {
         snprintf(path, sizeof(path), "%s/%s", dir, name);
         loader = dlopen(path, RTLD_NOW | RTLD_LOCAL);
         if (loader) fprintf(stderr, "libidroid_vulkan: SwiftShader direct %s\n", path);
+        else fprintf(stderr, "libidroid_vulkan: SwiftShader dlopen failed: %s\n", dlerror());
     }
     if (!loader && dir && hooks)
         loader = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, NULL, hooks, dir,
@@ -184,6 +206,14 @@ vkGetInstanceProcAddr(VkInstance instance, const char* name) {
     pthread_once(&once, open_loader);
     if (!target) return NULL;
     PFN_vkVoidFunction fn = target(instance, name);
+    if (fn && name && strcmp(name, "vkCreateInstance") == 0) {
+        real_create_instance = (PFN_vkCreateInstance)fn;
+        return (PFN_vkVoidFunction)shim_create_instance;
+    }
+    if (fn && name && strcmp(name, "vkEnumeratePhysicalDevices") == 0) {
+        real_enumerate_physical_devices = (PFN_vkEnumeratePhysicalDevices)fn;
+        return (PFN_vkVoidFunction)shim_enumerate_physical_devices;
+    }
     if (hidden_extension_count > 0 && fn && name &&
         strcmp(name, "vkEnumerateDeviceExtensionProperties") == 0) {
         real_enum_device_ext = (PFN_vkEnumerateDeviceExtensionProperties)fn;

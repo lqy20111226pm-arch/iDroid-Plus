@@ -233,14 +233,13 @@ final class Gpu {
 
     /**
      * Drawn on the CPU iOS is slow, and where that was what a device got without asking, it
-     * read as a bug of iDroid's. So a device whose GPU cannot draw for iOS is not supported:
-     * the guide stops at its GPU step and a boot does not start (Kernel.boot), unless the
-     * user chose CPU rendering there, told what to expect (SetupActivity; Settings turns it
-     * off again). For development an empty file no-gpu beside the root leaves the GPU out on
-     * purpose.
+     * read as a bug of iDroid's. The guide stops at its GPU step and a boot does not start
+     * (Kernel.boot) unless the user chose CPU rendering, the development no-gpu file is
+     * present, or the package carries the bundled SwiftShader fallback. In the last case the
+     * CPU window compositor remains the closing fallback after every Vulkan attempt has ended.
      */
     static boolean cpuAllowed(Context c, File home) {
-        return cpuChosen(c) || new File(home, "no-gpu").exists();
+        return cpuChosen(c) || new File(home, "no-gpu").exists() || softwareAvailable(c);
     }
 
     /**
@@ -554,14 +553,16 @@ final class Gpu {
         RenderMode render = RenderMode.current(c);
         if (render == RenderMode.SOFTWARE && hasDriver(c, Driver.SOFTWARE)) {
             available.add(Driver.SOFTWARE);
+            addHardwareFallback(c, available);
             return available;
         }
         // The bundled SwiftShader software Vulkan driver is the portable first attempt: it does
-        // not depend on the vendor's Vulkan implementation. Hardware drivers remain below only
-        // where the package cannot carry the software driver. The explicit CPU choice keeps its
+        // not depend on the vendor's Vulkan implementation. Hardware drivers remain below as
+        // fallback where SwiftShader cannot take a device. The explicit CPU choice keeps its
         // existing window-compositing fallback.
         if (render != RenderMode.CPU && hasDriver(c, Driver.SOFTWARE)) {
             available.add(Driver.SOFTWARE);
+            addHardwareFallback(c, available);
             return available;
         }
         // Compatibility switch: keep the real GPU hardware acceleration attempt first, then
@@ -589,6 +590,13 @@ final class Gpu {
                 ? Kernel.lines(new File(home, DRIVER))
                 : Collections.emptyList();
         return orderDrivers(available, pref, preferTurnip, saved, currentStamp);
+    }
+
+    private static void addHardwareFallback(Context c, List<Driver> available) {
+        available.add(Driver.SYSTEM);
+        if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
+        if (includePanvk(hasDriver(c, Driver.PANVK), hasMaliKbase(), DriverMode.current(c)))
+            available.add(Driver.PANVK);
     }
 
     /**

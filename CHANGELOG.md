@@ -1,5 +1,36 @@
 # 更新日志
 
+## 1.40 code 34 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.40`
+- versionCode：`34`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.40-code34.apk`
+- 源码归档：`iDroid-Plus-source-1.40-code34.zip`
+
+### GPU 驱动兜底链路
+
+- `Gpu.drivers()` 在打包 SwiftShader 软件 Vulkan 之后继续加入系统驱动、Turnip 和 PanVK；SwiftShader 无法取得设备时，链路不再停在单一软件驱动上。
+- `Gpu.cpuAllowed()` 在包内存在 SwiftShader 时允许 CPU 窗口合成作为最后兜底；显式 CPU 选择和开发用 `no-gpu` 文件保持原有行为。
+- `vulkan_shim.c` 记录 `vkCreateInstance` 的返回结果、物理设备枚举数量，以及 SwiftShader `dlopen` 失败时的 `dlerror`，便于在真机日志中区分实例创建、设备枚举和候选过滤阶段。
+
+### 未在本版闭环的图形限制
+
+- 本版没有重建 Rust `reims-vgpu` 或 `metal2vulkan` 运行时；设备选择、Vulkan 1.2 必需特性、buffer device address、descriptor indexing、64 位整数和 swapchain 扩展缺口仍按现有运行时规则判断。
+- 现有日志不足以定位液态玻璃图层黑紫问题的帧缓冲、着色器或纹理格式原因；本版不能声称该图层异常已在真机消除。
+- 当前环境没有连接华为平板真机，桌面就绪信号、SwiftShader 设备枚举、硬件驱动回退和帧渲染结果都需要设备侧 logcat 复核。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- Java 单元测试：`GpuDriverTest`、`BootWaitTest`、`UpdateSiteTest`、`UpdateFeedTest` 全部通过。
+- APK SHA-256：`b4958678bebf3e382b6087ece1423872063aa13206742765c7397a81fc52442d`
+- 源码包 SHA-256：`5593d15031ad3d788402df28093f6d6390b09ccff0a61ea9cbc980884e3c38a0`
+
 ## 1.40 code 33 — 2026-12-18
 
 ### 版本信息
