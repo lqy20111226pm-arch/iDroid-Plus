@@ -217,6 +217,7 @@
     <string name="location_denied">未允許。如需在地圖中定位，請點一下此處，前往「權限 → 位置」，允許僅在使用 iDroid 時存取。</string>
     <string name="settings_camera">iPhone 相機</string>
     <string name="settings_camera_detail">不使用相機時可關閉此功能，減少記憶體和 GPU 佔用。下次啟動 iOS 時生效。</string>
+    <string name="bluetooth_permission_off">若要在 iOS 中搜尋藍牙裝置，請在 Android 的 iDroid 應用程式權限中允許存取「附近的裝置」，然後在 iOS 中重新開啟藍牙。</string>
     <string name="camera_permission_off">請在 Android 的 iDroid 應用程式設定中允許使用相機。</string>
     <string name="camera_wide">優先使用超廣角</string>
     <string name="camera_wide_detail">下次開啟 iPhone 後置相機時使用最廣視角。iOS 中的變焦標籤維持不變。</string>
@@ -276,11 +277,11 @@
     <string name="logs_collecting">正在收集日誌…</string>
     <string name="logs_failed">收集日誌失敗：%1$s</string>
     <string name="settings_licenses">開源許可</string>
-    <string name="about_body">iDroid 在一個 Android App 裡執行 iPhone 的系統 iOS，直接跑在這臺裝置的處理器上。</string>
+    <string name="about_body">iDroid Plus 333 runs the selected guest operating system inside this Android app, directly on this device\'s processor.</string>
     <string name="about_site">網站</string>
     <string name="about_source">原始碼</string>
     <string name="about_releases">所有版本</string>
-    <string name="about_firmware">iOS 韌體是 Apple 的軟體，從 Apple 的伺服器下載，按 Apple 的許可協議使用；iDroid 本身不含任何韌體。iDroid 與 Apple、Google 均無關聯。</string>
+    <string name="about_firmware">Any downloaded guest firmware remains the property of its owner and is used under that owner\'s license. This app does not bundle firmware and has no affiliation with any platform vendor.</string>
     <string name="about_trademark">iDroid 的名稱和圖示屬於本專案：程式碼的許可證不授予對它們的任何權利（見原始碼中的 TRADEMARKS.md）。</string>
     <string name="licenses_body">iDroid 是自由軟體：你可以按 GNU 通用公共許可證第 3 版或（由你選擇）任何更新的版本分發和修改它。它不提供任何擔保。</string>
     <string name="licenses_gpl">GNU 通用公共許可證</string>

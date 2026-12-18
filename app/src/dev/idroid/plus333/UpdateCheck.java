@@ -142,7 +142,7 @@ final class UpdateCheck {
             boolean ofApi = false;
             try {
                 newer = site(c, current, chinese, beta);
-            } catch (IOException | RuntimeException e) {
+            } catch (Throwable e) {
                 // Not read, or not there: the API then, where the count of answers to an address may be used up.
                 ofApi = true;
                 android.util.Log.w("iDroid", "update check: the site's answer is not read (" + e + "); the API is asked");
@@ -250,7 +250,9 @@ final class UpdateCheck {
         try {
             int code = h.getResponseCode();
             if (code != 302 && code != 301 && code != 307) throw new IOException("HTTP " + code);
-            return h.getHeaderField("Location");
+            String location = h.getHeaderField("Location");
+            if (location == null || location.isEmpty()) throw new IOException("release redirect has no location");
+            return location;
         } finally {
             h.disconnect();
         }
@@ -338,6 +340,9 @@ final class UpdateCheck {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10_000);
         h.setReadTimeout(15_000);
+        h.setInstanceFollowRedirects(true);
+        h.setRequestProperty("Cache-Control", "no-cache");
+        h.setRequestProperty("Pragma", "no-cache");
         h.setRequestProperty("User-Agent", "iDroid/" + current);  // github.com answers 403 to a request without one
         return h;
     }
@@ -527,7 +532,8 @@ final class UpdateCheck {
             for (int i = 0; assets != null && i < assets.length(); i++) {
                 JSONObject asset = assets.getJSONObject(i);
                 if (asset.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk")) {
-                    download = asset.optString("browser_download_url", page);
+                    String assetUrl = asset.optString("browser_download_url", "");
+                    if (!assetUrl.isEmpty()) download = assetUrl;
                     break;
                 }
             }

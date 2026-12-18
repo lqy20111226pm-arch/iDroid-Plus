@@ -18,6 +18,26 @@ root cause. This environment did not run a real-device launch test on the tablet
 Thread `OutOfMemoryError` entries in older log sessions are separate historical
 records, not this launch blocker.
 
+## 1.42 code36 graphics limits and open glass-layer symptom
+
+code36 moves the Android panel holder to `RGBA_8888` and neutralizes the dark
+and light glass baseline colors. These are app-level compatibility changes only.
+They do not inspect or change the guest framebuffer, Metal texture, shader,
+descriptor set or Vulkan swapchain.
+
+The EGL/GLES probe remains diagnostic only: it initializes and terminates the
+default EGL display, records vendor, renderer and version, and creates no GL
+surface, context or framebuffer. It does not translate Metal to OpenGL and does
+not bypass the existing Vulkan runtime feature checks.
+
+The collected Mali-G52 device log shows the system Vulkan driver below the
+runtime floor, SwiftShader failing at instance creation with a missing extension,
+and the adapter still reporting missing Vulkan 1.2 and 1.3 features and
+descriptor limits. The black, purple or failing liquid-glass layer was not
+reproduced in this environment. A real-device logcat, captured frame and panel
+texture inspection are still required before claiming that rendering issue is
+closed.
+
 ## 1.41 code35 update-check and EGL probe limits
 
 code35 replaces the per-check `new Thread` calls with shared daemon pools, so a

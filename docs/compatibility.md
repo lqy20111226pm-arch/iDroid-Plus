@@ -5,11 +5,15 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.41, versionCode 35. The packaged APK passed the
+Current fork target: version 1.42, versionCode 36. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
 runtime behaviours have already been verified.
+
+The EGL/GLES probe initializes and terminates the default EGL display only. It
+does not create a GL surface, context or framebuffer, translate Metal commands
+to OpenGL, or replace the existing Vulkan host.
 
 ## Scope
 

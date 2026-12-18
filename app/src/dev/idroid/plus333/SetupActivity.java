@@ -267,7 +267,7 @@ public final class SetupActivity extends Activity {
         row.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(CARD);
-        bg.setCornerRadius(dp(12));
+        bg.setCornerRadius(dp(24));
         if (chosen) bg.setStroke(dp(2), GREEN);
         row.setBackground(bg);
         LinearLayout words = new LinearLayout(this);

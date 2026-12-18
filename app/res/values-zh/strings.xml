@@ -235,6 +235,7 @@
     <string name="settings_audio_effects_off">低延迟路径（默认），保持铃声与振动同步</string>
     <string name="settings_camera">iPhone 相机</string>
     <string name="settings_camera_detail">不使用相机时可关闭此功能，减少内存和 GPU 占用。下次启动 iOS 时生效。</string>
+    <string name="bluetooth_permission_off">要在 iOS 中发现蓝牙设备，请在 Android 的 iDroid 应用权限中允许访问「附近的设备」，然后在 iOS 中重新打开蓝牙。</string>
     <string name="camera_permission_off">请在 Android 的 iDroid 应用设置中允许使用相机。</string>
     <string name="camera_wide">优先使用超广角</string>
     <string name="camera_wide_detail">下次打开 iPhone 后置相机时使用最广视角。iOS 中的变焦标签保持不变。</string>
@@ -320,11 +321,11 @@
     <string name="logs_failed">收集日志失败：%1$s</string>
     <string name="settings_licenses">开源许可</string>
     <string name="app_name">iDroid Plus 333</string>
-    <string name="about_body">iDroid Plus 333 在一个普通 Android 应用里运行 iPhone 的系统 iOS，直接跑在这台设备的处理器上。</string>
+    <string name="about_body">iDroid Plus 333 在这个 Android 应用内运行所选访客系统，直接使用这台设备的处理器。</string>
     <string name="about_site">网站</string>
     <string name="about_source">源代码</string>
     <string name="about_releases">所有版本</string>
-    <string name="about_firmware">iOS 固件是 Apple 的软件，从 Apple 的服务器下载，按 Apple 的许可协议使用；iDroid 本身不含任何固件。iDroid 与 Apple、Google 均无关联。</string>
+    <string name="about_firmware">下载的访客固件仍归其版权方所有，并按该版权方许可使用；本应用不内置固件，也不与任何平台厂商存在关联。</string>
     <string name="about_trademark">iDroid 的名称和图标属于本项目：代码的许可证不授予对它们的任何权利（见源代码中的 TRADEMARKS.md）。</string>
     <string name="licenses_body">iDroid 是自由软件：你可以按 GNU 通用公共许可证第 3 版或（由你选择）任何更新的版本分发和修改它。它不提供任何担保。</string>
     <string name="licenses_gpl">GNU 通用公共许可证</string>

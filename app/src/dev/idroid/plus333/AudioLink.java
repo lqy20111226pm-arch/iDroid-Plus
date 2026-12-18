@@ -118,7 +118,13 @@ final class AudioLink {
         this.path = path;
         started = true;
         thread = new Thread(this::run, "audio-link");
-        thread.start();
+        try {
+            thread.start();
+        } catch (Throwable t) {
+            running = false;
+            started = false;
+            Log.w(TAG, "audio worker unavailable", t);
+        }
     }
 
     void stop() {

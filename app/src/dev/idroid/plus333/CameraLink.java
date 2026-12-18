@@ -49,6 +49,13 @@ final class CameraLink implements Closeable {
     private final Handler handler;
     private final HandlerThread socketThread = new HandlerThread("camera-socket");
     private final Handler sender;
+    private static final java.util.concurrent.ExecutorService PEER_POOL =
+            new java.util.concurrent.ThreadPoolExecutor(0, 2, 30, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+                        Thread t = new Thread(r, "camera-peer");
+                        t.setDaemon(true);
+                        return t;
+                    });
     private static final class Client {
         final LocalSocket socket;
         final boolean front;
@@ -107,13 +114,18 @@ final class CameraLink implements Closeable {
         bound = new LocalSocket(LocalSocket.SOCKET_STREAM);
         bound.bind(new LocalSocketAddress(path.toString(), LocalSocketAddress.Namespace.FILESYSTEM));
         listener = new LocalServerSocket(bound.getFileDescriptor());
-        thread.start();
+        try {
+            thread.start();
+            socketThread.start();
+        } catch (Throwable t) {
+            Log.w("iDroidCamera", "camera thread unavailable", t);
+            throw new IOException("camera thread unavailable", t);
+        }
         handler = new Handler(thread.getLooper());
         CameraManager manager = activity.getSystemService(CameraManager.class);
         if (manager != null) manager.registerAvailabilityCallback(availability, handler);
-        socketThread.start();
         sender = new Handler(socketThread.getLooper());
-        new Thread(this::serve, "camera-link").start();
+        PEER_POOL.execute(this::serve);
     }
 
     private void serve() {
@@ -124,7 +136,12 @@ final class CameraLink implements Closeable {
                     try { peer.close(); } catch (IOException ignored) {}
                     break;
                 }
-                new Thread(() -> handleClient(peer), "camera-peer").start();
+                try {
+                    PEER_POOL.execute(() -> handleClient(peer));
+                } catch (Throwable t) {
+                    Log.w("iDroidCamera", "camera peer unavailable", t);
+                    try { peer.close(); } catch (IOException ignored) {}
+                }
             } catch (IOException e) {
                 if (!closed) Log.w("iDroidCamera", "Capture listener closed", e);
             }

@@ -237,6 +237,7 @@
     <string name="settings_audio_effects_off">低遅延の出力経路を使い、着信音と振動のタイミングを合わせます（デフォルト）</string>
     <string name="settings_camera">iPhone のカメラ</string>
     <string name="settings_camera_detail">カメラが不要なときはオフにすると、メモリと GPU の使用量を抑えられます。次回の iOS 起動時に反映されます。</string>
+    <string name="bluetooth_permission_off">iOS で Bluetooth デバイスを検出するには、Android の iDroid のアプリ権限で「付近のデバイス」を許可し、iOS で Bluetooth をもう一度オンにしてください。</string>
     <string name="camera_permission_off">Android の iDroid 設定でカメラを許可してください。</string>
     <string name="camera_wide">超広角を優先</string>
     <string name="camera_wide_detail">次に iPhone の背面カメラを開くときに最も広い画角を使います。iOS のズーム表示は変わりません。</string>
@@ -318,11 +319,11 @@
     <string name="logs_collecting">ログを収集中…</string>
     <string name="logs_failed">ログを収集できませんでした：%1$s</string>
     <string name="settings_licenses">ライセンス</string>
-    <string name="about_body">iDroid は、iPhone のシステムである iOS を Android アプリ内で、このデバイスのプロセッサ上で直接実行します。</string>
+    <string name="about_body">iDroid Plus 333 runs the selected guest operating system inside this Android app, directly on this device\'s processor.</string>
     <string name="about_site">ウェブサイト</string>
     <string name="about_source">ソースコード</string>
     <string name="about_releases">すべてのリリース</string>
-    <string name="about_firmware">iOS ファームウェアは Apple のソフトウェアであり、Apple のサーバーからダウンロードされ Apple のライセンスのもとで使用されます。iDroid 自体には一切含まれていません。iDroid は Apple および Google とは無関係です。</string>
+    <string name="about_firmware">Any downloaded guest firmware remains the property of its owner and is used under that owner\'s license. This app does not bundle firmware and has no affiliation with any platform vendor.</string>
     <string name="about_trademark">iDroid の名称とロゴは本プロジェクトに帰属します。コードのライセンスはこれらに対する権利を付与しません（ソース内の TRADEMARKS.md を参照）。</string>
     <string name="licenses_body">iDroid はフリーソフトウェアです。GNU 一般公衆利用許諾書（GPL）バージョン 3 または（任意で）それ以降のバージョンの条件のもとで再配布・改変できます。無保証で提供されます。</string>
     <string name="licenses_gpl">GNU 一般公衆利用許諾書</string>

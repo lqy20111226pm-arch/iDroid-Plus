@@ -320,11 +320,11 @@
     <string name="logs_collecting">Recopilando los registros…</string>
     <string name="logs_failed">No se pudieron recopilar los registros: %1$s</string>
     <string name="settings_licenses">Licencias</string>
-    <string name="about_body">iDroid ejecuta el sistema de un iPhone, iOS, dentro de una app de Android, directamente en el procesador de este dispositivo.</string>
+    <string name="about_body">iDroid Plus 333 runs the selected guest operating system inside this Android app, directly on this device\'s processor.</string>
     <string name="about_site">Sitio web</string>
     <string name="about_source">Código fuente</string>
     <string name="about_releases">Todas las versiones</string>
-    <string name="about_firmware">El firmware de iOS es software de Apple, se descarga de los servidores de Apple y se usa conforme a la licencia de Apple; iDroid no contiene nada de él. iDroid no está afiliado a Apple ni a Google.</string>
+    <string name="about_firmware">Any downloaded guest firmware remains the property of its owner and is used under that owner\'s license. This app does not bundle firmware and has no affiliation with any platform vendor.</string>
     <string name="about_trademark">El nombre iDroid y su imagen pertenecen al proyecto: la licencia del código no concede derechos sobre ellos (TRADEMARKS.md en el código fuente).</string>
     <string name="licenses_body">iDroid es software libre: puedes redistribuirlo y modificarlo según la Licencia Pública General de GNU, versión 3 o (a tu elección) cualquier versión posterior. Se ofrece sin ninguna garantía.</string>
     <string name="licenses_gpl">Licencia Pública General de GNU</string>

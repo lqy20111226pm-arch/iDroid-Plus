@@ -238,6 +238,7 @@
     <string name="settings_audio_effects_off">Jalur latensi rendah (bawaan), menjaga nada dering dan getaran tetap sinkron</string>
     <string name="settings_camera">Kamera iPhone</string>
     <string name="settings_camera_detail">Nonaktifkan untuk mengurangi penggunaan memori dan GPU saat kamera tidak diperlukan. Berlaku saat iOS dimulai berikutnya.</string>
+    <string name="bluetooth_permission_off">Untuk menemukan perangkat Bluetooth di iOS, izinkan akses Perangkat di sekitar di izin aplikasi iDroid pada Android, lalu aktifkan kembali Bluetooth di iOS.</string>
     <string name="camera_permission_off">Izinkan akses kamera untuk iDroid di Pengaturan aplikasi Android.</string>
     <string name="camera_wide">Utamakan ultralebar</string>
     <string name="camera_wide_detail">Gunakan sudut terlebar saat kamera belakang iPhone dibuka lagi. Label zoom di iOS tetap sama.</string>
@@ -320,11 +321,11 @@
     <string name="logs_collecting">Mengumpulkan log…</string>
     <string name="logs_failed">Tidak dapat mengumpulkan log: %1$s</string>
     <string name="settings_licenses">Lisensi</string>
-    <string name="about_body">iDroid menjalankan sistem iPhone, yaitu iOS, di dalam aplikasi Android, langsung di prosesor perangkat ini.</string>
+    <string name="about_body">iDroid Plus 333 runs the selected guest operating system inside this Android app, directly on this device\'s processor.</string>
     <string name="about_site">Situs web</string>
     <string name="about_source">Kode sumber</string>
     <string name="about_releases">Semua rilis</string>
-    <string name="about_firmware">Firmware iOS adalah perangkat lunak milik Apple yang diunduh dari server Apple dan digunakan sesuai lisensi Apple; iDroid tidak menyertakan bagian apa pun darinya. iDroid tidak berafiliasi dengan Apple maupun Google.</string>
+    <string name="about_firmware">Any downloaded guest firmware remains the property of its owner and is used under that owner\'s license. This app does not bundle firmware and has no affiliation with any platform vendor.</string>
     <string name="about_trademark">Nama iDroid dan logonya adalah milik proyek ini: lisensi kode tidak memberikan hak atas keduanya (lihat TRADEMARKS.md di kode sumber).</string>
     <string name="licenses_body">iDroid adalah perangkat lunak bebas: Anda dapat menyebarluaskan dan mengubahnya sesuai GNU General Public License versi 3 atau (sesuai pilihan Anda) versi yang lebih baru. Perangkat lunak ini disediakan tanpa jaminan apa pun.</string>
     <string name="licenses_gpl">GNU General Public License</string>

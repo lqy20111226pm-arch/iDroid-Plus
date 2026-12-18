@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
     private final Gamepad gamepad = new Gamepad(volumeHandler);
     private PanelLink link;
     private MicLink mic;
+    private final BluetoothPower bluetooth = new BluetoothPower(this);
     private MotionLink motionLink;
     private AudioLink sound;
     private CameraLink camera;
@@ -202,6 +203,21 @@ public final class MainActivity extends Activity {
     private int bootWatched = -1;  // the boot that watcher belongs to: a new boot gets its own
     private final java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(this);
     private static java.lang.ref.WeakReference<MainActivity> visible;
+    private static final java.util.concurrent.ExecutorService BOOT_POOL =
+            new java.util.concurrent.ThreadPoolExecutor(0, 2, 30, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+                        Thread t = new Thread(r, "iDroid-boot");
+                        t.setDaemon(true);
+                        return t;
+                    });
+
+    private static void executeBoot(Runnable task) {
+        try {
+            BOOT_POOL.execute(task);
+        } catch (Throwable t) {
+            android.util.Log.w("iDroid", "boot worker unavailable", t);
+        }
+    }
 
     /** Closes this task when Settings shuts down all instances. */
     static void closeTask() {
@@ -365,6 +381,7 @@ public final class MainActivity extends Activity {
         if (device.ios()) {
             homeReady = new HomeReady(this, panel, new GuestShare(this, device.home(this)), () -> {
                 if (orientationLock != null) orientationLock.onHomeReady();
+                runOnUiThread(bluetooth::reconcile);
             });
         }
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
@@ -876,6 +893,7 @@ public final class MainActivity extends Activity {
         super.onPictureInPictureModeChanged(small, config);
         // 画中画和窗口焦点回调的顺序因系统而异，缩小时立即停止采集。
         if (mic != null) mic.focus(!small && resumed && hasWindowFocus());
+        bluetooth.focus(resumed && hasWindowFocus() && !small);
         if (panel == null) return;
         if (quickActions != null) quickActions.setActive(resumed && !small);
         // The panel and audio stay connected until onStop. Release capture while minimized.
@@ -933,6 +951,12 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        bluetooth.input();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (!isFinishing() && (AppLanguage.needsRefresh(this)
@@ -946,6 +970,7 @@ public final class MainActivity extends Activity {
         }
         resumed = true;
         refreshPowerState();
+        bluetooth.focus(hasWindowFocus() && !isInPictureInPictureMode());
         syncMacDisplay();
         syncDisplayRefreshRate();
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
@@ -974,6 +999,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        bluetooth.focus(false);
         returnKey.cancel();
         inputFocus(false);
         volumeKeys.cancel();
@@ -1003,6 +1029,7 @@ public final class MainActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         View decor = getWindow().peekDecorView();
         if (mic != null) mic.focus(resumed && hasFocus && !isInPictureInPictureMode());
+        bluetooth.focus(resumed && hasFocus && !isInPictureInPictureMode());
         if (hasFocus) GuestClipboard.onPanelFocus(this);
         inputFocus(hasFocus && resumed && !isInPictureInPictureMode());
         if (hasFocus) {
@@ -1051,7 +1078,7 @@ public final class MainActivity extends Activity {
             getSystemService(android.hardware.input.InputManager.class).registerInputDeviceListener(inputDevices, volumeHandler);
             inputDevicesChanged();
         }
-        new Thread(() -> {  // (it looks for a running system at its panel socket first)
+        executeBoot(() -> {  // (it looks for a running system at its panel socket first)
             boolean first = Setup.firstBoot(app);  // before the boot: it makes what tells
             BootStats previous = Kernel.stats;
             // The service follows the guest, not the Activity connection. Keep the
@@ -1092,7 +1119,7 @@ public final class MainActivity extends Activity {
             if (first)
                 panel.setStatus(app.getString(R.string.status_first_boot), app.getString(R.string.status_first_boot_detail));
             if (Kernel.started()) watchBoot(app);
-        }, "boot").start();
+        });
         if (!isInPictureInPictureMode()) openCameraLink();
         haptics = HapticLink.open(this, startSound::outputLatencyMs);
         volume = new VolumeLink(new java.io.File(Kernel.home(this), "volume.sock").getPath(),
@@ -1188,8 +1215,8 @@ public final class MainActivity extends Activity {
                 });
                 return;
             }
-        }, "boot-watch");
-        bootWatch.start();
+        });
+        executeBoot(bootWatch);
     }
 
     /** The phone's own volume, to iOS: only a change, and not while iOS's is landing. */
@@ -1237,7 +1264,18 @@ public final class MainActivity extends Activity {
                 LocationLink.start(this);
             else if (Device.current(this) == Device.MAC)
                 WifiLink.refresh();
-        }
+        } else if (request == BluetoothPower.PERMISSION)
+            bluetooth.permissionResult(results.length > 0);
+        else if (request == BluetoothPairing.PERMISSION)
+            bluetooth.pairing.permissionResult(results.length > 0
+                    && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == BluetoothPower.ENABLE) bluetooth.enableResult(result == RESULT_OK);
+        else if (request == BluetoothPairing.DISCOVERABLE) bluetooth.pairing.result(result);
     }
 
     /** Seeds macOS with Android's current media volume whenever the volume link connects. */
@@ -1326,6 +1364,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        bluetooth.stop();
         if (mic != null) { mic.focus(false); mic = null; }
         View decor = getWindow().peekDecorView();
         if (decor != null) decor.removeCallbacks(releaseKeysIfUnfocused);

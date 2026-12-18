@@ -56,7 +56,7 @@ final class Ui {
         info = a.getColor(R.color.info);
         warn = a.getColor(R.color.warn);
         error = a.getColor(R.color.error);
-        radius = dp(22);
+        radius = dp(24);
         rowHeight = dp(58);
     }
 
@@ -240,7 +240,7 @@ final class Ui {
         leading.setPadding(0, 0, 0, 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dp(11));
+        bg.setCornerRadius(dp(14));
         bg.setColor(color);
         leading.setBackground(bg);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(35), dp(35));
@@ -315,6 +315,12 @@ final class Ui {
     void check(LinearLayout body, CharSequence label, String finding, int color) {
         LinearLayout row = new LinearLayout(a);
         row.setTag("setting:" + label);
+        GradientDrawable rowBg = new GradientDrawable();
+        rowBg.setShape(GradientDrawable.RECTANGLE);
+        rowBg.setCornerRadius(radius);
+        rowBg.setColor(card);
+        row.setBackground(rowBg);
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
         ImageView mark = new ImageView(a);
         int icon = color == ok ? R.drawable.ic_ui_check_circle
                 : color == error ? R.drawable.ic_ui_error
@@ -374,7 +380,7 @@ final class Ui {
         t.setTextIsSelectable(true);
         GradientDrawable bgDrawable = new GradientDrawable();
         bgDrawable.setColor(card);
-        bgDrawable.setCornerRadius(dp(8));
+        bgDrawable.setCornerRadius(radius);
         t.setBackground(bgDrawable);
         t.setPadding(dp(12), dp(10), dp(12), dp(10));
         parent.addView(t, wrap(dp(12)));

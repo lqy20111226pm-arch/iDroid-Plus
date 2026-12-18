@@ -362,6 +362,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             zoomTakes = padZoomPrefs.getBoolean(PAD_ZOOM, true);
         if (zoomButton != null && !zoomTakes)
             zoomButton.setContentDescription(context.getString(R.string.pad_zoom_panel));
+        getHolder().setFormat(android.graphics.PixelFormat.RGBA_8888);
         getHolder().addCallback(this);
         textPaint.setColor(Color.LTGRAY);
         textPaint.setTextAlign(Paint.Align.CENTER);

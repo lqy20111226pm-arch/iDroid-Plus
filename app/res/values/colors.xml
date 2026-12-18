@@ -16,8 +16,8 @@
     <color name="error">#FFFF453A</color>
 
     <!-- The glass the install history and the guest quick actions float on. -->
-    <color name="glass_top">#F0434A57</color>
-    <color name="glass_bottom">#F51C1E27</color>
+    <color name="glass_top">#F0343438</color>
+    <color name="glass_bottom">#F51C1C1D</color>
     <color name="glass_line">#77FFFFFF</color>
 
     <!-- Dialog text and filled input fields. -->

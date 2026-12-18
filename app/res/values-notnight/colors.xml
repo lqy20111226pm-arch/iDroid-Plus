@@ -14,7 +14,7 @@
     <color name="error">#FFD70015</color>
 
     <color name="glass_top">#F2FFFFFF</color>
-    <color name="glass_bottom">#F5ECECF1</color>
+    <color name="glass_bottom">#F5ECECEC</color>
     <color name="glass_line">#1F000000</color>
 
     <color name="dialog_message">#FF3C3C43</color>

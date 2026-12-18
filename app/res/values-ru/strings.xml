@@ -220,6 +220,7 @@
     <string name="settings_audio_effects_off">По умолчанию звук выводится с низкой задержкой, чтобы мелодия звонка и вибрация оставались синхронными.</string>
     <string name="settings_camera">Камера iPhone</string>
     <string name="settings_camera_detail">Выключите, чтобы снизить расход памяти и нагрузку на GPU, когда камера не нужна. Вступит в силу при следующем запуске iOS.</string>
+    <string name="bluetooth_permission_off">Чтобы находить устройства Bluetooth в iOS, в настройках Android разрешите iDroid доступ к устройствам поблизости, затем снова включите Bluetooth в iOS.</string>
     <string name="camera_permission_off">Разрешите доступ к камере в настройках приложения iDroid в Android.</string>
     <string name="camera_wide">Предпочитать сверхширокоугольную</string>
     <string name="camera_wide_detail">Использовать самый широкий угол при следующем открытии основной камеры iPhone. Подписи масштаба в iOS останутся прежними.</string>
@@ -319,11 +320,11 @@
     <string name="logs_collecting">Сбор журналов…</string>
     <string name="logs_failed">Не удалось собрать журналы: %1$s</string>
     <string name="settings_licenses">Лицензии</string>
-    <string name="about_body">iDroid запускает систему iPhone, iOS, внутри приложения Android, напрямую на процессоре этого устройства.</string>
+    <string name="about_body">iDroid Plus 333 runs the selected guest operating system inside this Android app, directly on this device\'s processor.</string>
     <string name="about_site">Сайт</string>
     <string name="about_source">Исходный код</string>
     <string name="about_releases">Все релизы</string>
-    <string name="about_firmware">Прошивка iOS — это ПО Apple, загружаемое с серверов Apple и используемое по её лицензии; iDroid её не содержит. iDroid не связан с Apple или Google.</string>
+    <string name="about_firmware">Any downloaded guest firmware remains the property of its owner and is used under that owner\'s license. This app does not bundle firmware and has no affiliation with any platform vendor.</string>
     <string name="about_trademark">Название iDroid и его логотип принадлежат проекту: лицензия кода не даёт прав на них (TRADEMARKS.md в исходном коде).</string>
     <string name="licenses_body">iDroid — свободное ПО: вы можете распространять и изменять его по лицензии GNU General Public License версии 3 или (по вашему выбору) более поздней. Оно поставляется без гарантий.</string>
     <string name="licenses_gpl">GNU General Public License</string>

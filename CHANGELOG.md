@@ -1,5 +1,59 @@
 # 更新日志
 
+## 1.42 code 36 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.42`
+- versionCode：`36`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.42-code36.apk`
+- 源码归档：`iDroid-Plus-source-1.42-code36.zip`
+
+### 上游合并与编译兼容
+
+- 合并上游 `main`，工作区无未合并路径；蓝牙 Java 文件与 Android 测试文件的包名统一为 `dev.idroid.plus333`。
+- 移除当前编译 SDK 不可用的蓝牙隐藏 API 调用：配对改用公开无参 `createBond()`，绑定判断改用 `getBondState() == BOND_BONDED`，设备类型改用 `device.getType()`；不可得的加密密钥大小以注释说明，已绑定的 Android A2DP 路由返回 16。
+- CI Java 测试工作流的源码路径从旧 `dev/idroid/panel` 更新为 `dev/idroid/plus333`。
+
+### 界面、图标与关于页文字
+
+- 主卡片、状态检查行、引导页设备行和弹窗卡片统一使用 24 dp 圆角。
+- 暗色与亮色玻璃底色改为中性灰基线，减少蓝紫观感；该改动只调整 Android 应用自身界面基线，不证明访客侧帧缓冲、纹理格式、着色器或合成链路已经修复。
+- 警告、通过、错误状态图标重绘为描边圆环与圆角线条图标，代码仍按状态颜色着色。
+- 英文与简体中文关于页改为中性访客系统表述；其余语言资源使用同一套中性英文表述作为回退。文字说明本应用不内置固件，也不与任何平台厂商存在关联。
+
+### 更新检测加固
+
+- 站点异常捕获扩大到 `Throwable`；普通请求跟随重定向并禁用缓存。
+- latest 重定向缺少 `Location` 时返回明确错误；GitHub API 返回空 APK 资产地址时保留 Release 页面，不写入空地址。
+- 现有共享检查池、下载池、ETag 缓存和站点失败后回退 GitHub API 的链路保持不变。
+
+### 线程、相机、音频防御
+
+- 启动监视线程与相机 peer 线程使用共享有界 daemon 线程池。
+- 相机两个 `HandlerThread` 启动失败时捕获异常并抛出 `IOException`；音频 worker 启动失败时复位运行状态并记录日志。原有音频套接字重连退避逻辑未改动。
+- 面板 holder 请求 `RGBA_8888` 格式。
+
+### 图形能力边界与未闭环问题
+
+- EGL/GLES 探针只初始化并终止默认 EGL 显示，记录 vendor、renderer 和版本；它不创建 GL surface、context 或 framebuffer，不把 Metal 命令翻译为 OpenGL，也不替代现有 Vulkan host。
+- 已采集的华为平板日志显示：Mali-G52 系统 Vulkan 低于运行时门槛；SwiftShader `vkCreateInstance` 报告缺少扩展；Vulkan 适配器仍列出多项 1.2、1.3 特性和描述符限制缺口。
+- 液态玻璃黑紫、泛紫或加载失败现象未在本环境复现。中性配色与 holder 格式改动不能作为访客渲染问题已修复的证据；闭环仍需要真机 logcat、帧画面和面板纹理检查。
+- 本轮未重建 Rust `reims-vgpu` 与 `metal2vulkan` 运行时。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- 多语言键完整性测试通过；本地运行的相关 Java 测试包括 `GlesProbeTest`、`GpuDriverTest`、`BootWaitTest`、`UpdateSiteTest`、`UpdateFeedTest`；fwprep Go 测试通过 `with-apfs.sh` 包装脚本运行。
+- badging：`package=dev.idroid.plus333 versionCode=36 versionName=1.42`，原生代码 `arm64-v8a`。
+- APK SHA-256：`2f9d8eee9f2d522448af1d86c77197a08c1600c425293ffdeaef95bda7d18ba3`
+- APK 大小：69,948,751 字节
+- 源码包 SHA-256：`889cd0416021df87425bdb934217a04ac2fd350d48d110d3ebc32d126980f74c`
+- 源码包大小：5,252,263 字节
+
 ## 1.41 code 35 — 2026-12-18
 
 ### 版本信息
