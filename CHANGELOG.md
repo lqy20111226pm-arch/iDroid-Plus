@@ -1,5 +1,54 @@
 # 更新日志
 
+## 1.44 code 38 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.44`
+- versionCode：`38`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.44-code38.apk`
+- 源码归档：`iDroid-Plus-source-1.44-code38.zip`
+
+### GPU 拒绝原因分类诊断
+
+- Surface 按 Device、Surface、Memory、Pipeline、Present、Fallback 六类记录拒绝阶段：设备宿主缺失或记录损坏、Surface 格式与布局、内存偏移与长度越界、上下文/管线创建失败、宿主拒绝提交帧、备用路径切换结果。
+- 新增像素格式识别表，记录常见 FourCC、平面数与每元素字节数；多平面分别计算尺寸、步长和偏移。未知格式与压缩格式不假定每元素 1 字节，压缩格式保留明确 FourCC 与兼容性结论，布局缺少显式步长时拒绝计算。
+- Surface 状态机为 `CPU_SURFACE` → `GPU_PENDING` → `GPU_ACTIVE` / `CPU_FALLBACK`：GPU 拒绝后不再把该 Surface 当作 GPU 资源；交换与提交成功置为 Active，宿主拒绝或交换回复失败置为 Refused/Fallback 并记录具体原因。
+- 分级处理：满足零拷贝条件走 GPU 原位路径；不满足零拷贝但数据可访问走已验证的 CPU 复制路径；格式或内存布局确实不支持时记录分类原因再回退，不再在 `pages_for_gpu()` 失败后笼统返回 `kIOReturnUnsupported`。
+- 创建日志记录 FourCC、格式名、各平面步长/偏移/尺寸、Surface RAM 位置与是否位于 RAM；不在 Surface RAM 的图像明确标注进入 CPU 复制路径。
+
+### 麦克风链路线程复用
+
+- `MicLink` 工作线程改为常驻：失焦时在线程等待标志位上挂起，重新获焦后复用同一线程，不再随窗口焦点快速切换反复新建线程，避免 `pthread_create` 线程堆积导致 OOM。
+- 线程启动捕获 `OutOfMemoryError`，启动失败时降级关闭麦克风链路并记录日志；旧线程退出前不提前清空线程字段。
+
+### EGL/GLES 诊断信息
+
+- 只读探针在默认 EGL 显示初始化成功后，补充首个 EGL 配置的 RGBA、深度、模板尺寸与 surface 类型摘要。
+- 探针仍只初始化并终止默认 EGL 显示；不创建 GL surface、context 或 framebuffer，不把 Metal 命令翻译为 OpenGL，也不替代现有 Vulkan host。Android 面板链路使用 `AHardwareBuffer` 与 `ASurfaceControl`，EGL 仅用于只读诊断。
+
+### 许可证区分
+
+- 新增 `NOTICE.md`：本分叉新增改动仅供个人学习、研究与非商用评估；上游 GPL/LGPL 代码与 MIT、BSD、Apache 等第三方组件保留各自原始许可证，fork 不能单方面更改上游许可，仓库主 LICENSE 保持 GPL-3.0-or-later 不变。
+- README 与兼容性文档保留上游许可与分叉改动定位的区分描述。
+
+### 未闭环的图形与控制中心问题
+
+- 花斑条纹、摩尔纹、液态玻璃模糊与控制中心命令到达情况仍需真机帧画面、纹理、FIFO 读者进程和 installd 日志复核；本轮无真机帧缓冲与读者进程，不声称上述问题已修复。
+- 本轮未重建 Rust `reims-vgpu` 与 `metal2vulkan` 运行时；Vulkan、纹理采样、帧缓冲格式、alpha 预乘和访客 UI 资源问题仍需真机检查闭环。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=38 versionName=1.44`，原生代码 `arm64-v8a`。
+- APK SHA-256：`15028f73add3b39606c820f0b54c604ea231e026b0c978b4a5a4241d61407f22`
+- APK 大小：69,956,943 字节
+- 源码包 SHA-256：`a43517cb8da6da649f1db6345ac4499b9eca5f6a22fdeaf8c17f670311f5edc8`
+- 源码包大小：5,261,741 字节
+
 ## 1.43 code 37 — 2026-12-18
 
 ### 版本信息

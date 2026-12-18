@@ -1658,12 +1658,28 @@ JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* 
   const char* extensions = eglQueryString(display, EGL_EXTENSIONS);
   EGLint configCount = 0;
   eglGetConfigs(display, NULL, 0, &configCount);
-  char buf[1024];
+  // Read-only summary of the first available config: color/depth/stencil sizes and surface type.
+  // No EGL surface, GL context, or framebuffer is created by this probe.
+  EGLConfig firstConfig = NULL;
+  EGLint firstCount = 0;
+  eglGetConfigs(display, &firstConfig, 1, &firstCount);
+  EGLint red = 0, green = 0, blue = 0, alpha = 0, depth = 0, stencil = 0, surfaceType = 0;
+  if (firstCount > 0 && firstConfig != NULL) {
+    eglGetConfigAttrib(display, firstConfig, EGL_RED_SIZE, &red);
+    eglGetConfigAttrib(display, firstConfig, EGL_GREEN_SIZE, &green);
+    eglGetConfigAttrib(display, firstConfig, EGL_BLUE_SIZE, &blue);
+    eglGetConfigAttrib(display, firstConfig, EGL_ALPHA_SIZE, &alpha);
+    eglGetConfigAttrib(display, firstConfig, EGL_DEPTH_SIZE, &depth);
+    eglGetConfigAttrib(display, firstConfig, EGL_STENCIL_SIZE, &stencil);
+    eglGetConfigAttrib(display, firstConfig, EGL_SURFACE_TYPE, &surfaceType);
+  }
+  char buf[1600];
   snprintf(buf, sizeof buf,
-           "EGL %d.%d | vendor=%s | renderer=%s | version=%s | configs=%d | extensions=%s",
+           "EGL %d.%d | vendor=%s | renderer=%s | version=%s | configs=%d | rgba=%d/%d/%d/%d depth=%d stencil=%d surface=0x%x | extensions=%s",
            major, minor, vendor != NULL ? vendor : "unknown",
            renderer != NULL ? renderer : "unknown", version != NULL ? version : "unknown",
-           configCount, extensions != NULL && extensions[0] != '\0' ? extensions : "none");
+           configCount, red, green, blue, alpha, depth, stencil, surfaceType,
+           extensions != NULL && extensions[0] != '\0' ? extensions : "none");
   eglTerminate(display);
   return (*env)->NewStringUTF(env, buf);
 }

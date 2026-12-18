@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.43`、versionCode `37`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；按钮和对话框波纹补齐圆角，Home-ready 观察器失败后轮询继续，面板与相机线程启动失败会清理资源。访客帧画面花斑、液态玻璃模糊和控制中心命令到达情况仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.44`、versionCode `38`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；GPU 拒绝原因按 Device/Surface/Memory/Pipeline/Present/Fallback 分类记录，Surface 状态机区分 CPU 待 GPU、已激活与 CPU 回退，麦克风链路复用单一工作线程。访客帧画面花斑、液态玻璃模糊和控制中心命令到达情况仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |
@@ -209,6 +209,8 @@ iDroid 是自由软件：你可以按照 GNU General Public License 第三版或
 - `gpu/patches/` 修改 reims-vgpu 和 metal2vulkan，上游作者保留各自 GPL 2.0 或更高版本、LGPL 3.0 或更高版本许可。
 - `tools/fwprep/aea/` 来自 blacktop，使用 MIT 许可证，见其 LICENSE 文件。
 - SwiftShader 作为软件 Vulkan 依赖，源码提交记录在 `gpu/sources.lock`。
+
+分叉新增改动的非商用评估定位，以及上游 GPL/LGPL、MIT、BSD、Apache 组件原许可的保留说明，见 [NOTICE.md](NOTICE.md)；上游 GPL/LGPL 代码不能由本分叉单方面更改许可。
 
 贡献代码时按所修改文件的许可证授权，并按 [CONTRIBUTING.md](CONTRIBUTING.md) 签署 DCO。
 

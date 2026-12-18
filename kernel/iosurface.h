@@ -16,6 +16,16 @@
 
 namespace idroid::iosurface {
 
+// GPU placement lifecycle of an IOSurface. Recorded so a surface the host refused is not
+// still treated as GPU-backed after the rejection; each transition logs the reason and the
+// diagnostic category (Device, Surface, Memory, Pipeline, Present, Fallback).
+enum class GpuSurfaceStatus : uint8_t {
+  CpuSurface = 0,  // created on the CPU; not handed to the GPU yet
+  GpuPending = 1,  // submitted to the GPU host; awaiting the host's confirmation
+  GpuActive = 2,   // the host accepted the surface; the GPU works on its pages
+  CpuFallback = 3,  // GPU placement refused or dropped; back to the CPU render path
+};
+
 struct Plane {
   uint64_t width, height, offset, bytes_per_row, size;
   uint16_t bytes_per_element;
@@ -34,6 +44,9 @@ struct Props {
   uint8_t element_width, element_height;
   Plane planes[4];
   uint64_t offset = 0;  // IOSurfaceOffset: byte offset of visible pixel (0, 0) for single-plane surfaces
+  // The pixel format is not in the known table: row bytes cannot be derived from a guessed
+  // element size, so an explicit stride is required rather than assuming one byte per element.
+  bool format_unknown = false;
 };
 
 // Derives missing stride/size fields and checks that explicit strides and sizes hold every row's elements.
@@ -78,6 +91,17 @@ void unhold(uint32_t id);
 // as whole pages. False for a surface that lies in none, or is not that. The surface's CPU
 // locks go to the GPU's host from here on.
 bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, uint64_t* pages_length);
+
+// ---- GPU lifecycle diagnostics --------------------------------------------------------------
+// The surface was handed to the host and awaits confirmation (CpuSurface -> GpuPending).
+void gpu_status_pending(uint32_t id);
+// The host accepted the surface; the GPU works on its pages (GpuPending -> GpuActive).
+void gpu_status_active(uint32_t id);
+// The surface leaves the GPU path for the CPU copy/CPU-compositing fallback. `reason` names the
+// category and why, e.g. "Memory: offset/length out of surface RAM range".
+void gpu_status_fallback(uint32_t id, const char* reason);
+// The host refused the placement or frame submit; the surface must not be read as GPU-backed.
+void gpu_status_refused(uint32_t id, const char* reason);
 // A locked pixel range already mapped by this process. Unlike pages_for_gpu
 // this is a CPU write, and must not mark the surface as GPU-backed.
 bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at);

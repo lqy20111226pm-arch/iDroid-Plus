@@ -7,6 +7,33 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.44 code38 GPU diagnostic categories, surface state machine and thread reuse
+
+code38 records GPU placement refusals in six stages — Device, Surface, Memory,
+Pipeline, Present, Fallback — so a black-screen report shows which stage rejected
+the surface instead of only the final frame failure. The surface moves through
+`CPU_SURFACE` → `GPU_PENDING` → `GPU_ACTIVE` / `CPU_FALLBACK`; once a surface
+is refused by the GPU host it is not reused as a GPU resource. Unknown and
+compressed pixel formats keep an explicit FourCC and do not assume one byte per
+element; planar formats record each plane's stride, offset and size separately.
+
+The microphone link keeps one persistent worker thread that waits on the focus
+flag when inactive instead of creating a new thread on every window focus change;
+thread-start `OutOfMemoryError` is caught and the link degrades gracefully.
+
+The EGL/GLES probe adds a read-only summary of the first EGL config's color,
+depth and stencil sizes and surface type. It still initializes and terminates the
+default EGL display only, creates no GL surface, context or framebuffer, does
+not translate Metal to OpenGL, and does not replace the Vulkan host.
+
+Stripes, moiré texture, missing liquid-glass blur and the control-center FIFO
+path remain open: a real-device frame capture, texture check, FIFO reader process
+and installd log are still required before claiming any of them works or is
+fixed. The Rust `reims-vgpu` and `metal2vulkan` runtimes were not rebuilt this
+round. License positioning for the fork's added changes and preservation of
+upstream GPL/LGPL and third-party MIT/BSD/Apache terms are documented in
+`NOTICE.md`; upstream GPL/LGPL code cannot be relicensed by this fork.
+
 ## 1.43 code37 home-ready fallback, UI corners and open rendering limits
 
 code37 keeps the Home-ready poller alive when the `FileObserver` cannot start,

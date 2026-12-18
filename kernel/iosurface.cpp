@@ -61,8 +61,68 @@ struct Surface {
   // again until the GPU's host uses it no more.
   bool dying;
   bool on_gpu;  // the GPU was asked to work on it in place
+  uint8_t gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface);
   uint64_t ram_at, ram_len;
 };
+
+// Diagnostic categories for GPU placement and present refusals, matching the log breakdown a
+// black-screen report needs: which stage rejected the surface rather than only the final frame.
+constexpr const char* kDiagSurface = "Surface";
+constexpr const char* kDiagMemory = "Memory";
+constexpr const char* kDiagPresent = "Present";
+constexpr const char* kDiagFallback = "Fallback";
+
+struct FormatInfo {
+  uint32_t fourcc;
+  const char* name;
+  uint8_t planes;
+  uint8_t bpe;  // 0: element size unknown (compressed or planar-derived), do not assume 1 byte
+  bool compressed;
+};
+
+// Known IOSurface pixel formats. Entries absent here are reported by FourCC as unknown; their
+// row bytes come only from an explicit stride, never from a guessed element size.
+static const FormatInfo kFormats[] = {
+    {0x42475241, "BGRA8", 1, 4, false},  // BGRA
+    {0x52474241, "RGBA8", 1, 4, false},  // RGBA
+    {0x77333072, "w30r", 1, 4, false},
+    {0x52476841, "RGhA", 1, 8, false},
+    {0x52476641, "RGfA", 1, 16, false},
+    {0x4c303038, "L008", 1, 1, false},
+    {0x41303038, "A008", 1, 1, false},
+    {0x4c303068, "L00h", 1, 2, false},
+    {0x4c303136, "L016", 1, 2, false},
+    {0x32433038, "2C08", 1, 2, false},
+    {0x32433066, "2C0f", 1, 8, false},
+    {0x34323076, "420v", 2, 0, false},  // biplanar YUV luma/chroma
+    {0x34323066, "420f", 2, 0, false},
+    {0x78343230, "x420", 2, 0, false},
+    {0x78663230, "xf20", 2, 0, false},
+    // Compressed block formats: no linear element size; the host must record the FourCC and
+    // its compatibility conclusion rather than deriving rows by pixels.
+    {0x31434243, "BC1", 1, 0, true},
+    {0x32434243, "BC2", 1, 0, true},
+    {0x33434243, "BC3", 1, 0, true},
+    {0x41535443, "ASTC", 1, 0, true},
+    {0x50565254, "PVRTC", 1, 0, true},
+    {0x45544332, "ETC2", 1, 0, true},
+};
+
+static const FormatInfo* format_info(uint32_t fourcc) {
+  for (const FormatInfo& f : kFormats)
+    if (f.fourcc == fourcc) return &f;
+  return nullptr;
+}
+
+static void fourcc_text(uint32_t fourcc, char out[5]) {
+  out[0] = static_cast<char>(fourcc >> 24);
+  out[1] = static_cast<char>(fourcc >> 16);
+  out[2] = static_cast<char>(fourcc >> 8);
+  out[3] = static_cast<char>(fourcc);
+  out[4] = 0;
+  for (char* c = out; *c; ++c)
+    if (*c < 0x20 || *c > 0x7e) *c = '?';
+}
 
 constexpr size_t kKvLockStripes = 64;
 static_assert((kKvLockStripes & (kKvLockStripes - 1)) == 0);
@@ -559,7 +619,10 @@ bool layout_plane(Plane& pl, uint32_t pixel_format, uint32_t plane_index, uint64
       pl.bytes_per_element = inferred;
       bytes_known = true;
     } else {
-      pl.bytes_per_element = 1;
+      // Unknown planar format: leave the element size at 0. Row bytes are taken from an
+      // explicit stride only; a missing stride cannot be backed by a guessed one-byte element.
+      pl.bytes_per_element = 0;
+      bytes_known = false;
     }
   }
 
@@ -577,10 +640,13 @@ bool layout_plane(Plane& pl, uint32_t pixel_format, uint32_t plane_index, uint64
   const uint64_t ew = pl.element_width, eh = pl.element_height, bpe = pl.bytes_per_element;
   const uint64_t total_cols = total_w / ew + (total_w % ew != 0);
   const uint64_t total_rows = total_h / eh + (total_h % eh != 0);
-  uint64_t total_row_bytes;
-  if (__builtin_mul_overflow(total_cols, bpe, &total_row_bytes)) return false;
-
   const bool stride_given = pl.bytes_per_row != 0;
+  // Unknown element size: without an explicit stride the row bytes cannot be derived; refuse
+  // the layout instead of assuming one byte per element.
+  if (!bytes_known && !stride_given) return false;
+  uint64_t total_row_bytes = 0;
+  if (bpe && __builtin_mul_overflow(total_cols, bpe, &total_row_bytes)) return false;
+
   if (!stride_given) {
     if (total_row_bytes > UINT64_MAX - (row_align - 1)) return false;
     pl.bytes_per_row = align(total_row_bytes, row_align);
@@ -1054,9 +1120,15 @@ bool layout_at(Props& p, uint64_t row_align) {
         case 0x32433066: case 0x52476841: p.bytes_per_element = 8; break;  // 2C0f RGhA
         case 0x52476641: p.bytes_per_element = 16; break;  // RGfA
         case 0x42475241: case 0x52474241: case 0x77333072: p.bytes_per_element = 4; break;  // BGRA RGBA w30r
-        default: p.bytes_per_element = 4; bytes_known = false;
+        default:
+          // Unknown format: do not assume a byte count per element. Row bytes come from the
+          // creator's explicit stride only; without one the layout is refused below.
+          p.bytes_per_element = 0;
+          bytes_known = false;
+          p.format_unknown = true;
       }
     }
+    if (p.format_unknown && !p.bytes_per_row) return false;
     if (!layout_rows(p.width, p.height, p.element_width, p.element_height, p.bytes_per_element,
                      row_align, bytes_known, p.offset, p.bytes_per_row, p.alloc_size, backed)) return false;
     if (p.offset > (1ull << 31) || backed > (1ull << 31) - p.offset) return false;
@@ -1244,7 +1316,8 @@ int32_t method(uint32_t selector, const std::vector<uint64_t>& in, const std::st
           if (!s.used) {
             id = g->next_id++;
             if (!id) id = g->next_id++;
-            s = {true, id, 1, p, in_ram, false, false, ram_at, ram_len};
+            s = {true, id, 1, p, in_ram, false, false,
+                 static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface), ram_at, ram_len};
             break;
           }
       }
@@ -1266,6 +1339,31 @@ int32_t method(uint32_t selector, const std::vector<uint64_t>& in, const std::st
       ILOG(kMissing, "IOSurface create id %u %llux%llu fmt %#x planes %u size %#llx at %#llx", id,
            (unsigned long long)p.width, (unsigned long long)p.height, p.pixel_format, p.plane_count,
            (unsigned long long)p.alloc_size, (unsigned long long)l.addr);
+      {
+        const FormatInfo* fi = format_info(p.pixel_format);
+        char fmt[5];
+        fourcc_text(p.pixel_format, fmt);
+        logf("ikernel: GPU[%s] surface %u: FourCC '%s' (%s) %llux%llu planes %u alloc %#llx RAM %#llx at %#llx",
+             kDiagSurface, id, fmt, fi ? fi->name : "unknown", (unsigned long long)p.width,
+             (unsigned long long)p.height, p.plane_count, (unsigned long long)p.alloc_size,
+             (unsigned long long)ram_len, (unsigned long long)ram_at);
+        for (uint32_t i = 0; i < p.plane_count && i < 4; ++i) {
+          const Plane& pl = p.planes[i];
+          logf("ikernel: GPU[%s] surface %u plane %u: %llux%llu stride %llu offset %llx size %llx",
+               kDiagSurface, id, i, (unsigned long long)pl.width, (unsigned long long)pl.height,
+               (unsigned long long)pl.bytes_per_row, (unsigned long long)pl.offset,
+               (unsigned long long)pl.size);
+        }
+        if (fi && fi->compressed)
+          logf("ikernel: GPU[%s] surface %u: compressed FourCC '%s'; recorded for compatibility check, no linear per-element size assumed",
+               kDiagSurface, id, fmt);
+        else if (!fi)
+          logf("ikernel: GPU[%s] surface %u: unknown FourCC '%s'; row bytes come only from the explicit stride %llu, element size not assumed",
+               kDiagSurface, id, fmt, (unsigned long long)p.bytes_per_row);
+        if (!in_ram)
+          logf("ikernel: GPU[%s] surface %u: not backed by surface RAM; CPU copy path on GPU use",
+               kDiagFallback, id);
+      }
       return 0;
     }
     case 4:  // lookup(id) -> lock result
@@ -1517,16 +1615,85 @@ bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at) {
   return true;
 }
 
+void gpu_status_pending(uint32_t id) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::GpuPending);
+  logf("ikernel: GPU[%s] surface %u: GpuPending, submitted to host", kDiagPresent, id);
+}
+
+void gpu_status_active(uint32_t id) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::GpuActive);
+  logf("ikernel: GPU[%s] surface %u: GpuActive, host accepted the surface", kDiagPresent, id);
+}
+
+void gpu_status_fallback(uint32_t id, const char* reason) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::CpuFallback);
+  s->on_gpu = false;
+  logf("ikernel: GPU[%s] surface %u: CpuFallback: %s", kDiagFallback, id, reason);
+}
+
+void gpu_status_refused(uint32_t id, const char* reason) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::CpuFallback);
+  s->on_gpu = false;
+  logf("ikernel: GPU[%s] surface %u: refused, kept off the GPU path: %s", kDiagSurface, id, reason);
+}
+
 bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, uint64_t* pages_length) {
   Local l;
-  if (!local(id, &l) || !l.in_ram || base != l.addr + kStatePage || length > l.len - kStatePage) return false;
+  if (!local(id, &l)) {
+    gpu_status_refused(id, "Surface: mapping not found");
+    return false;
+  }
+  Props p;
   {
     shm::Hold h(g->lock);
     Surface* s = find(id);
-    if (!s || !s->in_ram) return false;
+    if (s) p = s->p;
+  }
+  char fmt[5];
+  fourcc_text(p.pixel_format, fmt);
+  if (!l.in_ram) {
+    // Not backed by the shared surface RAM: the CPU-accessible copy path, rather than a hard
+    // unsupported refusal. The host keeps its own copy; the CPU locks reach the pixels there.
+    gpu_status_fallback(id, "not in surface RAM; CPU copy path");
+    logf("ikernel: GPU[%s] surface %u: CPU copy path, %llu bytes mapped at %#llx fmt '%s' %llux%llu",
+         kDiagFallback, id, (unsigned long long)l.len, (unsigned long long)l.addr, fmt,
+         (unsigned long long)p.width, (unsigned long long)p.height);
+    return false;
+  }
+  if (base != l.addr + kStatePage || length > l.len - kStatePage) {
+    gpu_status_refused(id, "Memory: offset/length out of surface RAM range");
+    logf("ikernel: GPU[%s] surface %u: refused %llu bytes at base %#llx; RAM %llu bytes at %#llx fmt '%s' %llux%llu planes %u",
+         kDiagMemory, id, (unsigned long long)length, (unsigned long long)base,
+         (unsigned long long)l.len, (unsigned long long)l.ram_at, fmt,
+         (unsigned long long)p.width, (unsigned long long)p.height, p.plane_count);
+    return false;
+  }
+  {
+    shm::Hold h(g->lock);
+    Surface* s = find(id);
+    if (!s || !s->in_ram) {
+      gpu_status_fallback(id, "surface released before GPU placement");
+      return false;
+    }
     s->on_gpu = true;
+    s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::GpuPending);
   }
   word(l, kStOnGpu)->store(1);
+  logf("ikernel: GPU[%s] surface %u: GpuPending fmt '%s' %llux%llu planes %u RAM %llu bytes at %#llx",
+       kDiagSurface, id, fmt, (unsigned long long)p.width, (unsigned long long)p.height,
+       p.plane_count, (unsigned long long)l.len, (unsigned long long)l.ram_at);
   *at = l.ram_at + kStatePage;
   *pages_length = l.len - kStatePage;
   return true;

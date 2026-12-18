@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.43, versionCode 37. The packaged APK passed the
+Current fork target: version 1.44, versionCode 38. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
@@ -14,7 +14,13 @@ fallback is recorded separately from the guest's real `home-ready` file signal.
 
 The EGL/GLES probe initializes and terminates the default EGL display only. It
 does not create a GL surface, context or framebuffer, translate Metal commands
-to OpenGL, or replace the existing Vulkan host.
+to OpenGL, or replace the existing Vulkan host. The Android panel uses
+`AHardwareBuffer` and `ASurfaceControl`; EGL attributes are diagnostic only.
+
+License: the upstream GPL-3.0-or-later main LICENSE and the upstream GPL/LGPL
+and third-party MIT/BSD/Apache components keep their original terms. This fork's
+added changes are documented in `NOTICE.md` as noncommercial evaluation use; the
+fork does not relicense upstream GPL/LGPL code.
 
 ## Scope
 

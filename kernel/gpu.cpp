@@ -46,6 +46,12 @@ constexpr int32_t kIOReturnExclusiveAccess = static_cast<int32_t>(0xE00002C5);
 constexpr int32_t kIOReturnNotReady = static_cast<int32_t>(0xE00002D8);
 constexpr int32_t kIOReturnAborted = static_cast<int32_t>(0xE00002EB);
 
+// Diagnostic categories for the GPU placement and present breakdown, mirrored in iosurface.cpp.
+constexpr const char* kDiagDevice = "Device";
+constexpr const char* kDiagPipeline = "Pipeline";
+constexpr const char* kDiagPresent = "Present";
+constexpr const char* kDiagFallback = "Fallback";
+
 // ---- the two interfaces, as their clients speak them ---------------------------------------------
 //
 // Apple's IOGPU device client (IOGPUDeviceCreateWithOptions in IOGPU.framework, iOS 27.2.1):
@@ -616,7 +622,12 @@ int32_t host_method(uint32_t selector, std::span<const uint64_t> in, const std::
   }
   for (size_t i = 0; i < out.size(); ++i) out[i] = rp.out[i];
   if (struct_out.size() > struct_out_max) struct_out.resize(struct_out_max);
-  if (rp.result != 0) return rp.result;
+  if (rp.result != 0) {
+    if (selector == kRgfxSelOpenContext)
+      logf("ikernel: GPU[%s] selector %#x: context/pipeline creation failed (result %#x) on the host",
+           kDiagPipeline, selector, static_cast<unsigned>(rp.result));
+    return rp.result;
+  }
   if (selector != kRgfxSelOpenContext && rp.map_size == 0) return 0;
   std::lock_guard<std::mutex> hold(g_lock);
   if (generation != g_generation) return kIOReturnNotOpen;
@@ -649,7 +660,7 @@ int32_t host_method(uint32_t selector, std::span<const uint64_t> in, const std::
 bool use_record(const char* host_path) {
   int fd = ::open(host_path, O_RDONLY | O_CLOEXEC);
   if (fd < 0) {
-    logf("ikernel: --gpu-record %s: errno %d", host_path, errno);
+    logf("ikernel: GPU[%s] --gpu-record %s: errno %d", kDiagDevice, host_path, errno);
     return false;
   }
   std::vector<uint8_t> bytes((2u << 20) + sizeof(Record) + 1);
@@ -664,13 +675,13 @@ bool use_record(const char* host_path) {
 bool use_host(const char* socket_path) {
   g_host = socket_path;
   if (g_host.empty() || g_host.size() >= sizeof(sockaddr_un{}.sun_path)) {
-    logf("ikernel: --gpu %s: not a socket's name", socket_path);
+    logf("ikernel: GPU[%s] --gpu %s: not a socket's name", kDiagDevice, socket_path);
     g_host.clear();
     return false;
   }
   int fd = dial();
   if (fd < 0) {
-    logf("ikernel: --gpu %s: no host there (errno %d)", socket_path, errno);
+    logf("ikernel: GPU[%s] --gpu %s: no host there (errno %d)", kDiagDevice, socket_path, errno);
     g_host.clear();
     return false;
   }
@@ -695,7 +706,7 @@ bool use_host(const char* socket_path) {
   }
   ::close(fd);
   if (!ok) {
-    logf("ikernel: --gpu %s: the host gave no device", socket_path);
+    logf("ikernel: GPU[%s] --gpu %s: the host gave no device", kDiagDevice, socket_path);
     g_host.clear();
   }
   if (ok) g_gone = shm::make<GonePorts>();
@@ -778,7 +789,10 @@ bool kept_from_here() {
 }
 
 int32_t open(uint32_t type) {
-  if (!g_present) return kIOReturnUnsupported;
+  if (!g_present) {
+    logf("ikernel: GPU[%s]: no accelerator device present; Vulkan host or device record unavailable", kDiagDevice);
+    return kIOReturnUnsupported;
+  }
   if (type == kRgfxClient) {
     std::lock_guard<std::mutex> hold(g_lock);
     g_opens++;
@@ -1066,6 +1080,13 @@ gpulink::SwapResult swap_surface(uint32_t surface, uint64_t since_ns, uint64_t p
   if (plain && !g_plain_swaps.exchange(true, std::memory_order_relaxed))
     logf("ikernel: the GPU's host takes a swap without its id and time: an older one, which tells no swap's time");
   if (result == kIOReturnUnsupported) return gpulink::SwapResult::Separate;
+  if (result == 0) {
+    iosurface::gpu_status_active(surface);
+  } else {
+    iosurface::gpu_status_fallback(surface, "swap reply failed; frame returns to the CPU path");
+    logf("ikernel: GPU[%s] surface %u: swap failed (result %#x), fallback to CPU path",
+         kDiagFallback, surface, static_cast<unsigned>(result));
+  }
   // A lost reply may follow a completed present. Do not replay it.
   // The caller must retire its registered front before any recovery RPC.
   return gpulink::swap_reply(result == 0, out);
@@ -1086,6 +1107,12 @@ bool present_surface(uint32_t surface, bool* copied, uint64_t since_ns, uint64_t
   uint64_t out = 0;
   const bool shown =
       display_call(gpulink::kPresent, {surface, since_ns, period_ns, swap, not_before_ns}, &out) == 0;
+  if (shown) {
+    iosurface::gpu_status_active(surface);
+  } else {
+    iosurface::gpu_status_refused(surface, "Present: host rejected the frame submit");
+    logf("ikernel: GPU[%s] surface %u: frame submit refused by host (swap %u)", kDiagPresent, surface, swap);
+  }
   if (copied) *copied = shown && out == 1;
   return shown;
 }
