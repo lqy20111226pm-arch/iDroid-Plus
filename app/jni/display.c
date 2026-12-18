@@ -1666,6 +1666,7 @@ JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* 
   eglGetConfigs(display, &firstConfig, 1, &firstCount);
   EGLint red = 0, green = 0, blue = 0, alpha = 0, depth = 0, stencil = 0, surfaceType = 0;
   EGLint renderable = 0, visualId = 0, bindRgba = 0, bindRgb = 0, alphaMask = 0;
+  EGLint configId = 0, caveat = EGL_NONE;
   if (firstCount > 0 && firstConfig != NULL) {
     eglGetConfigAttrib(display, firstConfig, EGL_RED_SIZE, &red);
     eglGetConfigAttrib(display, firstConfig, EGL_GREEN_SIZE, &green);
@@ -1679,7 +1680,11 @@ JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* 
     eglGetConfigAttrib(display, firstConfig, EGL_BIND_TO_TEXTURE_RGBA, &bindRgba);
     eglGetConfigAttrib(display, firstConfig, EGL_BIND_TO_TEXTURE_RGB, &bindRgb);
     eglGetConfigAttrib(display, firstConfig, EGL_ALPHA_MASK_SIZE, &alphaMask);
+    eglGetConfigAttrib(display, firstConfig, EGL_CONFIG_ID, &configId);
+    eglGetConfigAttrib(display, firstConfig, EGL_CONFIG_CAVEAT, &caveat);
   }
+  const char* caveatText = caveat == EGL_SLOW_CONFIG ? "slow"
+                           : caveat == EGL_NON_CONFORMANT_CONFIG ? "non-conformant" : "none";
   char gles[32];
   snprintf(gles, sizeof gles, "ES1=%d ES2=%d ES3=%d",
            (renderable & EGL_OPENGL_ES_BIT) ? 1 : 0,
@@ -1687,11 +1692,11 @@ JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* 
            (renderable & EGL_OPENGL_ES3_BIT) ? 1 : 0);
   char buf[2048];
   snprintf(buf, sizeof buf,
-           "EGL %d.%d | vendor=%s | renderer=%s | version=%s | configs=%d | rgba=%d/%d/%d/%d alphaMask=%d depth=%d stencil=%d | surface=0x%x renderable=0x%x (%s) visual=%d bindRGBA=%d bindRGB=%d | extensions=%s",
+           "EGL %d.%d | vendor=%s | renderer=%s | version=%s | configs=%d configId=%d caveat=%s | rgba=%d/%d/%d/%d alphaMask=%d depth=%d stencil=%d | surface=0x%x renderable=0x%x (%s) visual=%d bindRGBA=%d bindRGB=%d | extensions=%s",
            major, minor, vendor != NULL ? vendor : "unknown",
            renderer != NULL ? renderer : "unknown", version != NULL ? version : "unknown",
-           configCount, red, green, blue, alpha, alphaMask, depth, stencil, surfaceType,
-           renderable, gles, visualId, bindRgba, bindRgb,
+           configCount, configId, caveatText, red, green, blue, alpha, alphaMask, depth, stencil,
+           surfaceType, renderable, gles, visualId, bindRgba, bindRgb,
            extensions != NULL && extensions[0] != '\0' ? extensions : "none");
   eglTerminate(display);
   return (*env)->NewStringUTF(env, buf);

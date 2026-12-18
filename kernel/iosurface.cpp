@@ -63,7 +63,10 @@ struct Surface {
   bool on_gpu;  // the GPU was asked to work on it in place
   uint8_t gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface);
   bool frame_retained = false;  // prior valid frame kept on fallback; diagnostic state only
-  uint8_t sync_state = 0;  // 0 unsynced, 1 awaiting completion, 2 writes observed before read
+  uint8_t sync_state = 0;  // 0 unsynced, 1 awaiting completion, 2 writes observed before read, 3 fence timeout
+  uint8_t slot = 0;  // double-buffer slot diagnostic: 0 front, 1 back; state only
+  bool fence_timeout = false;  // last per-frame fence wait timed out; prior frame retained
+  char layer[24] = {};  // compositor layer tag diagnostic, e.g. wallpaper/blur/UI/switcher
   uint64_t ram_at, ram_len;
 };
 
@@ -1320,7 +1323,8 @@ int32_t method(uint32_t selector, const std::vector<uint64_t>& in, const std::st
             id = g->next_id++;
             if (!id) id = g->next_id++;
             s = {true, id, 1, p, in_ram, false, false,
-                 static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface), false, 0, ram_at, ram_len};
+                 static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface), false, 0, 0, false, {},
+                 ram_at, ram_len};
             break;
           }
       }
@@ -1673,9 +1677,63 @@ void gpu_sync_recorded(uint32_t id, uint8_t state) {
   Surface* s = find(id);
   if (!s) return;
   s->sync_state = state;
-  const char* stage = state == 2 ? "signaled: writes observed before compositor read"
+  const char* stage = state == 3 ? "fence wait timed out; prior frame retained"
+                                 : state == 2 ? "signaled: writes observed before compositor read"
                                  : state == 1 ? "awaiting host completion" : "unsynced";
   logf("ikernel: GPU[%s] surface %u: sync state %u (%s)", kDiagPresent, id, state, stage);
+}
+
+void gpu_slot_recorded(uint32_t id, uint8_t slot) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->slot = slot & 1;
+  logf("ikernel: GPU[%s] surface %u: double-buffer slot %u (%s); host runtime owns the buffer swap",
+       kDiagSurface, id, s->slot, s->slot == 0 ? "front" : "back");
+}
+
+void gpu_layer_recorded(uint32_t id, const char* layer) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  if (layer && *layer) {
+    strncpy(s->layer, layer, sizeof(s->layer) - 1);
+    s->layer[sizeof(s->layer) - 1] = 0;
+  }
+  Props& p = s->p;
+  char fmt[5];
+  fourcc_text(p.pixel_format, fmt);
+  const Plane& pl = p.plane_count ? p.planes[0] : Plane{};
+  logf("ikernel: GPU[%s] surface %u: layer '%s' fmt '%s' %llux%llu stride %llu offset %llx alpha=%d sync=%u slot=%u",
+       kDiagSurface, id, s->layer, fmt, (unsigned long long)p.width, (unsigned long long)p.height,
+       (unsigned long long)pl.bytes_per_row, (unsigned long long)pl.offset,
+       p.has_alpha ? 1 : 0, s->sync_state, s->slot);
+}
+
+void gpu_format_conversion(uint32_t id, uint32_t src_fourcc, uint32_t dst_fourcc, bool alpha_ok) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  char src[5], dst[5];
+  fourcc_text(src_fourcc, src);
+  fourcc_text(dst_fourcc, dst);
+  const char* order = src_fourcc == dst_fourcc ? "same channel order"
+                     : src_fourcc == 0x52474241 && dst_fourcc == 0x42475241 ? "RGBA8 to BGRA8 channel swap"
+                     : src_fourcc == 0x42475241 && dst_fourcc == 0x52474241 ? "BGRA8 to RGBA8 channel swap"
+                     : "channel order differs; verify before GPU sampling";
+  logf("ikernel: GPU[%s] surface %u: format '%s' -> '%s', %s, alpha recheck=%s; pixel conversion belongs to the host runtime",
+       kDiagSurface, id, src, dst, order, alpha_ok ? "pass" : "FAIL");
+}
+
+void gpu_fence_timeout(uint32_t id, uint32_t timeout_ms) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->fence_timeout = true;
+  s->sync_state = 3;
+  s->frame_retained = true;
+  logf("ikernel: GPU[%s] surface %u: fence/SYNC_FD wait timed out after %u ms; prior valid frame retained, no empty or black frame submitted",
+       kDiagPresent, id, timeout_ms);
 }
 
 bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, uint64_t* pages_length) {
@@ -1697,6 +1755,33 @@ bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, ui
   if (p.format_unknown) {
     gpu_status_refused(id, "Surface: unknown pixel format; stride kept explicit, barred from GPU sampling");
     return false;
+  }
+  // Per-plane stride/offset/length audit: the explicit BytesPerRow is the only stride used; no
+  // stride = width * bytes-per-pixel default. Each plane's row stride, offset, backing length
+  // and dimensions are checked against the surface allocation before GPU placement.
+  for (uint32_t i = 0; i < p.plane_count && i < 4; ++i) {
+    const Plane& pl = p.planes[i];
+    const uint64_t row_bytes = pl.bytes_per_element
+        ? static_cast<uint64_t>(pl.width) * pl.bytes_per_element : pl.bytes_per_row;
+    const bool row_ok = !pl.bytes_per_element || pl.bytes_per_row >= row_bytes;
+    const bool end_ok = pl.offset + pl.size <= p.alloc_size;
+    const bool dim_ok = pl.width <= p.width && pl.height <= p.height;
+    const bool aligned = pl.bytes_per_row == 0 || (pl.bytes_per_row % kRowAlign) == 0;
+    if (!aligned)
+      logf("ikernel: GPU[%s] surface %u plane %u: stride %llu not %u-byte aligned; kept for audit, CPU copy path still applies",
+           kDiagSurface, id, i, (unsigned long long)pl.bytes_per_row, (unsigned)kRowAlign);
+    if (!row_ok || !end_ok || !dim_ok) {
+      const char* why = !row_ok ? "stride smaller than the row's element bytes"
+                        : !end_ok ? "plane offset plus size exceeds surface allocation"
+                        : "plane dimensions exceed the surface extent";
+      gpu_status_refused(id, "Surface: plane stride/offset/length validation failed");
+      logf("ikernel: GPU[%s] surface %u plane %u: refused %s; stride %llu offset %llx size %llx alloc %#llx fmt '%s' %llux%llu",
+           kDiagMemory, id, i, why, (unsigned long long)pl.bytes_per_row,
+           (unsigned long long)pl.offset, (unsigned long long)pl.size,
+           (unsigned long long)p.alloc_size, fmt, (unsigned long long)pl.width,
+           (unsigned long long)pl.height);
+      return false;
+    }
   }
   if (!l.in_ram) {
     // Not backed by the shared surface RAM: the CPU-accessible copy path, rather than a hard

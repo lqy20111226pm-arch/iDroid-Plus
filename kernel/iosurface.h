@@ -109,8 +109,22 @@ void gpu_status_refused(uint32_t id, const char* reason);
 // copy pixels itself.
 void gpu_status_retained(uint32_t id, const char* reason);
 // Records the surface's synchronization state at Present/swap time: 0 unsynced, 1 awaiting the
-// host's completion, 2 the prior frame's writes are observed before the compositor reads.
+// host's completion, 2 the prior frame's writes are observed before the compositor reads,
+// 3 the fence wait timed out and the prior valid frame was retained.
 void gpu_sync_recorded(uint32_t id, uint8_t state);
+// Records which double-buffer slot this surface frame occupies: 0 front, 1 back. Diagnostic
+// state only; the actual buffer swap belongs to the host runtime, not this kernel.
+void gpu_slot_recorded(uint32_t id, uint8_t slot);
+// Records the compositor layer tag for a surface, e.g. wallpaper, blur, control-center UI,
+// app-switcher layer, alongside its format and layout diagnostics. Diagnostic state only.
+void gpu_layer_recorded(uint32_t id, const char* layer);
+// Records a BGRA8/RGBA8 channel-order conversion decision: source FourCC, target FourCC and
+// whether the Alpha channel was rechecked. The kernel does not convert pixels; this logs the
+// source format, target format, channel order and Alpha check result for the report.
+void gpu_format_conversion(uint32_t id, uint32_t src_fourcc, uint32_t dst_fourcc, bool alpha_ok);
+// Records that the per-frame fence/SYNC_FD wait timed out: the prior valid frame is retained,
+// and no empty or black frame is submitted to the compositor. Diagnostic state only.
+void gpu_fence_timeout(uint32_t id, uint32_t timeout_ms);
 // A locked pixel range already mapped by this process. Unlike pages_for_gpu
 // this is a CPU write, and must not mark the surface as GPU-backed.
 bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at);

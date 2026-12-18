@@ -1081,6 +1081,16 @@ gpulink::SwapResult swap_surface(uint32_t surface, uint64_t since_ns, uint64_t p
     logf("ikernel: the GPU's host takes a swap without its id and time: an older one, which tells no swap's time");
   if (result == kIOReturnUnsupported) return gpulink::SwapResult::Separate;
   if (result == 0) {
+    const gpulink::SwapResult sr = gpulink::swap_reply(true, out);
+    if (sr == gpulink::SwapResult::WaitFailed) {
+      // The per-frame fence/SYNC_FD wait did not complete before the timeout: keep the prior
+      // valid frame and do not hand an empty or black frame to the compositor.
+      iosurface::gpu_fence_timeout(surface, timeout_ms);
+      iosurface::gpu_status_retained(surface, "fence wait failed; prior frame retained, frame returns to the CPU path");
+      logf("ikernel: GPU[%s] surface %u: wait failed before present; previous frame kept, no empty frame submitted",
+           kDiagFallback, surface);
+      return gpulink::swap_reply(false, out);
+    }
     iosurface::gpu_status_active(surface);
     iosurface::gpu_sync_recorded(surface, 2);
   } else {

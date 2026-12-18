@@ -1,5 +1,65 @@
 # 更新日志
 
+## 1.46 code 40 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.46`
+- versionCode：`40`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.46-code40.apk`
+- 源码归档：`iDroid-Plus-source-1.46-code40.zip`
+
+### 纹理格式与通道顺序诊断
+
+- GPU 采样目标格式优先记录为 BGRA8；IOSurface 为 RGBA8 时，转换决策记录源 FourCC、目标 FourCC、通道顺序与 Alpha 复查结果。内核不执行像素通道转换，转换与 Alpha 复核属于宿主运行时；未知格式仍禁止进入 GPU 采样路径。
+- 颜色错乱、泛紫、纹理异常的日志携带源格式、目标格式、通道顺序和 Alpha 校验结论，便于区分格式错配与采样/合成问题。
+
+### 双缓冲槽位状态记录
+
+- Surface 增加前后槽位诊断记录：0 前槽、1 后槽；GPU 读取当前槽位时的槽位归属按帧记录。实际双缓冲缓冲交换、槽位轮换属于宿主运行时，内核只记录槽位状态，不替代缓冲管理。
+- Present 只消费已完成帧的状态记录；跨帧覆盖风险由宿主运行时的帧完成顺序保证，本轮不实现运行时双缓冲。
+
+### 行跨度与平面布局校验明细
+
+- 行跨度只使用 Surface 显式 BytesPerRow，继续禁止默认 `stride = width × bytes_per_pixel`。
+- 进入 GPU 放置前逐平面校验：行跨度是否满足行元素字节、平面偏移加长度是否落在分配范围内、平面尺寸是否超出表面范围、行跨度是否按行对齐；校验失败记录具体 Surface ID、平面序号、stride、offset、长度、分配大小与拒绝原因。未对齐的行跨度记录审计告警，仍走 CPU 复制路径。
+
+### 分层合成顺序与 Alpha/模糊阶段诊断
+
+- 新增图层标签诊断钩子，按壁纸背景层、Alpha 混合层、模糊层、控制中心 UI 层、应用汇总切换层记录 Surface ID、格式、宽高、stride、平面偏移、Alpha、同步状态与槽位。
+- 排查路径按不透明背景、透明背景、恢复模糊三个阶段记录；重复合成与错误覆盖属于访客合成器顺序问题，本轮不改动图层合成实现。
+
+### Fence/SYNC_FD 超时与备用帧保护
+
+- 交换链路识别等待失败结果：每帧 fence 等待未在超时内完成时，记录超时状态与超时毫秒数，保留上一帧有效画面，不向合成器提交空帧或黑帧；同步状态新增 3 表示 fence 超时保留帧。
+- 每帧独立同步对象的创建与等待属于宿主 GPU 运行时；本轮不删除同步等待，也不在内核侧伪造 fence 对象。
+
+### 应用切换面板全黑的区分记录
+
+- 底部液态玻璃应用切换面板全黑的排查先区分两类来源：宿主 PanelView 输出空帧，或访客应用汇总界面自身合成失败。逐层记录壁纸、模糊层、UI 层、切换层的 Surface ID、格式、宽高、stride、平面偏移、Alpha、同步状态与 Present 结果；失败时保留上一帧有效画面，不强制盖成黑色。
+
+### 边界与未闭环问题
+
+- Android 宿主侧 EGL/GLES 仍是只读探针和适配保护：不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。探针补充 config id 与 caveat 只读属性。
+- 本地缺少 vgpu/metal2vulkan 运行时源码，本轮只补 Android 侧诊断、状态记录与回退保护；访客花斑、控制中心块状纹理与摩尔纹、弹窗按钮与正文重叠、Home 指示条错位、切换面板全黑均未标记为已修复访客 GPU 合成。
+- `AudioLink` socket 报错属于独立音频链路，不计入图形结论。
+
+### 许可证区分
+
+- 继续沿用 `NOTICE.md`：分叉新增改动仅供个人学习、研究与非商用评估；上游 GPL/LGPL 代码与 MIT、BSD、Apache 等第三方组件保留各自原始许可证，仓库主 LICENSE 保持 GPL-3.0-or-later 不变。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=40 versionName=1.46`，原生代码 `arm64-v8a`。
+- APK SHA-256：`e051abaab1599c9717d87e6cde5801d51d40d0f74cb155e22f0aa5534f0ad8da`
+- APK 大小：69,961,039 字节
+- 源码包 SHA-256：`4aba2ac975f7cc48ff0d1e716468cd5177676413d96fabd4874a585f1c000bf9`
+- 源码包大小：5,291,332 字节
+
 ## 1.45 code 39 — 2026-12-18
 
 ### 版本信息

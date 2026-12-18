@@ -7,6 +7,33 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.46 code40 format conversion audit, buffer-slot state, plane stride checks and fence-timeout retention
+
+code40 records the BGRA8/RGBA8 source-to-target format decision, channel order and Alpha
+recheck result; pixel conversion itself stays with the host runtime, and unknown formats still
+cannot enter the GPU sampling path. A front/back buffer slot is recorded per frame as diagnostic
+state only; actual buffer swapping belongs to the host runtime.
+
+Per-plane audit checks the explicit BytesPerRow against row element bytes, plane offset plus
+size against the allocation, plane dimensions against the surface extent, and row alignment.
+A failed check logs the surface id, plane index, stride, offset, length, allocation size and
+refusal reason; a non-aligned stride is recorded as an audit warning and keeps the CPU copy
+path. Layer tags can be recorded for wallpaper, blur, control-center UI and app-switcher
+layers, each with format, dimensions, stride, plane offset, Alpha, sync state and slot.
+
+When the swap wait fails before Present, the fence/SYNC_FD timeout state is recorded with the
+timeout milliseconds, the prior valid frame is retained, and no empty or black frame reaches
+the compositor. The switcher black screen is logged to distinguish an empty host PanelView
+frame from a guest app-summary compositing failure; per-layer Surface ID, format, dimensions,
+stride, offset, Alpha, sync state and Present result are recorded, and the prior frame is kept
+instead of being forced to black.
+
+The probe remains read-only and adds config id and caveat attributes. No alternate render
+context is created, Metal is not translated to OpenGL, and the Vulkan host is not replaced.
+Guest compositing issues — block texture, moiré, dialog overlap, Home-indicator misplacement
+and the black switcher panel — are not marked fixed; the `AudioLink` socket error is a separate
+audio-link issue.
+
 ## 1.45 code39 EGL capability probe, format/stride diagnostics and retained-frame fallback
 
 code39 extends the read-only EGL probe with renderable type, surface type, native
