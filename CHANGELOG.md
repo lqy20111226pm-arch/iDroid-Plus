@@ -17,7 +17,7 @@
 - 评估上游提交 `7abe9848f98abf4dafb2c384a4ff6afee654cdb5`，`proc: retain sample validity for memory-budget fallback (#3050)`。该提交把内存压力样本的百分比与采样有效性打包为 `MemoryPressure`，在 `/proc/meminfo` 样本不完整时保留上一份有效样本，并让 RSS 预算入口在不完整样本下也走宿主可用内存兜底。
 - `kernel/proc.cpp` 存在一处语义冲突：本分叉把上游预算判断函数保留为 `should_shed_tier0` 布尔谓词，并单独用 `severe` 决定本轮批量回收数量；本轮未直接替换为上游的 `shed_budget` 返回计数形式，而是保留本分叉的谓词与 `severe` 分流，同时采纳上游的 `MemoryPressure` 状态、无效样本保留逻辑和 `kernel/mig.cpp` 的不完整压力兜底。
 - 其余上游提交未纳入；本轮未改动 Java 面板、JNI 导出、GPU 主机、网络链接、固件准备流程，`UpdateCheck.REPO`、CrashLog 崩溃归档与 LogShare 日志分享通道保持原样。
-- 本版本地打包产出，未推送 GitHub。
+- 本版已推送 GitHub：main 分支提交与 Release 标签 `v1.37-code29` 已上传，APK 与源码包作为发布资产发布。
 
 ### 构建与校验
 
