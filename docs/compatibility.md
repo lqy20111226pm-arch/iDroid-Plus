@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.46, versionCode 40. The packaged APK passed the
+Current fork target: version 1.47, versionCode 41. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
@@ -22,6 +22,10 @@ version support from the renderable-type bit mask; code40 adds config id and
 config caveat attributes. code40 also records front/back buffer slot state,
 per-plane stride/offset/length audit results, layer tags, and fence-timeout
 frame retention without implementing runtime buffer swapping or fence objects.
+code41 records the texture-import channel order, premultiplied-alpha flag,
+color-space tag and explicit stride, classifies a black or purple frame under a
+diagnostic issue category, and retains the prior valid frame on any import,
+render or Present failure without importing or converting pixels itself.
 
 License: the upstream GPL-3.0-or-later main LICENSE and the upstream GPL/LGPL
 and third-party MIT/BSD/Apache components keep their original terms. This fork's

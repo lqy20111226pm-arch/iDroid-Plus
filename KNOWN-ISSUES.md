@@ -7,6 +7,24 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.47 code41 texture-import audit, black/purple frame classification and retained-frame fallback
+
+code41 records the BGRA8/RGBA8 channel-order check, premultiplied-alpha flag, color-space tag and
+explicit stride for a texture import. A black or purple frame is logged under a diagnostic
+category: uninitialized texture, channel-order mismatch, missing alpha, sync race, or a
+surface invalidated by memory reclaim; the kernel does not classify the root cause itself.
+
+On any texture-import, render or Present failure the prior valid frame is retained and the
+fallback reason is recorded; no empty or black frame is submitted and no forced black covering
+layer is added. Layer records carry Surface ID, FourCC, dimensions, stride, plane offset, alpha,
+channel order, premult flag, color space, sync state, slot and Present result.
+
+The probe remains read-only and creates no GL surface, context or framebuffer, no alternate
+render context, does not translate Metal to OpenGL and does not replace the Vulkan host. Guest
+black/purple frames, block texture, moiré, dialog overlap, Home-indicator misplacement and the
+black switcher panel are not marked fixed; the `AudioLink` socket error is a separate audio-link
+issue.
+
 ## 1.46 code40 format conversion audit, buffer-slot state, plane stride checks and fence-timeout retention
 
 code40 records the BGRA8/RGBA8 source-to-target format decision, channel order and Alpha

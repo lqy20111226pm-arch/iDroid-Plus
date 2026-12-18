@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.46`、versionCode `40`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；EGL 探针补充 config id、caveat 等只读属性，Surface 日志记录 BGRA8/RGBA8 格式转换决策、前后缓冲槽位、逐平面 stride/offset/长度校验、图层标签与 fence 超时保留帧状态。访客切换面板全黑、控制中心块状纹理、弹窗布局错位、Home 指示条错位仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.47`、versionCode `41`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；Surface 日志记录纹理导入通道顺序、Alpha 预乘标志、色彩空间、显式 stride，黑屏紫屏按未初始化纹理、通道顺序、Alpha 缺失、同步竞争、Surface 失效分类记录，失败保留上一帧并进入备用合成。访客黑屏、紫屏、切换面板全黑、控制中心块状纹理、弹窗布局错位、Home 指示条错位仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

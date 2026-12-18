@@ -1086,6 +1086,8 @@ gpulink::SwapResult swap_surface(uint32_t surface, uint64_t since_ns, uint64_t p
       // The per-frame fence/SYNC_FD wait did not complete before the timeout: keep the prior
       // valid frame and do not hand an empty or black frame to the compositor.
       iosurface::gpu_fence_timeout(surface, timeout_ms);
+      iosurface::gpu_import_audit(surface, "sync-race", false, "",
+                                   "fence wait failed; prior frame retained, frame returns to the CPU path");
       iosurface::gpu_status_retained(surface, "fence wait failed; prior frame retained, frame returns to the CPU path");
       logf("ikernel: GPU[%s] surface %u: wait failed before present; previous frame kept, no empty frame submitted",
            kDiagFallback, surface);
@@ -1094,6 +1096,8 @@ gpulink::SwapResult swap_surface(uint32_t surface, uint64_t since_ns, uint64_t p
     iosurface::gpu_status_active(surface);
     iosurface::gpu_sync_recorded(surface, 2);
   } else {
+    iosurface::gpu_import_audit(surface, "sync-race", false, "",
+                               "swap reply failed; prior frame retained, frame returns to the CPU path");
     iosurface::gpu_status_retained(surface, "swap reply failed; prior frame retained, frame returns to the CPU path");
     logf("ikernel: GPU[%s] surface %u: swap failed (result %#x), fallback to CPU path, previous frame kept",
          kDiagFallback, surface, static_cast<unsigned>(result));
@@ -1122,6 +1126,8 @@ bool present_surface(uint32_t surface, bool* copied, uint64_t since_ns, uint64_t
     iosurface::gpu_status_active(surface);
     iosurface::gpu_sync_recorded(surface, 2);
   } else {
+    iosurface::gpu_import_audit(surface, "none", false, "",
+                                "Present: host rejected the frame submit; prior valid frame retained");
     iosurface::gpu_status_retained(surface, "Present: host rejected the frame submit; prior valid frame retained");
     logf("ikernel: GPU[%s] surface %u: frame submit refused by host (swap %u); previous frame kept", kDiagPresent, surface, swap);
   }

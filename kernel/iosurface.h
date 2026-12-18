@@ -125,6 +125,13 @@ void gpu_format_conversion(uint32_t id, uint32_t src_fourcc, uint32_t dst_fourcc
 // Records that the per-frame fence/SYNC_FD wait timed out: the prior valid frame is retained,
 // and no empty or black frame is submitted to the compositor. Diagnostic state only.
 void gpu_fence_timeout(uint32_t id, uint32_t timeout_ms);
+// Texture-import audit for a black/purple frame report. `issue` classifies the suspected cause:
+// "uninitialized-texture", "channel-order", "alpha-missing", "sync-race", "surface-reclaimed"
+// or "none". `premult` records whether the alpha channel is premultiplied, `color_space` the
+// recorded color-space tag, and `reason` the fallback reason. The kernel does not import or
+// convert the texture; this records the import decision and retained-frame fallback state only.
+void gpu_import_audit(uint32_t id, const char* issue, bool premult, const char* color_space,
+                      const char* reason);
 // A locked pixel range already mapped by this process. Unlike pages_for_gpu
 // this is a CPU write, and must not mark the surface as GPU-backed.
 bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at);

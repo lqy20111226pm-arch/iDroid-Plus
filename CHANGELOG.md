@@ -1,5 +1,52 @@
 # 更新日志
 
+## 1.47 code 41 — 2026-12-19
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.47`
+- versionCode：`41`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.47-code41.apk`
+- 源码归档：`iDroid-Plus-source-1.47-code41.zip`
+
+### 纹理导入与通道顺序审计
+
+- GLES/EGL 纹理导入诊断继续核对 BGRA8/RGBA8 通道顺序、Alpha 预乘标志、色彩空间标签与行跨度；内核不交换通道、不执行像素转换，通道顺序不匹配与转换结果由宿主运行时负责。
+- 分层记录 Surface ID、FourCC、宽高、stride、plane offset、Alpha、通道顺序、预乘标志、色彩空间、同步状态与槽位。
+
+### 黑屏与紫屏分类记录
+
+- 黑屏、紫屏按可疑类别记录：未初始化纹理、通道顺序错误、Alpha 缺失、帧同步竞争、内存回收导致的 Surface 失效；类别为诊断标签，内核不据此判定根因。
+- 纹理导入、渲染或 Present 任一环节失败时保留上一帧有效画面并进入备用合成，记录回退原因；不强制覆盖黑色图层，不提交空帧或黑帧。
+
+### 日志证据对应口径
+
+- 本机 Mali-G52 低于运行时 Vulkan 要求，SwiftShader `vkCreateInstance` 缺扩展，`gpu-host: no graphics device (status 5)`；Surface 全部走 CPU copy fallback。
+- BGRA8 与 RGBA8 Surface 均记录通道顺序必须与 GPU 导入格式一致；420f 为 alpha=0 双平面，plane0 512x512 stride 512 offset 0 size 40000，plane1 256x256 stride 512 offset 40000 size 20000。
+- CollectionsPoster 压缩格式 `0x26386630` `'&8f0'` 创建被拒后重试线性格式；多个 Poster 与 Widget 扩展在内存 level 19 到 20 被 jetsam 回收，Surface 失效风险按 `surface-reclaimed` 类别留待日志复核。
+
+### 边界与未闭环问题
+
+- Android 宿主侧 EGL/GLES 仍是只读探针和适配保护：不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。
+- 本地缺少 vgpu/metal2vulkan 运行时源码，本轮只补 Android 侧诊断、状态记录与回退保护；黑屏、紫屏、访客花斑、控制中心块状纹理与摩尔纹、弹窗按钮与正文重叠、Home 指示条错位、切换面板全黑均未标记为已修复访客 GPU 合成。
+- `AudioLink` socket 报错属于独立音频链路，不计入图形结论。
+
+### 许可证区分
+
+- 继续沿用 `NOTICE.md`：分叉新增改动仅供个人学习、研究与非商用评估；上游 GPL/LGPL 代码与 MIT、BSD、Apache 等第三方组件保留各自原始许可证，仓库主 LICENSE 保持 GPL-3.0-or-later 不变。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=41 versionName=1.47`，原生代码 `arm64-v8a`。
+- APK SHA-256：`6901f370a79feeb1bd14ad1b4fcf40cde796d153e8788771cf9e37e9487642f2`
+- APK 大小：69,965,135 字节
+- 源码包 SHA-256：`3fff3963b7d54ab3f7b382db9aace6994b6a300b5486566b151534d50c0500ca`
+- 源码包大小：5,293,413 字节
+
 ## 1.46 code 40 — 2026-12-18
 
 ### 版本信息

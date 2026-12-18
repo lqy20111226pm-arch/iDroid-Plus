@@ -67,6 +67,9 @@ struct Surface {
   uint8_t slot = 0;  // double-buffer slot diagnostic: 0 front, 1 back; state only
   bool fence_timeout = false;  // last per-frame fence wait timed out; prior frame retained
   char layer[24] = {};  // compositor layer tag diagnostic, e.g. wallpaper/blur/UI/switcher
+  bool premult = false;  // alpha channel recorded as premultiplied; diagnostic state only
+  char color_space[16] = {};  // recorded color-space tag, e.g. sRGB/DisplayP3; diagnostic only
+  char issue[24] = {};  // black/purple frame classification; uninitialized/channel-order/alpha/sync/reclaimed
   uint64_t ram_at, ram_len;
 };
 
@@ -1324,7 +1327,7 @@ int32_t method(uint32_t selector, const std::vector<uint64_t>& in, const std::st
             if (!id) id = g->next_id++;
             s = {true, id, 1, p, in_ram, false, false,
                  static_cast<uint8_t>(GpuSurfaceStatus::CpuSurface), false, 0, 0, false, {},
-                 ram_at, ram_len};
+                 false, {}, {}, ram_at, ram_len};
             break;
           }
       }
@@ -1704,10 +1707,11 @@ void gpu_layer_recorded(uint32_t id, const char* layer) {
   char fmt[5];
   fourcc_text(p.pixel_format, fmt);
   const Plane& pl = p.plane_count ? p.planes[0] : Plane{};
-  logf("ikernel: GPU[%s] surface %u: layer '%s' fmt '%s' %llux%llu stride %llu offset %llx alpha=%d sync=%u slot=%u",
+  logf("ikernel: GPU[%s] surface %u: layer '%s' fmt '%s' %llux%llu stride %llu offset %llx alpha=%d premult=%d colorspace='%s' sync=%u slot=%u issue='%s'",
        kDiagSurface, id, s->layer, fmt, (unsigned long long)p.width, (unsigned long long)p.height,
        (unsigned long long)pl.bytes_per_row, (unsigned long long)pl.offset,
-       p.has_alpha ? 1 : 0, s->sync_state, s->slot);
+       p.has_alpha ? 1 : 0, s->premult, s->color_space[0] ? s->color_space : "none",
+       s->sync_state, s->slot, s->issue[0] ? s->issue : "none");
 }
 
 void gpu_format_conversion(uint32_t id, uint32_t src_fourcc, uint32_t dst_fourcc, bool alpha_ok) {
@@ -1734,6 +1738,37 @@ void gpu_fence_timeout(uint32_t id, uint32_t timeout_ms) {
   s->frame_retained = true;
   logf("ikernel: GPU[%s] surface %u: fence/SYNC_FD wait timed out after %u ms; prior valid frame retained, no empty or black frame submitted",
        kDiagPresent, id, timeout_ms);
+}
+
+void gpu_import_audit(uint32_t id, const char* issue, bool premult, const char* color_space,
+                      const char* reason) {
+  shm::Hold h(g->lock);
+  Surface* s = find(id);
+  if (!s) return;
+  s->premult = premult;
+  if (color_space && *color_space) {
+    strncpy(s->color_space, color_space, sizeof(s->color_space) - 1);
+    s->color_space[sizeof(s->color_space) - 1] = 0;
+  }
+  if (issue && *issue) {
+    strncpy(s->issue, issue, sizeof(s->issue) - 1);
+    s->issue[sizeof(s->issue) - 1] = 0;
+  }
+  if (reason && *reason) {
+    s->gpu_status = static_cast<uint8_t>(GpuSurfaceStatus::CpuFallback);
+    s->on_gpu = false;
+    s->frame_retained = true;
+  }
+  Props& p = s->p;
+  char fmt[5];
+  fourcc_text(p.pixel_format, fmt);
+  const Plane& pl = p.plane_count ? p.planes[0] : Plane{};
+  logf("ikernel: GPU[%s] surface %u: import audit issue='%s' fmt '%s' %llux%llu stride %llu offset %llx alpha=%d premult=%d colorspace='%s' sync=%u slot=%u; fallback: %s",
+       kDiagSurface, id, s->issue[0] ? s->issue : "none", fmt,
+       (unsigned long long)p.width, (unsigned long long)p.height,
+       (unsigned long long)pl.bytes_per_row, (unsigned long long)pl.offset,
+       p.has_alpha ? 1 : 0, s->premult, s->color_space[0] ? s->color_space : "none",
+       s->sync_state, s->slot, reason && *reason ? reason : "prior valid frame retained");
 }
 
 bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, uint64_t* pages_length) {
