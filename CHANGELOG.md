@@ -1,5 +1,50 @@
 # 更新日志
 
+## 1.41 code 35 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.41`
+- versionCode：`35`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.41-code35.apk`
+- 源码归档：`iDroid-Plus-source-1.41-code35.zip`
+
+### 检查更新稳定性
+
+- `UpdateCheck` 的检查与下载线程改为共享 daemon 线程池，避免每次检查都新建线程；线程池或线程创建失败时，错误回到主线程通过现有 `Result` 或 Toast 返回，不再让 `pthread_create` 内存错误直接终止应用。
+- 站点读取失败后继续回退 GitHub API；现有 ETag、缓存条目、版本比较和 APK 资产探测链路保持不变。
+
+### GPU 诊断与 EGL 探针
+
+- `GlesProbe` 检查系统 EGL/GLES 库是否存在，并通过 `libidroidpanel.so` 初始化 EGL 默认显示；成功时在 GPU 诊断详情记录 EGL 版本、vendor、renderer。
+- 该探针只做只读诊断，不创建 GL surface 或 framebuffer，不把 Metal 命令翻译为 OpenGL，也不替代现有 Vulkan host。
+- `Gpu.probeDetail` 在 Vulkan 候选日志后追加 `gles:` 诊断行，便于真机日志区分 Vulkan 设备枚举失败与系统 EGL 可用性。
+
+### 杂项防御性修复
+
+- `DisplayLink.displayRefreshRate` 捕获范围从 `UnsatisfiedLinkError` 扩大到 `Throwable`；重新构建的 `libidroidpanel.so` 导出 `Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate` 和 `Java_dev_idroid_plus333_GlesProbe_nativeProbe`。
+- 面板原生库链接 `libEGL.so` 与 `libGLESv2.so`，供 EGL 探针使用。
+
+### 未在本版闭环的图形限制
+
+- 本版没有重建 Rust `reims-vgpu` 或 `metal2vulkan` 运行时；Vulkan 1.2 必需特性、descriptor indexing、buffer device address、64 位整数和 swapchain 扩展缺口仍由现有运行时规则判断。
+- 现有日志不足以定位液态玻璃图层黑紫问题的帧缓冲、着色器或纹理格式原因；本版不能声称该图层异常已在真机消除。
+- 当前环境没有连接华为平板真机，桌面就绪信号、SwiftShader 设备枚举、硬件驱动回退、EGL 初始化结果和帧渲染结果都需要设备侧 logcat 复核。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- Java 单元测试：`GlesProbeTest`、`GpuDriverTest`、`BootWaitTest`、`UpdateSiteTest`、`UpdateFeedTest` 全部通过。
+- badging：`package=dev.idroid.plus333 versionCode=35 versionName=1.41`，原生代码 `arm64-v8a`。
+- DEX 包含 `GlesProbe`、`UpdateCheck`、`DisplayLink`；面板原生库包含刷新速率与 EGL 探针符号，并链接 `libEGL.so`、`libGLESv2.so`。
+- APK SHA-256：`eb7a96d6147b0107a223facd438cbf7bd5841d1d067df815fcddfef812be971e`
+- APK 大小：69,764,431 字节
+- 源码包 SHA-256：`0dfd53ca4b026b0b7fce47c354da150359228fcc3302f292e7baf6f62df2d968`
+- 源码包大小：5,093,686 字节
+
 ## 1.40 code 34 — 2026-12-18
 
 ### 版本信息

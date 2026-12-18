@@ -106,8 +106,8 @@ final class DisplayLink {
         if (!LOADED || (modeHz <= 0f && liveHz <= 0f)) return;
         try {
             setDisplayRefreshRate(displayId, modeHz, liveHz, capped);
-        } catch (UnsatisfiedLinkError e) {
-            Log.w("iDroid", "display refresh rate native method unavailable", e);
+        } catch (Throwable t) {
+            Log.w("iDroid", "display refresh rate native method unavailable", t);
         }
     }
 

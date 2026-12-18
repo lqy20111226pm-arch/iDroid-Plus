@@ -25,6 +25,10 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * New versions of the app: the project's latest release on GitHub (drafts and pre-releases
@@ -54,6 +58,16 @@ final class UpdateCheck {
     // (a configuration change at the start) loses its dialog, and the new one shows it again.
     private static Release pending;
     private static java.lang.ref.WeakReference<Activity> showOn = new java.lang.ref.WeakReference<>(null);
+    private static final ExecutorService CHECK_POOL = pool("update-check");
+    private static final ExecutorService DOWNLOAD_POOL = pool("update-download");
+
+    private static ExecutorService pool(String name) {
+        return new ThreadPoolExecutor(0, 2, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), runnable -> {
+            Thread t = new Thread(runnable, name);
+            t.setDaemon(true);
+            return t;
+        });
+    }
 
     /**
      * A release: its version ("0.3", no "v"; a beta build's as scripts/build-apk.sh names it,
@@ -116,13 +130,13 @@ final class UpdateCheck {
         prefs(c).edit().putBoolean(BETA, on).apply();
     }
 
-    /** Asks GitHub on a thread of its own; the answer comes on the main thread. */
+    /** Asks GitHub on a shared daemon thread; the answer comes on the main thread. */
     static void check(Context c, Result result) {
         final String current = currentVersion(c);
         final boolean chinese = AppLanguage.locale(c).getLanguage().equals("zh");
         final boolean beta = beta(c);
         Handler main = new Handler(Looper.getMainLooper());
-        new Thread(() -> {
+        Runnable task = () -> {
             Release newer = null;
             String error = null;
             boolean ofApi = false;
@@ -146,7 +160,13 @@ final class UpdateCheck {
             final Release n = newer;
             final String err = error;
             main.post(() -> result.done(n, err));
-        }, "update-check").start();
+        };
+        try {
+            CHECK_POOL.execute(task);
+        } catch (Throwable t) {
+            android.util.Log.w("iDroid", "update check: worker unavailable (" + t + ")");
+            main.post(() -> result.done(null, reason(t)));
+        }
     }
 
     /**
@@ -353,7 +373,7 @@ final class UpdateCheck {
      */
     private static final class Limited extends Exception { }
 
-    private static String reason(Exception e) {
+    private static String reason(Throwable e) {
         return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
@@ -436,7 +456,7 @@ final class UpdateCheck {
         final File target = UpdateApkProvider.file(app);
         final Handler main = new Handler(Looper.getMainLooper());
         android.widget.Toast.makeText(app, R.string.update_downloading, android.widget.Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Runnable task = () -> {
             File tmp = new File(app.getFilesDir(), UpdateApkProvider.APK_NAME + ".tmp");
             try {
                 HttpURLConnection h = (HttpURLConnection) new URL(r.download).openConnection();
@@ -462,7 +482,12 @@ final class UpdateCheck {
                 final String err = reason(e);
                 main.post(() -> android.widget.Toast.makeText(app, err, android.widget.Toast.LENGTH_LONG).show());
             }
-        }, "update-download").start();
+        };
+        try {
+            DOWNLOAD_POOL.execute(task);
+        } catch (Throwable t) {
+            main.post(() -> android.widget.Toast.makeText(app, reason(t), android.widget.Toast.LENGTH_LONG).show());
+        }
     }
 
     private static void install(Context c, File apk) {

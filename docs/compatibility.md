@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.40, versionCode 34. The packaged APK passed the
+Current fork target: version 1.41, versionCode 35. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
@@ -20,7 +20,9 @@ The fork keeps three compatibility layers plus a graphics-mode fallback path:
    not reference the Android 11 clockwait calls.
 3. Kernel and syscall number fallbacks for older kernels and older NDK headers.
 4. Render modes: hardware Vulkan, bundled SwiftShader software Vulkan, and the
-   existing CPU window-compositing fallback.
+   existing CPU window-compositing fallback. A read-only EGL/GLES probe records
+   whether the host system can initialize EGL; it does not add a GL rendering
+   backend for the guest Metal runtime.
 
 Java SDK_INT branches elsewhere in the app already have a legacy default path beside
 each high-version call: the branch skips the call, returns a default value, or uses

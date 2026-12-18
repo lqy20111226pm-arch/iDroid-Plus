@@ -803,8 +803,10 @@ final class Gpu {
                 // A missing or unreadable log is a finding too, not another probe.
             }
         }
-        return outcome.name() + "\n" + (detail.length() == 0
-                ? c.getString(R.string.gpu_detail_missing) : detail.toString());
+        String gles = GlesProbe.summary(c);
+        if (detail.length() > 0) detail.append('\n');
+        detail.append("gles: ").append(gles);
+        return outcome.name() + "\n" + detail;
     }
 
     /** What scripts/boot-gpu.sh gives ikernel, and why, is said there. */

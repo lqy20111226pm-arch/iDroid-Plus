@@ -18,6 +18,21 @@ root cause. This environment did not run a real-device launch test on the tablet
 Thread `OutOfMemoryError` entries in older log sessions are separate historical
 records, not this launch blocker.
 
+## 1.41 code35 update-check and EGL probe limits
+
+code35 replaces the per-check `new Thread` calls with shared daemon pools, so a
+worker creation failure returns an update error on the main thread instead of
+crashing the app. The GPU detail also probes EGL's default display and records
+the EGL vendor, renderer and version when initialization succeeds.
+
+The EGL probe is diagnostic only. It does not translate Metal to OpenGL, create
+a GL surface or framebuffer, or bypass the existing Vulkan runtime feature
+checks. Missing Vulkan 1.2 features, descriptor indexing, buffer device
+address, 64-bit integer support and swapchain extension gaps remain enforced by
+the existing runtime. The black or purple liquid-glass layer symptom was not
+reproduced in this environment; a real-device logcat and frame capture are still
+required before claiming that rendering issue is closed.
+
 ## 1.40 code34 GPU fallback and unverified rendering
 
 code34 keeps bundled SwiftShader first, then continues to the system driver,

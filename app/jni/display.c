@@ -16,6 +16,7 @@
 #include <android/log.h>
 #include <android/native_window_jni.h>
 #include <android/surface_control.h>
+#include <EGL/egl.h>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
@@ -27,6 +28,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/eventfd.h>
@@ -39,6 +41,10 @@
 #include <unistd.h>
 
 #include "../../kernel/display_link.h"
+
+#ifndef EGL_RENDERER
+#define EGL_RENDERER 0x302D
+#endif
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "iDroid", __VA_ARGS__)
 
@@ -1633,4 +1639,26 @@ JNIEXPORT void JNICALL Java_dev_idroid_plus333_DisplayLink_setDisplayRefreshRate
     send_display_refresh_locked();
   }
   pthread_mutex_unlock(&g_client_lock);
+}
+
+// Read-only EGL diagnostic for Vulkan hosts that cannot enumerate a physical device. The probe
+// initializes and terminates the default display without creating a surface or GL framebuffer.
+JNIEXPORT jstring JNICALL Java_dev_idroid_plus333_GlesProbe_nativeProbe(JNIEnv* env, jclass cls) {
+  (void)cls;
+  EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  if (display == EGL_NO_DISPLAY) return (*env)->NewStringUTF(env, "EGL default display unavailable");
+  EGLint major = 0, minor = 0;
+  if (!eglInitialize(display, &major, &minor)) {
+    eglTerminate(display);
+    return (*env)->NewStringUTF(env, "EGL initialize failed");
+  }
+  const char* vendor = eglQueryString(display, EGL_VENDOR);
+  const char* renderer = eglQueryString(display, EGL_RENDERER);
+  const char* version = eglQueryString(display, EGL_VERSION);
+  char buf[768];
+  snprintf(buf, sizeof buf, "EGL %d.%d | vendor=%s | renderer=%s | version=%s", major, minor,
+           vendor != NULL ? vendor : "unknown", renderer != NULL ? renderer : "unknown",
+           version != NULL ? version : "unknown");
+  eglTerminate(display);
+  return (*env)->NewStringUTF(env, buf);
 }

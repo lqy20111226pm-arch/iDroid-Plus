@@ -68,7 +68,7 @@ NDK="${ANDROID_NDK:-$SDK/ndk/29.0.14206865}"
 CC="$NDK/toolchains/llvm/prebuilt/$(ls "$NDK/toolchains/llvm/prebuilt" | head -1)/bin/aarch64-linux-android29-clang"
 cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libidroidpanel.so" app/jni/display.c app/jni/video.c \
-  -landroid -lnativewindow -llog -ldl
+  -landroid -lnativewindow -llog -ldl -lEGL -lGLESv2
 # Android 10 compat shim: supplies pthread_cond_clockwait and memfd_create preloaded for
 # the GPU host, which Android 11's libc provides directly.
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libhost-compat.so" app/jni/host-compat.c
