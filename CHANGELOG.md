@@ -1,5 +1,37 @@
 # 更新日志
 
+## 1.38 code 30 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.38`
+- versionCode：`30`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.38-code30.apk`
+- 源码归档：`iDroid-Plus-source-1.38-code30.zip`
+
+### 上游合并
+
+- 将上游 `tiann/iDroid` `main`（合并基线 `e8f8d3c0`，远端 tip `3f05391b`，共 180 个提交）合并进本分叉；上游新增的 Java 类统一保留在 `app/src/dev/idroid/plus333/`，包名保持 `dev.idroid.plus333`，未保留 `dev.idroid.panel` 目录。
+- 合并冲突按既定分叉口径解决：文档与站点正文采纳上游，仓库链接、Issues 反馈地址、包名与分叉特色段落保留本分叉；`UpdateCheck.REPO` 仍指向 `lqy20111226pm-arch/iDroid-Plus`；CrashLog 崩溃归档、LogShare 日志分享、UpdateApkProvider、Android 10 `libhost-compat.so` 兼容层、三档图形模式、蜂窝网络兜底与 BootWait 重试/等待辅助方法均未被合并覆盖。
+- 上游 `kernel/threads.cpp` 的工作队列改造随合并带入；上游新增 `app/jni/video.c` 与 `ShaderPrecompile`、Gamepad、鼠标/键盘、Mac 桌面输入等配套类。
+
+### 崩溃根因与修复
+
+- 12-17 归档日志中的 `UnsatisfiedLinkError: DisplayLink.setDisplayRefreshRate` 属于旧构建崩溃，code29 发布 APK 的 `libidroidpanel.so` 已导出对应 plus333 JNI 符号，本版保留该导出。
+- 12-18 `ikernel.log` 在内存压力（jetsam 回收扩展进程，可用内存约 1 GB 量级）下反复出现 `workqueue: thread failed`。旧路径在 `pthread_create` 失败后不释放 `Worker`、线程 kobject 端口与访客栈，也不回退 `g_nworkers` 等计数，请求失败后资源持续泄漏；上游新版 `start_worker` 已带完整失败回滚（`delete s`、`g_constrained`/`g_active_constrained` 计数回退、`kobject_destroy`、`port_deallocate`、`vm::deallocate`、`--g_nworkers`、`delete w`），本版通过合并保留该回滚路径。
+- 本版未新增内核以外的行为变更；内存紧张时线程创建失败不再泄漏 Worker、端口与栈，避免重复失败累积成应用侧闪退。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools，NDK r29（`aarch64-linux-android29-clang`），Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验目标为 `package=dev.idroid.plus333 versionCode=30 versionName=1.38`；dex 仅含 `dev.idroid.plus333` 类；原生库导出符号、资源与打包结构经静态校验；签名校验通过。
+- **设备实测说明**：本环境无法在华为平板上实测启动；本轮仅完成内核编译、静态编译、原生符号、资源与打包校验，未做真机启动验证。
+- APK SHA-256：`95845a283f31052113624ee48a98ced4e84959155074c089cd980faa75dc202a`
+- 源码包 SHA-256：`52195ae8554be49485b915f3ac839f68b3b036aa79626f91a0d6f1f9d1716da5`
+
 ## 1.37 code 29 — 2026-12-18
 
 ### 版本信息
