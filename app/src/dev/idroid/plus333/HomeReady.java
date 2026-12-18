@@ -41,6 +41,7 @@ final class HomeReady {
     private final Runnable onHomeReady;
     private final android.app.Activity activity;
     private FileObserver observer;
+    private Thread poller;
     private long lastNotifiedStamp = -1L;
 
     HomeReady(Context c, PanelView panel, GuestShare share) {
@@ -72,6 +73,9 @@ final class HomeReady {
             }
         };
         observer.startWatching();
+        poller = new Thread(this::pollHomeReady, "home-ready poller");
+        poller.setDaemon(true);
+        poller.start();
         checkRebootRequest();
         check();
     }
@@ -80,6 +84,20 @@ final class HomeReady {
         share.stop();
         if (observer != null) observer.stopWatching();
         observer = null;
+        if (poller != null) {
+            poller.interrupt();
+            poller = null;
+        }
+    }
+
+    private void pollHomeReady() {
+        while (!Thread.currentThread().isInterrupted()) {
+            android.os.SystemClock.sleep(1000);
+            synchronized (this) {
+                if (observer == null) return;
+            }
+            check();
+        }
     }
 
     private synchronized void checkRebootRequest() {

@@ -24,10 +24,10 @@
 首启动配置和设置页都可以选择图形模式：
 
 - **硬件 GPU**：使用设备自带 Vulkan GPU。驱动能为 iOS 绘制时速度最快，现有系统驱动、Turnip 和 PanVK 驱动尝试顺序保持在原有逻辑中。
-- **软件 GPU**：打包 SwiftShader 软件 Vulkan 驱动，由处理器执行光栅化。它为不兼容硬件 GPU 的设备保留图形命令链路，速度低于硬件 GPU，不承诺达到硬件帧率。
+- **软件 GPU**：打包 SwiftShader 软件 Vulkan 驱动，由处理器执行光栅化。它不依赖厂商 Vulkan 实现，为不兼容硬件 GPU 的设备保留图形命令链路，速度低于硬件 GPU，不承诺达到硬件帧率。
 - **CPU 兜底**：沿用上游现有 CPU 窗口合成路径。速度最慢，部分界面和应用可能绘制异常。
 
-旧版本 `cpu_rendering` 开关会自动迁移到新的 `gpu_render_mode` 偏好。旧值开启映射为 CPU 兜底，旧值关闭映射为硬件 GPU。选择软件 GPU 但本机缺少 SwiftShader 库时，应用回退到现有硬件驱动列表，不会伪装成已经成功进入软件渲染。
+旧版本 `cpu_rendering` 开关会自动迁移到新的 `gpu_render_mode` 偏好。旧值开启映射为 CPU 兜底，旧值关闭映射为软件 GPU；缺少 SwiftShader 库时才回退硬件驱动列表，不会伪装成已经成功进入软件渲染。
 
 ### 旧设备兼容回退
 
@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.40`、versionCode `32`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；SwiftShader 软件 Vulkan 的实际帧渲染仍需设备侧复核。1.40 code32 把更新检查站点路径绑定到 fork 仓库，并修复 SwiftShader 直接加载路径分隔符，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.40`、versionCode `33`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；SwiftShader 软件 Vulkan 的物理设备枚举、帧渲染和黑紫玻璃图层仍需设备侧复核。1.40 code33 增加桌面就绪文件轮询兜底，并把打包 SwiftShader 软件 Vulkan 放在优先链路，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

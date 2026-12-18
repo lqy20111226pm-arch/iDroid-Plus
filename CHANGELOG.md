@@ -1,5 +1,36 @@
 # 更新日志
 
+## 1.40 code 33 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.40`
+- versionCode：`33`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.40-code33.apk`
+- 源码归档：`iDroid-Plus-source-1.40-code33.zip`
+
+### 桌面就绪信号兜底
+
+- `HomeReady.java` 在原有 `FileObserver` 之外增加后台 daemon 轮询线程，每秒检查 guest 根目录下的 `home-ready` 文件。Android 10 上文件观察者遗漏 rename 或写入事件时，轮询可以继续触发 `panel.onReady(ready, stamp)`、日志分享回调和 `onHomeReady`。
+- `stop()` 同时停止文件观察者并中断轮询线程；文件不存在时不会伪造桌面就绪状态。
+- 本版只修改 Android 侧等待链路。guest installer 守护进程写出 `home-ready` 的路径未在本地重编；当前环境没有真机 logcat，不能声称桌面就绪信号已在设备上闭环收到。
+
+### 软件 Vulkan 优先链路
+
+- `Gpu.RenderMode.current()` 在没有保存偏好、或保存值非法时，优先选择打包的 SwiftShader 软件 Vulkan；缺少软件库时才回退硬件模式。
+- `Gpu.drivers()` 在非显式 CPU 模式且 `libvk_swiftshader.so` 存在时，先返回软件 Vulkan 驱动；硬件系统驱动、Turnip 和 PanVK 只作为软件库缺失或后续兜底。显式 CPU 选择保留原有窗口合成路径。
+- 该改动把不依赖厂商 Vulkan 实现的软件链路放在前面，覆盖不同厂商和型号的硬件驱动兼容问题。SwiftShader 物理设备枚举、运行时特性门槛、帧渲染以及黑紫玻璃图层仍需设备侧复核；本版不能声称这些图形症状已在真机消除。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging 校验为 `package=dev.idroid.plus333 versionCode=33 versionName=1.40`；DEX 包含 `HomeReady`、`pollHomeReady`、`home-ready poller` 和 `Gpu.RenderMode`；APK 内保留 `libvk_swiftshader.so`、`libidroid_vulkan.so` 和 `libreims_vgpu.so`。
+- APK SHA-256：`86447b3ef697621ae817118cd264af0d31fb679ec986cb898c980a2c2287cc77`
+- 源码包 SHA-256：`dc6f1513ad28f18e59e3103b12b3ae1bd30bcb60c53c03db1eeb171530cce147`
+
 ## 1.40 code 32 — 2026-12-18
 
 ### 版本信息

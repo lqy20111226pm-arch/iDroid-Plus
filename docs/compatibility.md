@@ -5,10 +5,11 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.40, versionCode 32. The packaged APK passed the
+Current fork target: version 1.40, versionCode 33. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
-enumeration and missing-library fallback still require a device-side check; this
-document does not claim those runtime behaviours have already been verified.
+enumeration, home-ready polling and missing-library fallback still require a
+device-side check; this document does not claim those runtime behaviours have
+already been verified.
 
 ## Scope
 
@@ -65,11 +66,12 @@ libc calls.
   mode and the most likely to have partial drawing issues.
 
 The old boolean preference `cpu_rendering` migrates on read: `true` becomes `CPU`,
-`false` becomes `HARDWARE`. An unknown saved mode falls back to `HARDWARE`. Auto
-appends the packaged SwiftShader driver after the system, Turnip and PanVK
-attempts. If `SOFTWARE` is selected but `libvk_swiftshader.so` is absent from the
-native library directory, `Gpu.drivers()` returns to the ordinary hardware driver
-list instead of pretending the software driver loaded.
+`false` becomes `SOFTWARE` when the packaged library exists, otherwise
+`HARDWARE`. An unknown saved mode uses the same fallback. In a non-CPU attempt,
+`Gpu.drivers()` puts `libvk_swiftshader.so` first when it exists; system,
+Turnip and PanVK remain below it. If the software library is absent,
+`Gpu.drivers()` returns to the ordinary hardware driver list instead of
+pretending the software driver loaded.
 
 The SwiftShader source commit is pinned in `gpu/sources.lock`. Local Android
 compatibility changes are archived in `gpu/patches/swiftshader/`, because the

@@ -193,9 +193,10 @@ final class Gpu {
         static RenderMode current(Context c) {
             android.content.SharedPreferences prefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
             String saved = prefs.getString(PREF, null);
-            if (saved == null) return prefs.getBoolean(CPU_PREF, false) ? CPU : HARDWARE;
+            RenderMode fallback = softwareAvailable(c) ? SOFTWARE : HARDWARE;
+            if (saved == null) return prefs.getBoolean(CPU_PREF, false) ? CPU : fallback;
             try { return valueOf(saved); }
-            catch (IllegalArgumentException e) { return HARDWARE; }
+            catch (IllegalArgumentException e) { return fallback; }
         }
 
         void save(Context c) {
@@ -552,6 +553,14 @@ final class Gpu {
         List<Driver> available = new ArrayList<>();
         RenderMode render = RenderMode.current(c);
         if (render == RenderMode.SOFTWARE && hasDriver(c, Driver.SOFTWARE)) {
+            available.add(Driver.SOFTWARE);
+            return available;
+        }
+        // The bundled SwiftShader software Vulkan driver is the portable first attempt: it does
+        // not depend on the vendor's Vulkan implementation. Hardware drivers remain below only
+        // where the package cannot carry the software driver. The explicit CPU choice keeps its
+        // existing window-compositing fallback.
+        if (render != RenderMode.CPU && hasDriver(c, Driver.SOFTWARE)) {
             available.add(Driver.SOFTWARE);
             return available;
         }
