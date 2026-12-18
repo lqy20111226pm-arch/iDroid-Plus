@@ -101,7 +101,10 @@ final class WifiLink {
     }
 
     static synchronized void start(Context c) {
-        HostPrivilege.onWifiLinkStarted(c);
+        // The privileged Wi-Fi backend is an iOS feature; Mac keeps the standard Android
+        // APIs and the location-permission path so switching guests does not silently
+        // activate a backend the Mac settings cannot inspect.
+        if (Device.current(c).ios()) HostPrivilege.onWifiLinkStarted(c);
         if (instance == null) instance = new WifiLink(c.getApplicationContext());
         instance.begin();
     }
@@ -438,22 +441,32 @@ final class WifiLink {
 
     @SuppressWarnings("deprecation")
     private WifiInfo currentWifiInfo(NetworkCapabilities caps) {
-        if (HostPrivilege.isAvailable()) {
+        if (useHostPrivilege()) {
             WifiInfo priv = HostPrivilege.getPrivilegedConnectionInfo();
             if (priv != null) return priv;
         }
+        WifiInfo fromCaps = null;
         if (Build.VERSION.SDK_INT >= 29 && caps != null) {
             TransportInfo ti = caps.getTransportInfo();
-            if (ti instanceof WifiInfo) return (WifiInfo) ti;
+            if (ti instanceof WifiInfo) fromCaps = (WifiInfo) ti;
+        }
+        // A callback registered before location permission was granted keeps a redacted
+        // WifiInfo in its capabilities. Query WifiManager live so a later grant plus
+        // WifiLink.refresh() can still report the real SSID.
+        if (fromCaps != null) {
+            String ssid = fromCaps.getSSID();
+            if (ssid != null && !ssid.isEmpty() && !"<unknown ssid>".equals(ssid))
+                return fromCaps;
         }
         WifiManager wm = app.getSystemService(WifiManager.class);
         if (wm != null) {
             try {
-                return wm.getConnectionInfo();
+                WifiInfo fresh = wm.getConnectionInfo();
+                if (fresh != null) return fresh;
             } catch (SecurityException ignored) {
             }
         }
-        return null;
+        return fromCaps;
     }
 
     private static byte mapSecurityType(WifiInfo info) {
@@ -657,7 +670,7 @@ final class WifiLink {
 
     @SuppressWarnings("deprecation")
     private void publishScans() {
-        List<ScanResult> raw = HostPrivilege.isAvailable()
+        List<ScanResult> raw = useHostPrivilege()
                 ? HostPrivilege.getPrivilegedWifiScanResults() : null;
         if (raw == null) {
             WifiManager wm = app.getSystemService(WifiManager.class);
@@ -736,7 +749,7 @@ final class WifiLink {
         b.getInt(); // arg
 
         if (op == CMD_SCAN) {
-            boolean startedScan = HostPrivilege.isAvailable() && HostPrivilege.startWifiScan();
+            boolean startedScan = useHostPrivilege() && HostPrivilege.startWifiScan();
             if (!startedScan) {
                 WifiManager wm = app.getSystemService(WifiManager.class);
                 if (wm != null) {
@@ -748,6 +761,10 @@ final class WifiLink {
             }
             publishScansIfStarted();
         }
+    }
+
+    private boolean useHostPrivilege() {
+        return Device.current(app).ios() && HostPrivilege.isAvailable();
     }
 
     private static void readFully(InputStream in, byte[] buf) throws IOException {

@@ -296,6 +296,7 @@
     <string name="settings_gpu_driver">GPU 驱动</string>
     <string name="settings_gpu_driver_auto">自动</string>
     <string name="settings_gpu_driver_turnip">Turnip</string>
+    <string name="settings_gpu_driver_panvk">PanVK</string>
     <string name="settings_gpu_driver_system">系统驱动</string>
     <string name="settings_software_compat">软件 GPU 兼容</string>
     <string name="settings_software_compat_detail">适用于所有设备。优先直接使用真实 GPU 硬件加速，中间经过内置图形调用转移层；其后依次为 Mesa 驱动与 SwiftShader 软件 Vulkan 兼容兜底，CPU 窗口合成排在最后。软件兜底路径由处理器执行，响应速度和帧率比可用的硬件 GPU 慢，不承诺硬件级流畅度。</string>
