@@ -1,5 +1,32 @@
 # 更新日志
 
+## 1.37 code 29 — 2026-12-18
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.37`
+- versionCode：`29`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.37-code29.apk`
+- 源码归档：`iDroid-Plus-source-1.37-code29.zip`
+
+### 上游补丁采纳
+
+- 评估上游提交 `7abe9848f98abf4dafb2c384a4ff6afee654cdb5`，`proc: retain sample validity for memory-budget fallback (#3050)`。该提交把内存压力样本的百分比与采样有效性打包为 `MemoryPressure`，在 `/proc/meminfo` 样本不完整时保留上一份有效样本，并让 RSS 预算入口在不完整样本下也走宿主可用内存兜底。
+- `kernel/proc.cpp` 存在一处语义冲突：本分叉把上游预算判断函数保留为 `should_shed_tier0` 布尔谓词，并单独用 `severe` 决定本轮批量回收数量；本轮未直接替换为上游的 `shed_budget` 返回计数形式，而是保留本分叉的谓词与 `severe` 分流，同时采纳上游的 `MemoryPressure` 状态、无效样本保留逻辑和 `kernel/mig.cpp` 的不完整压力兜底。
+- 其余上游提交未纳入；本轮未改动 Java 面板、JNI 导出、GPU 主机、网络链接、固件准备流程，`UpdateCheck.REPO`、CrashLog 崩溃归档与 LogShare 日志分享通道保持原样。
+- 本版本地打包产出，未推送 GitHub。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29（`aarch64-linux-android29-clang`），Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- `ikernel` 已按补丁后的 `kernel/` 源码重编；badging 校验目标为 `package=dev.idroid.plus333 versionCode=29 versionName=1.37`；dex 仅含 `dev.idroid.plus333` 类；签名校验通过。
+- **设备实测说明**：本环境无法在华为平板上实测启动；本轮仅完成内核编译、静态编译、原生符号、资源与打包校验，未做真机启动验证。
+- APK SHA-256：`8a8f484276139d46af8d4ca3a8b9c17195f4734c194993f1e1c5c0098b7fbe2b`
+- 源码包 SHA-256：`da495ee536613fb100d648fa0e84189a87c27930feaf9522ba6e39231c10c3ed`
+
 ## 1.36 code 28 — 2026-12-17
 
 ### 版本信息
