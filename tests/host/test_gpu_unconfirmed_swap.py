@@ -63,6 +63,11 @@ std::map<unsigned,int> holds;
 bool hold(unsigned id,Props*,void** base){++holds[id];*base=nullptr;return true;}
 void unhold(unsigned id){assert(holds[id]>0);--holds[id];}
 void cpu_reads(unsigned){}
+void gpu_status_active(unsigned){}
+void gpu_status_retained(unsigned,const char*){}
+void gpu_sync_recorded(unsigned,uint8_t){}
+void gpu_fence_timeout(unsigned,uint32_t){}
+void gpu_import_audit(unsigned,const char*,bool,const char*,const char*){}
 }
 namespace gpu {
 int32_t display_call(uint32_t op,std::initializer_list<uint64_t> args,uint64_t* out){
@@ -128,7 +133,9 @@ int main(){
  }
  for(uint64_t value=1;value<=static_cast<uint64_t>(Result::Released);++value){
   answer_status=0;answer_value=value;waits=hides=0;
-  assert(gpu::swap_surface(7,0,0,1,2,100,3,4,17,123456)==static_cast<Result>(value));
+  const Result expected=value==static_cast<uint64_t>(Result::WaitFailed)
+   ? Result::Unconfirmed : static_cast<Result>(value);
+  assert(gpu::swap_surface(7,0,0,1,2,100,3,4,17,123456)==expected);
   assert(waits==0 && hides==0);
  }
  answer_status=kIOReturnUnsupported;answer_value=0;waits=hides=0;

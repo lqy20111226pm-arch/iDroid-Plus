@@ -7,6 +7,12 @@ links below are attribution to the upstream history, not download entries for th
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
 
+## 1.49 code43 upstream merge, YUV plane validation, buffer descriptor rejection and graded trim logging
+
+code43 merges upstream/main into the fork baseline, keeping the fork IOSurface diagnostics, GPU state machine, CPU fallback, retained frame, Android layer protection and documentation wording. The kernel validates a biplanar YUV surface's chroma plane as half-resolution and rejects zero-dimension planes; the Android display path describes each incoming `AHardwareBuffer` and drops a handle with invalid dimensions, layer count or BLOB format while keeping the slot's previous valid buffer. `onTrimMemory` logs complete, moderate, background and running pressure levels.
+
+Pixel channel swap, BGRA8/RGBA8 conversion and 420f color-matrix work belong to the host Rust runtime; the kernel has no pixel access, so this round adds plane-layout, descriptor and frame-retention guards only. Mali-G52 Vulkan feature gaps and SwiftShader missing extensions remain device-side; the probe stays read-only with no alternate render context, no Metal-to-OpenGL translation and no replacement Vulkan host. Without real framebuffer, texture, stride, premultiplied-alpha and compositing-chain evidence, guest black/purple frames, block texture, moiré, dialog overlap, Home-indicator misplacement and the black switcher panel are not marked fixed. Poster/Widget buffer-pool eviction under memory pressure remains host-runtime work; this release does not touch the IPA install path.
+
 ## 1.48 code42 audio socket listener, Vulkan instance extension filtering and rebuilt Rust runtime
 
 code42 pre-creates the audio Unix listener at panel startup so `audio.sock` exists before the guest audio service opens the device, and `vkCreateInstance` keeps only instance extensions listed by `vkEnumerateInstanceExtensionProperties`; the `reims-vgpu` and `metal2vulkan` patch series are realigned and the Rust runtime, `reims-vgpu-compile` and `gpu-host` are rebuilt.

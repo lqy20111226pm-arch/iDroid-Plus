@@ -1,5 +1,42 @@
 # 更新日志
 
+## 1.49 code 43 — 2026-12-19
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.49`
+- versionCode：`43`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.49-code43.apk`
+- 源码归档：`iDroid-Plus-source-1.49-code43.zip`
+
+### 本轮实质改动
+
+- 上游合并：`fetch upstream/main` 后合并入 fork main，冲突按 fork 侧包名 `dev.idroid.plus333` 与既有夹具保留；上游提交 `ab9709aa`（gpu: present a swap once its writers are submitted #3422）的 fence、SYNC_FD、swap reply、Present 顺序与 retained frame 语义已在合并树核对一致；`518a2562`（kernel: wake only the process watchers an event concerns #3421）只处理 watcher 唤醒范围，未作为图形修复引入。
+- YUV 平面校验：`kernel/iosurface.cpp` 的 `pages_for_gpu` 校验循环对 biplanar 420f 表面补充色度平面半分辨率判定，plane 1 必须为 `ceil(width/2) × ceil(height/2)`，并拒绝零宽或零高平面；stride、offset、size、分配大小、宽高原有校验保留。校验失败的 Surface 不读取，槽位保留上一帧有效画面。
+- Android 缓冲区描述符校验：`app/jni/display.c` 在 `AHardwareBuffer_recvHandleFromUnixSocket` 后调用 `AHardwareBuffer_describe`，宽高必须大于零、layers 至少为 1、格式不得为 BLOB；非法句柄释放并记录日志，不覆盖槽位内既有有效 buffer。
+- 内存压力分级日志：`IdroidApp.onTrimMemory` 按 complete、moderate、background、running 分级记录回收级别；Android 侧无非关键缓存可裁，访客 Poster、Widget 纹理位于各自进程，由访客 jetsam 回收。
+
+### 校验与未闭环边界
+
+- 像素通道置换、BGRA8/RGBA8 与 420f 的色彩矩阵转换属于宿主 Rust 运行时职责，ikernel 不直接访问像素；本轮内核与 Android 侧只做平面布局、描述符与帧保留防护，不声称像素转换已修复。
+- 设备 HUAWEI BAH3-W09 的 Mali-G52 低于运行时 Vulkan floor，SwiftShader 直接加载后 `vkCreateInstance` 仍报 `Extension specified does not exist`，`gpu-host: no graphics device (status 5)`；这些是设备驱动与运行时特性缺口，不因本轮重编译消失。探针只读，不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。
+- 10:51 日志中 BGRA8/RGBA8 的 channel order mismatch 仍走 CPU copy fallback；CollectionsPoster 压缩格式 `0x26386630` 被拒后反复重试 1290×2796 线性格式、Poster/Widget 在 memory level 17–20 被 jetsam 回收，属宿主运行时缓冲池与纹理淘汰范畴，本轮未新增淘汰代码。
+- 缺少真机帧缓冲、纹理对象、stride、alpha 预乘与合成链路证据，访客黑屏、紫屏、块纹、摩尔纹、弹窗重叠、Home 指示条错位、切换面板全黑均不标记为已修复；文档只记录回退与防护结果。12-16、12-17 的 OOM `pthread_create` 与 DisplayLink `UnsatisfiedLinkError` 为历史记录，未计入本轮图形根因。
+- 本轮不改动 IPA 安装链路。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=43 versionName=1.49`，原生代码 `arm64-v8a`。
+- 测试：`test_gpu_unconfirmed_swap` 6/6，站点 13/13，host triagelog 通过，fwprep Go 测试通过，patch series reims-vgpu 56、metal2vulkan 101 匹配；Java 主线 GlesProbe、GpuDriver、BootStats、BootWait、UpdateSite、UpdateFeed 全部退出码 0。
+- APK SHA-256：`27170bfb1a80fa2de1118a9386aec3621324a2ece7b3d61b862d575d3e2e5445`
+- APK 大小：72,467,791 字节
+- 源码包 SHA-256：`cf1a15231de788d2060482b3fa3336e9b92422ee13515803a14501172f8edfc0`
+- 源码包大小：5,381,374 字节
+
 ## 1.48 code 42 — 2026-12-19
 
 ### 版本信息

@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.48, versionCode 42. The packaged APK passed the
+Current fork target: version 1.49, versionCode 43. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
@@ -27,6 +27,11 @@ instance extensions before `vkCreateInstance`, and rebuilds the `reims-vgpu` and
 `metal2vulkan` Rust runtime; Mali-G52 Vulkan feature gaps and SwiftShader missing
 extensions on the device are not resolved by recompilation, and no real framebuffer
 evidence shows guest Metal/Vulkan compositing fixed.
+code43 merges upstream/main while retaining the fork diagnostics and fallbacks; the
+kernel checks the biplanar chroma plane at half resolution and rejects zero-dimension
+planes, the display path rejects invalid `AHardwareBuffer` descriptors and keeps the
+previous valid frame, and trim-memory pressure is logged by level. Pixel format and
+color-space conversion remain host-runtime work; the kernel does not read pixels.
 code41 records the texture-import channel order, premultiplied-alpha flag,
 color-space tag and explicit stride, classifies a black or purple frame under a
 diagnostic issue category, and retains the prior valid frame on any import,

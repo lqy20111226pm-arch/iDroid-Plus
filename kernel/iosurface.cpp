@@ -1802,13 +1802,24 @@ bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, ui
     const bool end_ok = pl.offset + pl.size <= p.alloc_size;
     const bool dim_ok = pl.width <= p.width && pl.height <= p.height;
     const bool aligned = pl.bytes_per_row == 0 || (pl.bytes_per_row % kRowAlign) == 0;
+    // A biplanar YUV surface's chroma plane (plane 1) holds half-resolution luma samples:
+    // ceil(width/2) by ceil(height/2). A mismatch here means the UV plane was laid out for a
+    // different frame; reading it would mix luma and chroma strides and tint the picture.
+    bool chroma_ok = true;
+    if (biplanar_format(p.pixel_format) && i == 1) {
+      const uint64_t cw = (p.width + 1) / 2, ch = (p.height + 1) / 2;
+      chroma_ok = pl.width == cw && pl.height == ch;
+    }
+    const bool zero_ok = pl.width != 0 && pl.height != 0;
     if (!aligned)
       logf("ikernel: GPU[%s] surface %u plane %u: stride %llu not %u-byte aligned; kept for audit, CPU copy path still applies",
            kDiagSurface, id, i, (unsigned long long)pl.bytes_per_row, (unsigned)kRowAlign);
-    if (!row_ok || !end_ok || !dim_ok) {
+    if (!row_ok || !end_ok || !dim_ok || !chroma_ok || !zero_ok) {
       const char* why = !row_ok ? "stride smaller than the row's element bytes"
                         : !end_ok ? "plane offset plus size exceeds surface allocation"
-                        : "plane dimensions exceed the surface extent";
+                        : !dim_ok ? "plane dimensions exceed the surface extent"
+                        : !chroma_ok ? "chroma plane dimensions do not match half-resolution luma"
+                        : "plane width or height is zero";
       gpu_status_refused(id, "Surface: plane stride/offset/length validation failed");
       logf("ikernel: GPU[%s] surface %u plane %u: refused %s; stride %llu offset %llx size %llx alloc %#llx fmt '%s' %llux%llu",
            kDiagMemory, id, i, why, (unsigned long long)pl.bytes_per_row,
