@@ -28,6 +28,10 @@ add_executable(ikernel
   kernel/counter.cpp
   kernel/path.cpp
   kernel/device_id.cpp
+<<<<<<< HEAD
+=======
+  kernel/rlimit.cpp
+>>>>>>> upstream/main
   kernel/identity.cpp
   kernel/signals.cpp
   kernel/isa_compat.cpp
