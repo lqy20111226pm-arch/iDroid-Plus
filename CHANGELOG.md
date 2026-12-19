@@ -1,5 +1,44 @@
 # 更新日志
 
+## 1.50 code 44 — 2026-12-19
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.50`
+- versionCode：`44`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.50-code44.apk`
+- 源码归档：`iDroid-Plus-source-1.50-code44.zip`
+
+### 本轮实质改动
+
+- 上游合并：在上一基线 `aa75adc` 之上合并 `upstream/main`，九条图形提交（视图延后释放、half4 mad 与 half-to-float varying、buffer-backed 线性附件写入、命令缓冲 handler `_Block_copy`、GLES 自底向上与 MSAA resolve、图像先于 GPU 等待释放、Adreno 6xx 可选 16-bit 存储、1D 纹理数组单切片视图、不支持视口坐标提交前失败）进入合并树；fork 的 IOSurface 诊断、GPU 状态机、CPU fallback、retained frame 与 Android 图层保护全部保留。
+- 缓冲区描述符防护：`app/jni/display.c` 在原有宽高、layers、BLOB 校验之外补充零格式拒绝；接受的描述符记录宽高、层数与格式，非法句柄释放后不覆盖槽位内既有有效 buffer，上一帧继续保留。
+- 通道与帧保留复核：BGRA8/RGBA8 的通道顺序、Alpha 标志、预乘标志、色彩空间与 stride 诊断沿用既有 Surface 记录；fence 等待超时、swap reply 失败、Present 被拒三条路径继续保留上一帧有效画面，不提交空帧或黑帧。像素通道置换与色彩矩阵转换属于宿主 Rust 运行时职责，ikernel 不访问像素。
+- 音频链路：合并后的访客音频驱动、`kernel/hostlink.cpp` 格式头与 `AudioLink.java` 统一支持 16-bit PCM 与 32-bit Float 两种线编码；格式头 magic、采样率、通道数、位宽校验保留，AudioTrack 按位宽选择 PCM_16BIT 或 PCM_FLOAT。本地无设备音频轨迹可定位的新增缺陷；访客 HAL 驱动需 iOS SDK 工具链，Linux 构建不重建。
+- IPA 链路：`test_ipa_preflight` 23 项、`IpaPayloadTest`、`IpaSpaceTest` 全部通过；解包、中央目录、条目数与可执行文件名校验保留。缺少真机崩溃或启动日志时，不把进程加载失败归因到某个具体代码段，本轮不改动安装与解包流程。
+- Rust 运行时重建：`reims-vgpu`、`metal2vulkan` 补丁系列落地后重建 `libreims_vgpu.so`、`reims-vgpu-compile`、`gpu-host` 与 Vulkan shim。
+- Vulkan 实例扩展复核：可选实例扩展按驱动枚举结果剔除；运行时 floor 必需扩展若驱动缺失，`vkCreateInstance` 仍会失败，这是设备驱动支持缺口，不因重编译改变。
+
+### 校验与未闭环边界
+
+- 缺少真机帧缓冲、纹理对象、stride、预乘 Alpha 与合成链路证据，访客黑屏、紫屏、块纹、摩尔纹、弹窗重叠、Home 指示条错位、切换面板全黑均不标记为已修复；文档只记录回退、防护与已通过的本地测试。
+- Mali-G52 低于运行时 Vulkan floor，SwiftShader 直接加载后缺扩展报错、`gpu-host: no graphics device` 属设备驱动与运行时特性缺口；探针只读，不创建替代渲染上下文，不把 Metal 翻译成 OpenGL，不替代 Vulkan host。
+- 壁纸、模糊层、弹窗层、控件层的 Alpha、blend mode、层级顺序与重复合成由 SurfaceFlinger 与访客合成器完成；Android 侧不重排图层，本轮只保证无效描述符不进入图层。Widget、Poster 纹理位于访客各自进程，内存压力下由访客 jetsam 回收；Android 侧无对应内存位图缓存可裁。
+- IPA “无法加载进入进程”的失败阶段与报错无设备日志支撑；本地只验证归档结构与解包前校验，进程内加载问题需后续真机日志定位。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29，Rust stable 1.100.1 + nightly-2026-11-03；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=44 versionName=1.50`，原生代码 `arm64-v8a`。
+- 测试：`test_gpu_unconfirmed_swap` 6/6，站点 13/13，IPA preflight 23 项，fwprep Go 测试通过，patch series reims-vgpu 61、metal2vulkan 110 匹配；Java 主线 GlesProbe、GpuDriver、BootStats、BootWait、UpdateSite、UpdateFeed 全部退出码 0。
+- APK SHA-256：`5acfbeed9f7ea173e9ef4470f9fc7708b08468e620896907d21fd4e23c8a8ef8`
+- APK 大小：72,516,943 字节
+- 源码包 SHA-256：`13919100d058d7479576a6531454baf00e8e69958abfb14395ae6f4a21303c07`
+- 源码包大小：5,550,542 字节
+
 ## 1.49 code 43 — 2026-12-19
 
 ### 版本信息

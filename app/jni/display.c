@@ -1062,17 +1062,19 @@ static void serve(int fd) {
       if (AHardwareBuffer_recvHandleFromUnixSocket(fd, &buffer) != 0 || !buffer) break;
       AHardwareBuffer_Desc desc = {0};
       AHardwareBuffer_describe(buffer, &desc);
-      // A buffer the host sent with zero dimensions or an unknown format cannot describe a
-      // frame: drop the handle and keep the slot's previous valid buffer rather than hand an
-      // invalid descriptor to SurfaceFlinger.
+      // A buffer the host sent with zero dimensions, no layers, a BLOB or an unknown format
+      // cannot describe a frame: drop the handle and keep the slot's previous valid buffer
+      // rather than hand an invalid descriptor to SurfaceFlinger.
       const int desc_ok = desc.width > 0 && desc.height > 0 && desc.layers >= 1 &&
-                          desc.format != AHARDWAREBUFFER_FORMAT_BLOB;
+                          desc.format != AHARDWAREBUFFER_FORMAT_BLOB && desc.format != 0;
       if (!desc_ok) {
-        LOGI("display: reject invalid buffer id=%llx %ux%u format=%u; previous frame kept",
-             (unsigned long long)id, desc.width, desc.height, desc.format);
+        LOGI("display: reject invalid buffer id=%llx %ux%u layers=%u format=%u; previous frame kept",
+             (unsigned long long)id, desc.width, desc.height, desc.layers, desc.format);
         AHardwareBuffer_release(buffer);
         break;
       }
+      LOGI("display: buffer id=%llx accepted %ux%u layers=%u format=%u; prior slot frame retained until replaced",
+           (unsigned long long)id, desc.width, desc.height, desc.layers, desc.format);
       pthread_mutex_lock(&g_lock);
       int slot = -1;
       for (int i = 0; i < kBuffers; ++i)

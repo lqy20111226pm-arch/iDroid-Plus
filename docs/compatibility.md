@@ -5,7 +5,7 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.49, versionCode 43. The packaged APK passed the
+Current fork target: version 1.50, versionCode 44. The packaged APK passed the
 static release checks listed below. Runtime mode persistence, SwiftShader device
 enumeration, home-ready polling, hardware-driver fallback and missing-library
 fallback still require a device-side check; this document does not claim those
@@ -32,6 +32,7 @@ kernel checks the biplanar chroma plane at half resolution and rejects zero-dime
 planes, the display path rejects invalid `AHardwareBuffer` descriptors and keeps the
 previous valid frame, and trim-memory pressure is logged by level. Pixel format and
 color-space conversion remain host-runtime work; the kernel does not read pixels.
+code44 merges the upstream GPU commits while retaining the fork guards; the display path also rejects a zero/unknown buffer format and audits the accepted descriptor, the audio header accepts 16-bit PCM and 32-bit Float with matching `AudioTrack` encoding, and the Rust runtime, compile helper, gpu-host and Vulkan shim are rebuilt. Optional instance extensions are filtered against the driver list; a missing mandatory floor extension remains a driver-support gap.
 code41 records the texture-import channel order, premultiplied-alpha flag,
 color-space tag and explicit stride, classifies a black or purple frame under a
 diagnostic issue category, and retains the prior valid frame on any import,
