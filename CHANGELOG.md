@@ -1,5 +1,42 @@
 # 更新日志
 
+## 1.51 code 45 — 2026-12-19
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.51`
+- versionCode：`45`
+- 原生 ABI：`arm64-v8a`
+- Release APK：`idroid-1.51-code45.apk`
+- 源码归档：`iDroid-Plus-source-1.51-code45.zip`
+
+### 本轮实质改动
+
+- 上游合并：在 1.50 code44 基线之上合并 `upstream/main` 两条提交：vm/mig 允许大尺寸 macOS `map_anon` 并实现 `mach_vm_remap_new`，GPU 在实时描边预览中保留标量片段颜色；fork 的 IOSurface 诊断、GPU 状态机、CPU fallback、retained frame、图层 fence/Alpha 保护与内存防护全部保留。
+- 音频宿主链路：`kernel/hostlink.cpp` 格式头补充采样率 8000–192000 Hz、声道 1–2、位宽仅 16/32-bit 的边界拒绝；格式记录短读不再等待残缺头，直接结束连接；延迟缓冲按 size_t 计算避免乘法溢出。`tests/host/audiolinktest.cpp` 新增越界声道格式被拒绝的用例，覆盖格式协商、断开重连与错误格式拒绝。Android 侧 `AudioLink.java` 的 16-bit PCM、32-bit Float 编码选择、短读帧边界、断连清理与退出释放沿用既有实现。
+- Surface 与图层复核：BGRA8/RGBA8 通道顺序、stride、plane offset、Alpha 与预乘标志诊断沿用既有记录；fence 超时、swap reply 失败、Present 被拒三条路径继续保留上一帧有效画面；面板图层失败时 Alpha 置零，不用纯灰或纯黑背景覆盖。未新增替代 GL surface、context 或 framebuffer，未把 Metal 翻译成 OpenGL，宿主 EGL/GLES 探针保持只读。
+- IPA 链路：`test_ipa_preflight` 23 项、`IpaPayloadTest`、`IpaSpaceTest`、`InstallJobsTest` 沿用既有覆盖；半成品 staging 目录在失败时清理，符号链接目标做 bundle 内包含校验。日志中 appex `host signal 9` 属访客 jetsam 内存回收，与安装解包、进程 spawn 失败分开归因；缺少真机加载日志时，本轮不改动安装与解包流程，文档不写成 IPA 启动已修复。
+- 历史问题复核：`DisplayLink.setDisplayRefreshRate` JNI 导出存在于当前上游代码；PanelLink/CameraLink 启动失败关闭套接字与线程，HomeReady FileObserver 不可用时由轮询线程兜底，BootStats 空值由调用侧兜底，圆角面板背景由 Alpha 门禁控制。
+
+### 校验与未闭环边界
+
+- 缺少真机帧缓冲、纹理对象、stride、预乘 Alpha 与合成链路证据，控制中心灰底、壁纸纹理与模糊层缺失、弹窗缩略图占位、黑屏、紫屏、块纹、摩尔纹、弹窗重叠、Home 指示条错位、切换面板全黑均不标记为已修复；文档只记录回退、防护与已通过的本地测试。
+- Mali-G52 低于运行时 Vulkan floor，SwiftShader 直接加载后缺扩展报错、`gpu-host: no graphics device` 属设备驱动与运行时特性缺口；探针只读，不创建替代渲染上下文。
+- 壁纸层、模糊层、弹窗层、控件层的 Alpha、blend mode、层级顺序与重复合成由 SurfaceFlinger 与访客合成器完成；Android 侧不重排图层。Widget、Poster 扩展进程被内存回收后的缓存重建发生在访客运行时，Android 侧无对应位图缓存可裁。
+- IPA “无法加载进入进程”的失败阶段与报错无设备日志支撑；本地只验证归档结构、符号链接与解包前校验，进程内加载问题需后续真机日志定位。访客 HAL 音频驱动与 Metal bundle 依赖 iOS SDK 工具链，Linux 构建不重建。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK build-tools 35.0.0，NDK r29，Rust stable 1.100.1 + nightly-2026-11-03；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=45 versionName=1.51`，原生代码 `arm64-v8a`。
+- 测试：host 测试套件通过（adb 缺失项跳过），fwprep Go 测试经 apfs 补丁包装通过，IPA preflight 23 项，patch series reims-vgpu 61、metal2vulkan 111 匹配；Java 主线 GlesProbe、GpuDriver、BootStats、BootWait、UpdateSite、UpdateFeed 全部退出码 0。
+- APK SHA-256：`5ccd8d188733c188ffb9956208a8cd438ac48a28f309bd428d90a560287c2deb`
+- APK 大小：72,525,135 字节
+- 源码包 SHA-256：`b67665c6eab95c0eab1f7bbf6a2de53082f9882183e2f13661a6ce93a6eb59fe`
+- 源码包大小：5,562,395 字节
+
 ## 1.50 code 44 — 2026-12-19
 
 ### 版本信息

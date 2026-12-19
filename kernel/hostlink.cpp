@@ -1181,14 +1181,19 @@ void* audio_main(void* arg) {
       }
       if (!format[0]) {
         uint32_t f[4] = {};
-        if (r == sizeof f) memcpy(f, record.data(), sizeof f);
-        if (f[0] != kAudioMagic || !f[1] || !f[2] || !f[3]) {
-          logf("ikernel: audio link: the device's first write is not a format");
+        if (r != static_cast<ssize_t>(sizeof f)) {
+          logf("ikernel: audio link: format record short read (%zd bytes)", r);
+          break;
+        }
+        memcpy(f, record.data(), sizeof f);
+        if (f[0] != kAudioMagic || f[1] < 8000 || f[1] > 192000 || f[2] < 1 || f[2] > 2 ||
+            (f[3] != 16 && f[3] != 32)) {
+          logf("ikernel: audio link: unsupported format %u Hz %u channels %u bits", f[1], f[2], f[3]);
           break;
         }
         memcpy(format, f, sizeof f);
         queue_format();
-        may_lag = static_cast<size_t>(f[1]) * f[2] * (f[3] / 8) / 5;
+        may_lag = static_cast<size_t>(f[1]) * static_cast<size_t>(f[2]) * (f[3] / 8) / 5;
         logf("ikernel: speaker: %u Hz, %u channels, %u bits", f[1], f[2], f[3]);
       } else if (client >= 0 && out.size() <= may_lag) {
         out.insert(out.end(), record.data(), record.data() + r);
