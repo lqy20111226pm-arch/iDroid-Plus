@@ -806,11 +806,24 @@ var macCodePatches = []codePatch{
 	{addr: macNativeGlyphAddr, sum: "e10ae31aa3d6786c60df39869a99d9d07b89b7a79a6041fd6940598a83edd1a0", words: []uint32{0x5280001A}},
 }
 
+// iOS 18.6.1 (22G90, iPhone14,6): the same three the phone needs first, found by symbol in
+// the firmware's own cache rather than by the 24B156 addresses. CA::WindowServer::
+// AccelServer::renderer() (_ZN2CA12WindowServer11AccelServer8rendererEv, 0x18476B7C4) has
+// the pacibsp every one of these starts with; jump to CA::WindowServer::Server::sw_renderer()
+// (_ZN2CA12WindowServer6Server11sw_rendererEv, 0x1849CF1A0). _CAMetalContextCreate
+// (0x18488CFE4) returns NULL at once. Nothing else is patched yet: query_displays in this
+// build has no add of the retry budget's shape, so that patch has no target here.
+var ios18CodePatches = []codePatch{
+	{addr: 0x18476B7C4, expect: []uint32{0xD503237F}, words: []uint32{branch(0x18476B7C4, 0x1849CF1A0)}},
+	{addr: 0x18488CFE4, expect: []uint32{0xD503237F}, words: []uint32{0xD2800000, 0xD65F03C0}},
+}
+
 // The patches of the caches that have their own, by the UUID in the main file's header;
 // every other cache gets codePatches, which fail on a cache they were not made for.
 var patchesByCache = map[string][]codePatch{
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
 	"c208f2eb29b03d9eba5645fd90e37b16": macCodePatches,
+	"b2b6e95581ca37b78686f6f2cb9a43b2": ios18CodePatches,
 }
 
 // Caches whose own patches are CPU-only GPU disables that ikernel restores when a GPU is

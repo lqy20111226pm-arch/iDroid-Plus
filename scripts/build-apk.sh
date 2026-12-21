@@ -42,7 +42,7 @@ command -v zip >/dev/null || { echo "build-apk.sh: no zip: it packs the APK (ins
 rm -rf "$O" && mkdir -p "$O/classes" "$O/hidden-classes" "$O/dex" "$O/gen"
 "$BT/aapt2" compile --dir app/res -o "$O/res.zip"
 "$BT/aapt2" link --debug-mode -o "$O/base.apk" -I "$JAR" --manifest app/AndroidManifest.xml --java "$O/gen" \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$O/res.zip"
+  -A app/assets --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$O/res.zip"
 if [ -d app/hidden-api ]; then
   javac --release 8 -Xlint:-options -cp "$JAR" -d "$O/hidden-classes" $(find app/hidden-api -name '*.java')
 fi
@@ -67,13 +67,15 @@ mkdir -p "$O/lib/arm64-v8a"
 NDK="${ANDROID_NDK:-$SDK/ndk/29.0.14206865}"
 CC="$NDK/toolchains/llvm/prebuilt/$(ls "$NDK/toolchains/llvm/prebuilt" | head -1)/bin/aarch64-linux-android29-clang"
 cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
+[ -f build/android/ikernel18 ] && cp build/android/ikernel18 "$O/lib/arm64-v8a/libikernel18.so"
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libidroidpanel.so" app/jni/display.c app/jni/video.c \
   -landroid -lnativewindow -llog -ldl -lEGL -lGLESv2
 # Android 10 compat shim: supplies pthread_cond_clockwait and memfd_create preloaded for
 # the GPU host, which Android 11's libc provides directly.
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libhost-compat.so" app/jni/host-compat.c
 "$CC" -O2 -Wall -Wextra -fPIE -pie -o "$O/lib/arm64-v8a/libidroidrelay.so" tools/display-relay.c
-(cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so lib/arm64-v8a/libidroidpanel.so \
+IKERNEL18_ENTRY=""; [ -f "$O/lib/arm64-v8a/libikernel18.so" ] && IKERNEL18_ENTRY="lib/arm64-v8a/libikernel18.so"
+(cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so $IKERNEL18_ENTRY lib/arm64-v8a/libidroidpanel.so \
   lib/arm64-v8a/libhost-compat.so lib/arm64-v8a/libidroidrelay.so)
 # Hardware rendering, where it is built (scripts/build-gpu.sh; gpu/README.md): the GPU's
 # host, its library and the library's compile helper, programs named as libraries like

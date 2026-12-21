@@ -411,4 +411,9 @@
     <string name="settings_priv_status_shizuku_root">已就绪（Shizuku Root）</string>
     <string name="settings_priv_status_shizuku_adb">已就绪（Shizuku ADB）</string>
     <string name="settings_priv_status_waiting">%1$s · 点击连接或切换模式</string>
+    <string name="settings_iphone_model">修改机型和版本</string>
+    <string name="settings_iphone_model_detail">iPhone X 到 18 全系，任意固件</string>
+    <string name="settings_iphone_no_firmware"> · 无固件</string>
+    <string name="settings_iphone_switch">已切到 %1$s</string>
+    <string name="home_key">主屏幕键</string>
 </resources>

@@ -21,6 +21,17 @@ final class PhoneDisplay {
         this(requested, quality, saving, 0, 0);
     }
 
+    /**
+     * The interface size a model starts with: its own screen, an SE's 375 pt at 2x and an
+     * iPhone 14's 390 pt at 3x.
+     */
+    static int[] defaults(android.content.Context c) {
+        Device d = Device.current(c);
+        int scale = d == null ? 3 : d.panelScale();
+        int points = d != null && d.panelWidth > 0 ? d.panelWidth / scale : 390;
+        return new int[] {points, scale};
+    }
+
     PhoneDisplay(int requested, int quality, boolean saving, int shortSide, int longSide) {
         this.shortSide = shortSide;
         this.longSide = longSide;
@@ -72,6 +83,11 @@ final class PhoneDisplay {
 
     String spec() { return mode() + "@" + scale; }
 
+    /** View pixels to drawing pixels on one axis, including a surface still at its old size. */
+    static float surfaceScale(int view, int surface) {
+        return view > 0 && surface > 0 && view != surface ? (float) surface / view : 1f;
+    }
+
     /** Snap an initial contact at the host rim to the corresponding edge of a 1:1 frame. */
     static float snapToHostRim(float y, int hostHeight, float top, float bottom, float band) {
         if (y >= hostHeight - band) return bottom;
@@ -79,18 +95,51 @@ final class PhoneDisplay {
         return y;
     }
 
-    PhoneDisplay effective(java.util.List<String> args) {
-        if (args == null) return this;
-        int i = args.lastIndexOf("--phone-display");
-        if (i < 0 && args.contains("--panel")) return null;
-        if (i < 0) return standard() ? null : this;
-        if (i + 1 < args.size()) {
-            for (int w : WIDTHS) for (int s = 2; s <= 3; s++) {
-                PhoneDisplay candidate = new PhoneDisplay(w, s);
-                if (candidate.spec().equals(args.get(i + 1))) return candidate;
-                candidate = new PhoneDisplay(w, s, false, shortSide, longSide);
-                if (candidate.spec().equals(args.get(i + 1))) return candidate;
+    private static final class Args {
+        boolean panel, display;
+        String spec;
+    }
+
+    private static Args scan(java.util.List<String> args) {
+        Args found = new Args();
+        // Read options as kernel/main.cpp does: up to the guest executable, each with its
+        // values. A value that looks like an option (--only --panel) is not one.
+        for (int i = 0; i < args.size(); ) {
+            String option = args.get(i++);
+            if (option == null || !option.startsWith("-")) break;
+            int width = BootStats.optionWidth(option);
+            if (width == 1) continue;
+            if (i + width - 1 > args.size()) {
+                if ("--phone-display".equals(option)) throw new IllegalArgumentException("Invalid --phone-display");
+                break;
             }
+            if (width > 2) {
+                i += width - 1;
+                continue;
+            }
+            String value = args.get(i++);
+            if ("--panel".equals(option)) found.panel = true;
+            else if ("--phone-display".equals(option)) {
+                found.display = true;
+                found.spec = value;
+            }
+        }
+        return found;
+    }
+
+    /** Whether args carries a real --phone-display option before the guest executable. */
+    static boolean overrides(java.util.List<String> args) {
+        return scan(args).display;
+    }
+
+    PhoneDisplay effective(java.util.List<String> args) {
+        Args found = scan(args);
+        if (!found.display) return found.panel ? null : standard() ? null : this;
+        for (int w : WIDTHS) for (int s = 2; s <= 3; s++) {
+            PhoneDisplay candidate = new PhoneDisplay(w, s);
+            if (candidate.spec().equals(found.spec)) return candidate;
+            candidate = new PhoneDisplay(w, s, false, shortSide, longSide);
+            if (candidate.spec().equals(found.spec)) return candidate;
         }
         throw new IllegalArgumentException("Invalid --phone-display");
     }

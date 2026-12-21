@@ -153,6 +153,28 @@ final class BootStats {
         return gpu;
     }
 
+    /** Last --dynamic-island mode in extra ikernel arguments, or null when not overridden. */
+    static String dynamicIslandOverride(java.util.List<String> extra) {
+        String mode = null;
+        for (int i = 0; i < extra.size(); ) {
+            String option = extra.get(i++);
+            if (!option.startsWith("-")) break;
+            int width = optionWidth(option);
+            if (width == 1) continue;
+            if (i + width - 1 > extra.size()) break;
+            if (width == 2 && "--dynamic-island".equals(option)) mode = extra.get(i);
+            i += width - 1;
+        }
+        return mode;
+    }
+
+    /** Effective Dynamic Island mode from the Settings value and any ikernel.args override. */
+    static String resolveDynamicIslandMode(String configured, java.util.List<String> extra) {
+        String override = dynamicIslandOverride(extra);
+        String mode = override != null ? override : configured;
+        return "activities".equals(mode) || "always".equals(mode) ? mode : "off";
+    }
+
     synchronized boolean ended() {
         return failed || (child != null && !child.isAlive());
     }

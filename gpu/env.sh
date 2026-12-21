@@ -20,20 +20,14 @@ NDK_BIN=$(echo "$NDK"/toolchains/llvm/prebuilt/*/bin)
 case ${IDROID_HOST_OS:-$(uname -s)} in
     MINGW*|MSYS*|CYGWIN*|Windows_NT)
         NDK_CC=aarch64-linux-android33-clang.cmd
-        NDK_CXX=aarch64-linux-android33-clang++.cmd
-        HOST_CXX=aarch64-linux-android29-clang++.cmd ;;
+        NDK_CXX=aarch64-linux-android33-clang++.cmd ;;
     *)
         NDK_CC=aarch64-linux-android33-clang
-        NDK_CXX=aarch64-linux-android33-clang++
-        HOST_CXX=aarch64-linux-android29-clang++ ;;
+        NDK_CXX=aarch64-linux-android33-clang++ ;;
 esac
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK_BIN/$NDK_CC
 export CC_aarch64_linux_android=$NDK_BIN/$NDK_CC
 export CXX_aarch64_linux_android=$NDK_BIN/$NDK_CXX
-# The GPU host C++ binary targets API 29: condition_variable then links timedwait instead of
-# Android 11's pthread_cond_clockwait. The prebuilt shim still covers the vgpu library's
-# memfd_create on Android 10.
-export HOST_CXX=$NDK_BIN/$HOST_CXX
 export AR_aarch64_linux_android=$NDK_BIN/llvm-ar
 
 # The metal2vulkan working copy's directory name: reims-vgpu's patch series points Cargo at

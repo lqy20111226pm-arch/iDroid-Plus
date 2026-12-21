@@ -417,4 +417,9 @@
     <string name="settings_priv_status_shizuku_root">Active (Shizuku Root)</string>
     <string name="settings_priv_status_shizuku_adb">Active (Shizuku ADB)</string>
     <string name="settings_priv_status_waiting">%1$s · Tap to connect or change mode</string>
+    <string name="settings_iphone_model">Model and iOS version</string>
+    <string name="settings_iphone_model_detail">iPhone X to the 18 series, any firmware</string>
+    <string name="settings_iphone_no_firmware"> · no firmware</string>
+    <string name="settings_iphone_switch">Now %1$s</string>
+    <string name="home_key">Home</string>
 </resources>

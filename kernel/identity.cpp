@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "identity.h"
+#include "ios18.h"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -66,6 +67,29 @@ const Identity& get() {
 }
 
 unsigned display_scale() { return g_scale; }
+
+// kern.osrelease: the kernel's Darwin version, which the root's os_version gives a build
+// of (27.2.1 -> 27.2.0, 18.6.1 -> 18.6.0). A root without the identity file is the
+// phone's, and its release is the one this kernel was written for.
+const char* release() {
+  static char rel[32];
+  if (*rel) return rel;
+  const char* v = get().os_version;
+  if (kIOS18) {
+    // iOS 18's Darwin is 24.x, not 18.x: its XNU reports 24.6.0 for 18.6.1, and the
+    // frameworks that read uname's release expect that. (The 27 kernel keeps the project's
+    // own 27.2.0 for 27.2.1, which is what everything read out of that firmware expects.)
+    int major = atoi(v), minor = 0;
+    const char* dot = strchr(v, '.');
+    if (dot) minor = atoi(dot + 1);
+    snprintf(rel, sizeof rel, "%d.%d.0", major + 6, minor);
+    return rel;
+  }
+  const char* dot = strchr(v, '.');
+  dot = dot ? strchr(dot + 1, '.') : nullptr;
+  snprintf(rel, sizeof rel, "%.*s.0", dot ? static_cast<int>(dot - v) : static_cast<int>(strlen(v)), v);
+  return rel;
+}
 
 bool configure_display(const char* spec) {
   if (!phone()) return false;

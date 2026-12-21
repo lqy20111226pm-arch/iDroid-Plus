@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "identity.h"
+#include "ios18.h"
 #include "iokit.h"
 
 #include <sys/mman.h>
@@ -80,6 +81,28 @@ void init_panel_power() {
 }
 
 namespace {
+
+// How many swaps 18 has begun, and the one watchdog that says so where none came: a panel
+// that is powered and never given a frame has nothing else in the log to point at.
+std::atomic<uint32_t> g_swaps_18{0};
+std::atomic<bool> g_watch_18{false};
+
+void watch_first_swap() {
+  if (g_watch_18.exchange(true)) return;
+  std::thread([] {
+    const auto start = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - start < std::chrono::seconds(20)) {
+      if (g_swaps_18.load(std::memory_order_relaxed)) {
+        logf("ikernel: 18: the first swap came %lld ms after the panel was powered",
+             static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                 std::chrono::steady_clock::now() - start).count()));
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    }
+    logf("ikernel: 18: 20 s after the panel was powered, no swap has begun");
+  }).detach();
+}
 
 // Whether this process has met `key` before: for a diagnostic that says the same thing each
 // time it is asked. (No lock: a fork may come at any moment. With no room left: no.)
@@ -1082,6 +1105,35 @@ void set_prop(Value& dict, const char* key, Value val) {
   dict.dict.emplace_back(key, std::move(val));
 }
 
+// iOS 18's display creation reads the backlight's calibration out of the backlight node
+// (current-for-max-backlight and its neighbours, as floats) and passes the number straight
+// into CFNumberGetValue. A tree that names no calibration leaves that lookup nil, and the
+// conversion faults inside CoreFoundation before any display exists. The numbers only set
+// how a brightness level maps to a current, so the panel's own are used where the tree has
+// them and a sane pair is filled in where it does not.
+void sync_backlight_calibration() {
+  if (!kIOS18) return;
+  for (auto& n : g_nodes) {
+    if (n.cls != "AppleARMBacklight" && n.name != "backlight") continue;
+    Value cal;
+    const Value* old = n.props.t == Value::kDict ? n.props.get("backlight-calibration-parameters") : nullptr;
+    if (old && old->t == Value::kDict) cal = *old;
+    bool added = false;
+    auto ensure = [&](const char* key, uint64_t v) {
+      if (cal.get(key)) return;
+      set_prop(cal, key, make_num(v, 32));
+      added = true;
+    };
+    ensure("current-for-max-backlight", 22);
+    ensure("current-for-mid-backlight", 11);
+    ensure("hardware-max-current-limit", 24);
+    ensure("lMaxProduct", 22);
+    if (!added) continue;
+    set_prop(n.props, "backlight-calibration-parameters", std::move(cal));
+    logf("ikernel: %s: the backlight calibration for 18 is published", n.name.c_str());
+  }
+}
+
 void sync_display_timing() {
   if (!g_panel_width && !g_panel_height && hostlink::g_refresh_hz <= 0) return;
   auto find_mut = [](Value& dict, const char* key) -> Value* {
@@ -1131,6 +1183,59 @@ void sync_display_timing() {
           set_prop(*pa, "MaxHorizontalImageSize", make_num(w_cm, 32));
           set_prop(*pa, "MaxVerticalImageSize", make_num(h_cm, 32));
         }
+      }
+      if (kIOS18) {
+        // The rest of what 18's CoreDisplay reads before it makes a display: on hardware
+        // iBoot writes them into the node from the panel's data, and this firmware's tree
+        // carries none of them (the 27 kernel read a 27 tree, where the node has them).
+        // Only the ones whose value this panel decides are made here; a key whose shape is
+        // the panel's firmware's own is left absent rather than given a made-up one.
+        auto absent = [](Value& dict, const char* key) {
+          if (dict.t != Value::kDict) return true;
+          for (auto& kv : dict.dict)
+            if (kv.first == key) return false;
+          return true;
+        };
+        // The shapes are the 0.9 line's, which lit this firmware's display: a canvas in 64
+        // bits, the uuid as 16 bytes of data, and the rest 32-bit numbers. iOS 18's
+        // CoreDisplay traps (in unsignedLongLongValue) on a key of the wrong shape rather
+        // than reading a default, so none of them may be a string or a boolean.
+        if (absent(n.props, "canvas-width")) set_prop(n.props, "canvas-width", make_num(w, 64));
+        if (absent(n.props, "canvas-height")) set_prop(n.props, "canvas-height", make_num(h, 64));
+        if (absent(n.props, "GainMapVersion")) set_prop(n.props, "GainMapVersion", make_num(0, 32));
+        if (absent(n.props, "VRRIdleEnabled")) set_prop(n.props, "VRRIdleEnabled", make_num(0, 32));
+        if (absent(n.props, "IOMFBSupportsGPLite")) set_prop(n.props, "IOMFBSupportsGPLite", make_num(0, 32));
+        if (absent(n.props, "edrScaleinGP")) set_prop(n.props, "edrScaleinGP", make_num(0, 32));
+        if (absent(n.props, "IOMFBUUID")) {
+          Value uuid;
+          uuid.t = Value::kData;
+          uuid.s.assign(16, '\0');
+          uuid.s[0] = static_cast<char>(0x1D);
+          uuid.s[1] = static_cast<char>(0x0D);
+          uuid.s[2] = static_cast<char>(w >> 8);
+          uuid.s[3] = static_cast<char>(w & 0xFF);
+          uuid.s[4] = static_cast<char>(h >> 8);
+          uuid.s[5] = static_cast<char>(h & 0xFF);
+          set_prop(n.props, "IOMFBUUID", std::move(uuid));
+        }
+        if (absent(n.props, "Transport")) {
+          Value t;
+          t.t = Value::kString;
+          t.s = "LCD";
+          set_prop(n.props, "Transport", std::move(t));
+        }
+        if (absent(n.props, "DisplayContainerID")) set_prop(n.props, "DisplayContainerID", make_num(0, 32));
+        if (absent(n.props, "IOMFBMaxSrcPixels")) {
+          Value src;
+          src.t = Value::kDict;
+          set_prop(src, "MaxSrcBufferWidth", make_num(w * 2, 32));
+          set_prop(src, "MaxSrcBufferHeight", make_num(h * 2, 32));
+          set_prop(src, "MaxSrcRectWidth", make_num(w, 32));
+          set_prop(src, "MaxSrcRectTotal", make_num(static_cast<uint64_t>(w) * h, 32));
+          set_prop(src, "IOMFBMaxCompressedSizeInBytes", make_num(0, 32));
+          set_prop(n.props, "IOMFBMaxSrcPixels", std::move(src));
+        }
+        logf("ikernel: %s: the display node's keys for 18 are published", n.name.c_str());
       }
     }
     if (hz) {
@@ -1376,6 +1481,7 @@ void load() {
     }
   }
   sync_display_timing();
+  sync_backlight_calibration();
   configure_platform();
   size_disk();
   add_virtual_services();
@@ -5476,6 +5582,8 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
         } else if (selector == 12 && !scalars.empty()) {  // RequestPowerChange(on)
           const bool on = scalars[0] != 0;
           g_panel_on->store(on, std::memory_order_release);
+          logf("ikernel: disp0 power %s", on ? "on" : "off");
+          if (kIOS18 && on) watch_first_swap();
           hostlink::power(on);
           if (!on) {
             swaps_blank();
@@ -5506,6 +5614,7 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
         } else if (selector == 4 && scalar_out >= 1) {  // SwapBegin -> swap id
           static uint32_t swap_id = 0;
           oscal[0] = ++swap_id;
+          if (kIOS18) g_swaps_18.fetch_add(1, std::memory_order_relaxed);
         } else if (selector == 5 && inband.size() >= 0xac) {  // SwapEnd(swap state)
           // The thread that gives the swaps renders the compositor's frames: the GPU's host
           // puts it under the frame's performance hint (gpu.h), once.

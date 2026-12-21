@@ -65,6 +65,8 @@ func main() {
 		err = wifiCmd(os.Args[2:])
 	case "sileo":
 		err = sileoCmd(os.Args[2:])
+	case "reopen-setup":
+		err = reopenSetupCmd(os.Args[2:])
 	default:
 		usage()
 	}

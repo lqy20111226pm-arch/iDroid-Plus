@@ -395,7 +395,11 @@ public final class MainActivity extends Activity {
             // Physical keys must reach dispatchKeyEvent before an Android IME.
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             if (device == Device.PAD) content = panel.withZoomButton();
-            else content = Build.VERSION.SDK_INT >= 30 ? aboveNavigationBar(panel) : panel;
+            else if (device.homeButton()) {
+                // An SE's Home button, under the screen it is not in: drawn here, and pressed
+                // in iOS for as long as the finger is on it (HomeKey).
+                content = HomeKey.wrap(panel, () -> link);
+            } else content = Build.VERSION.SDK_INT >= 30 ? aboveNavigationBar(panel) : panel;
         }
         root.addView(content, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,

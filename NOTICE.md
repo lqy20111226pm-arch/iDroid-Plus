@@ -1,5 +1,12 @@
 # 许可证说明 — iDroid-Plus 分叉改动
 
+## 上游仓库绑定
+
+本分叉合并自两个上游项目，均以 GPL-3.0-or-later 发布：
+
+- 主上游：[tiann/iDroid](https://github.com/tiann/iDroid) —— Android 应用内运行 iOS 的基座，内核、Guest、App 与固件准备流程沿用其代码与 SPDX 许可证头。
+- 第二上游：[Awdndczs/OpenDroid](https://github.com/Awdndczs/OpenDroid) —— 多 iOS 版本支持（iOS 18 内核分派、18.6.1 缓存补丁、设置向导重跑、按根版本选择内核、机型与固件版本选择器 `Ipsw.java`、Home 键视图 `HomeKey.java`、`Device.java` 机型表与面板几何、`FirmwareDownload.java` 归档成员规则选择、`FirmwareInstall.java` 安装权重估算、`PhoneDisplay.java` 与 `MainActivity.java` 面板适配）的参考来源。OpenDroid 是 iDroid v0.11.0 的二创，其改动清单与 `Modified for OpenDroid, 2026-12` 文件声明保留在原仓库；本分叉按文件包名 `dev.idroid.plus333` 适配后并入，未替换其上游版权或许可条款。
+
 ## 本分叉新增改动的用途
 
 本仓库是上游 iDroid 的个人分叉。分叉作者在上游代码之上新增或修改的部分，

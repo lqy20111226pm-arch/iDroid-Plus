@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Run the activation screens again</string>
+    <string name="settings_assistant_detail">Setup Assistant on the next boot; apps and files stay</string>
+    <string name="settings_assistant_confirm">Restart %1$s into the Setup Assistant?</string>
+    <string name="settings_assistant_keep">Your apps and files will be kept.</string>
+    <string name="settings_assistant_done">The Setup Assistant runs at the next boot.</string>
+    <string name="settings_assistant_failed">Could not reopen the Setup Assistant.</string>
+</resources>

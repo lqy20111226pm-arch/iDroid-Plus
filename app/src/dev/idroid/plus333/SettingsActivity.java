@@ -492,6 +492,13 @@ public final class SettingsActivity extends Activity {
             desktopDetail = ui.leadingRow(g, R.drawable.ic_ui_home_desktop, blue,
                     getString(R.string.mac_desktop_title), desktopSummary(), null,
                     v -> go(Page.MAC_DESKTOP));
+        // The picker is the iPhones': an iPad, a Mac and a watch are the app's own models, with
+        // their system and firmware fixed (the picker's list holds no such models anyway).
+        if (current == Device.PHONE)
+            ui.leadingRow(g, R.drawable.ic_ui_home_device, grey,
+                    getString(R.string.settings_iphone_model),
+                    current.name + " · " + getString(R.string.settings_iphone_model_detail),
+                    null, v -> choosePhone());
         ui.leadingRow(g, R.drawable.ic_ui_home_display, indigo,
                 getString(R.string.settings_cat_display), null, null, v -> go(Page.DISPLAY));
         if (available(Page.CONTROLS))
@@ -1256,6 +1263,13 @@ public final class SettingsActivity extends Activity {
         if ((current == Device.PHONE && current.installed(this)) || current == Device.WATCH) g = group(null);
         if (current == Device.PHONE && current.installed(this))
             row(g, getString(R.string.safe_start), getString(R.string.safe_detail), v -> safeStart());
+        if (current.ios() && current.installed(this)) {
+            // What the Home Screen hides: the Setup Assistant is gone through once and never
+            // again, so a boot into it is a thing to ask for, with the data left where it is.
+            LinearLayout setup = current == Device.PHONE ? g : group(null);
+            row(setup, getString(R.string.settings_assistant), getString(R.string.settings_assistant_detail),
+                    v -> reopenSetup());
+        }
         if (current == Device.WATCH) {
             // On a wrist by default: a watch on its charger shows Nightstand mode when left alone.
             boolean on = BatteryLink.watchOnCharger(this);
@@ -1393,8 +1407,9 @@ public final class SettingsActivity extends Activity {
         LinearLayout g;
         if (Device.current(this) == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE);
-            PhoneDisplay display = Device.phoneDisplay(this, prefs.getInt(PhoneDisplay.WIDTH, 390),
-                    prefs.getInt(PhoneDisplay.SCALE, 3));
+            int[] defaults = PhoneDisplay.defaults(this);
+            PhoneDisplay display = Device.phoneDisplay(this, prefs.getInt(PhoneDisplay.WIDTH, defaults[0]),
+                    prefs.getInt(PhoneDisplay.SCALE, defaults[1]));
             phoneDisplay = display;
             LinearLayout screen = group(getString(R.string.phone_display));
             phoneZoomDetail = row(screen, getString(R.string.phone_zoom), pointsLabel(display.requestedWidth, display),
@@ -2883,6 +2898,50 @@ public final class SettingsActivity extends Activity {
     }
 
     private boolean startingSafe;
+    private boolean reopeningSetup;
+
+    /**
+     * Asks fwprep to clear the Setup Assistant claim (Kernel.reopenSetup), then that is all —
+     * the next start goes through the activation screens. The apps and files stay.
+     */
+    private void reopenSetup() {
+        if (reopeningSetup || deleting) return;
+        if (DownloadService.running()) {
+            android.widget.Toast.makeText(this, R.string.settings_device_busy, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Installer.busy()) {
+            android.widget.Toast.makeText(this, Installer.busyMessage(), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        Device d = Device.current(this);
+        Dialogs.builder(this)
+                .setTitle(getString(R.string.settings_assistant_confirm, d.name))
+                .setMessage(R.string.settings_assistant_keep)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    if (reopeningSetup || deleting) return;
+                    reopeningSetup = true;
+                    final android.content.Context app = getApplicationContext();
+                    new Thread(() -> {
+                        boolean done = false;
+                        try {
+                            done = Kernel.reopenSetup(app);
+                        } catch (java.io.IOException | RuntimeException e) {
+                            android.util.Log.w("iDroid", "cannot reopen the Setup Assistant", e);
+                        }
+                        boolean ok = done;
+                        runOnUiThread(() -> {
+                            reopeningSetup = false;
+                            if (isDestroyed() || isFinishing()) return;
+                            android.widget.Toast.makeText(this,
+                                    ok ? R.string.settings_assistant_done : R.string.settings_assistant_failed,
+                                    android.widget.Toast.LENGTH_LONG).show();
+                            render();
+                        });
+                    }, "reopen guest setup").start();
+                }).show();
+    }
 
     private void safeStart() {
         if (startingSafe || deleting) return;
@@ -2923,6 +2982,52 @@ public final class SettingsActivity extends Activity {
                         });
                     }, "safe boot").start();
                 }).show();
+    }
+
+    // ---- the phone the picker chooses (Device.MODELS, assets/ipsw.txt) ----
+
+    private void choosePhone() {
+        Device now = Device.current(this);
+        String[] labels = new String[Device.MODELS.length];
+        for (int i = 0; i < Device.MODELS.length; i++) {
+            String[] m = Device.MODELS[i];
+            labels[i] = m[1] + "  " + m[0] + (m[0].equals(now.model) ? "  ·当前" : "")
+                    + (Ipsw.has(this, m[0]) ? "" : "  ·无固件");
+        }
+        Dialogs.builder(this)
+                .setTitle(R.string.settings_iphone_model)
+                .setItems(labels, (d, which) -> chooseVersion(Device.MODELS[which][0]))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void chooseVersion(String model) {
+        java.util.List<Ipsw.Entry> versions = Ipsw.of(this, model);
+        if (versions.isEmpty()) {
+            android.widget.Toast.makeText(this, R.string.settings_iphone_no_firmware,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        versions.sort((a, b) -> {
+            int[] x = Ipsw.version(a.version), y = Ipsw.version(b.version);
+            for (int i = 0; i < 3; i++) if (x[i] != y[i]) return Integer.compare(y[i], x[i]);
+            return 0;
+        });
+        String[] labels = new String[versions.size()];
+        for (int i = 0; i < versions.size(); i++) labels[i] = versions.get(i).label();
+        Dialogs.builder(this)
+                .setTitle(model)
+                .setItems(labels, (d, which) -> {
+                    Ipsw.Entry e = versions.get(which);
+                    Device.selectPhone(getApplicationContext(), model, e.version, e.build, e.bytes, e.url);
+                    android.widget.Toast.makeText(this,
+                            getString(R.string.settings_iphone_switch, model + " · " + e.version),
+                            android.widget.Toast.LENGTH_LONG).show();
+                    openMainActivity();
+                    finish();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void openMainActivity() {

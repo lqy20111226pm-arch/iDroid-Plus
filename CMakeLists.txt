@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtt
 # Atomic operations must not call host runtime dispatch helpers either.
 set_source_files_properties(kernel/avc.cpp PROPERTIES COMPILE_OPTIONS "-ffixed-x18;-mno-outline-atomics")
 
-add_executable(ikernel
+set(IKERNEL_SOURCES
   kernel/main.cpp
   kernel/avc.cpp
   kernel/log.cpp
@@ -28,10 +28,7 @@ add_executable(ikernel
   kernel/counter.cpp
   kernel/path.cpp
   kernel/device_id.cpp
-<<<<<<< HEAD
-=======
   kernel/rlimit.cpp
->>>>>>> upstream/main
   kernel/identity.cpp
   kernel/signals.cpp
   kernel/isa_compat.cpp
@@ -58,6 +55,7 @@ add_executable(ikernel
   kernel/shm.cpp
   kernel/sandbox.cpp
   kernel/sem.cpp
+  kernel/sysv_sem.cpp
   kernel/proc.cpp
   kernel/memobj.cpp
   kernel/iokit.cpp
@@ -71,5 +69,15 @@ add_executable(ikernel
   kernel/threads.cpp
   kernel/kevent.cpp
 )
+
+add_executable(ikernel ${IKERNEL_SOURCES})
 target_include_directories(ikernel PRIVATE kernel)
 target_link_options(ikernel PRIVATE -static)
+
+# The same kernel built for iOS 18.x firmware, which the app starts instead of this one when
+# the guest is an iOS 18 root (kernel/ios18.h says what is built differently). Two binaries,
+# so neither can reach the other's addresses: an 18 root's shared cache is not a 27 one's.
+add_executable(ikernel18 ${IKERNEL_SOURCES})
+target_compile_definitions(ikernel18 PRIVATE IDROID_IOS18=1)
+target_include_directories(ikernel18 PRIVATE kernel)
+target_link_options(ikernel18 PRIVATE -static)

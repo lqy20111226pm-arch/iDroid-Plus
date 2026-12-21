@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">重新走激活引导</string>
+    <string name="settings_assistant_detail">下次启动进 Setup Assistant，应用和文件都保留</string>
+    <string name="settings_assistant_confirm">把 %1$s 重启到激活引导？</string>
+    <string name="settings_assistant_keep">应用和文件都会保留。</string>
+    <string name="settings_assistant_done">下次启动会进激活引导。</string>
+    <string name="settings_assistant_failed">无法重新打开激活引导。</string>
+</resources>

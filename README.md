@@ -65,7 +65,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.49`、versionCode `43`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`，已通过 badging、原生库、DEX 包名和签名校验；本轮合并上游 main，补充 YUV 色度平面半分辨率与零尺寸校验、非法缓冲区描述符拒绝并保留上一帧、内存压力分级日志，访客黑屏、紫屏、切换面板全黑、控制中心块状纹理、弹窗布局错位、Home 指示条错位仍需真机日志、帧画面与 FIFO 读者进程复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.21`、versionCode `46`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 与第二上游 Awdndczs/OpenDroid 的多 iOS 版本功能，补 iOS 18 双内核分派、18.6.1 缓存补丁与设置向导重跑；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |
@@ -220,6 +220,7 @@ iDroid 是自由软件：你可以按照 GNU General Public License 第三版或
 
 - 原作者：tiann 和上游 iDroid 贡献者；每个源文件保留原始 SPDX 许可证头。
 - 上游仓库：[tiann/iDroid](https://github.com/tiann/iDroid)
+- 多 iOS 版本功能参考自第二上游：[Awdndczs/OpenDroid](https://github.com/Awdndczs/OpenDroid)（基于 tiann/iDroid v0.11.0，GPL-3.0-or-later），其内核、固件准备与 App 侧改动的逐项声明见 [NOTICE.md](NOTICE.md)。
 
 分叉改动不替换上游版权或许可条款。GPU 链路按 `gpu/sources.lock` 锁定的源码构建：
 

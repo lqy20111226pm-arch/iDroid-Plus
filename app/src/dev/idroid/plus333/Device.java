@@ -75,25 +75,29 @@ enum Device {
             65_000_000_000L, 16f / 9f, 1920);
 
     /** The model, as fwprep's `-device` takes it, and what the guide calls the device and its system. */
-    final String model, name, kind, system, version, build;
+    String model, name, kind, system, version, build;
     private final String subdirectory;  // of files/, or null for files/ itself
-    final String ipswUrl;
-    final long ipswSize;
+    String ipswUrl;
+    long ipswSize;
     /** The IPSW's members the app downloads, the device tree first, with their sizes in the archive. */
-    final String[] members;
-    final long[] sizes;
+    String[] members;
+    long[] sizes;
     /**
      * FirmwareInstall's weights in step order (system, cryptex, cache, registry, data).
      * The cryptex estimate uses the phone's bytes written, excluding dyld symbols and atlas.
      * Unpacking now includes rebasing. Only the final patches remain in the cache step.
      */
-    final long[] installWeights;
+    long[] installWeights;
     /** Free storage the whole installation needs (Setup.storageNeededWhole). */
-    final long storageNeeded;
+    long storageNeeded;
     /** The panel's shape until the first frame says. */
-    final float aspect;
+    float aspect;
     /** The panel's width in its own pixels, likewise. */
-    final int panelWidth;
+    int panelWidth;
+    /** The panel's height and ppi in its own pixels (--panel), 0 where unknown. */
+    int panelHeight, panelPpi;
+    /** A phone the picker chose: its firmware is not one of the tables above (files/iphone.txt). */
+    boolean custom;
 
     Device(String model, String name, String kind, String system, String version, String build, String subdirectory, String ipswUrl,
            long ipswSize, String[] members, long[] sizes, long[] installWeights, long storageNeeded, float aspect, int panelWidth) {
@@ -116,9 +120,20 @@ enum Device {
 
     /** What is downloaded, in all. */
     long downloadTotal() {
+        if (sizes == null) return ipswSize;
         long n = 0;
         for (long s : sizes) n += s;
         return n;
+    }
+
+    /**
+     * Whether the phone's screen has a home button under it: the 16:9 screens have (the SEs,
+     * the 8s), the full-screen ones do not. The aspect is the panel's, so a phone the picker
+     * chose answers by its own panel too.
+     */
+    boolean homeButton() {
+        float a = panelWidth > 0 && panelHeight > 0 ? panelWidth / (float) panelHeight : aspect;
+        return ios() && Math.abs(a - 9f / 16f) < 0.02f;
     }
 
     /**
@@ -137,6 +152,12 @@ enum Device {
     /** The device tree's file name (the download keeps the base name). */
     String deviceTree() {
         return members[0].substring(members[0].lastIndexOf('/') + 1);
+    }
+
+    /** The App cryptex member name in the IPSW, or null when the firmware has none. */
+    String appCryptex() {
+        for (String m : members) if (m.endsWith(".dmg")) return m;
+        return null;
     }
 
     /** Where this device's root, firmware and logs are. */
@@ -296,5 +317,169 @@ enum Device {
             return;
         }
         current = d;
+    }
+
+    // ---- the phone the picker chooses (Device.MODELS, assets/ipsw.txt) ----
+
+    static final String[][] MODELS = {
+            {"iPhone14,3", "iPhone 13 Pro Max", "1284x2778@458", "a15"},
+            {"iPhone14,6", "iPhone SE (3rd generation)", "1125x2001@489", "a15"},
+            {"iPhone14,7", "iPhone 14", "1170x2532@460", "a15"},
+            {"iPhone14,8", "iPhone 14 Plus", "1284x2778@458", "a15"},
+            {"iPhone15,2", "iPhone 14 Pro", "1179x2556@460", "a16"},
+            {"iPhone15,3", "iPhone 14 Pro Max", "1290x2796@460", "a16"},
+    };
+
+    /** The chip each model id names, for the kernel's --chip. */
+    static String[] modelRow(String model) {
+        for (String[] row : MODELS) if (row[0].equals(model)) return row;
+        return null;
+    }
+
+    static String chipOf(String model) {
+        String[] row = modelRow(model);
+        return row == null ? "" : row[3];
+    }
+
+    /** {width, height, ppi} of the model's own screen, or null when it has none. */
+    int[] panelSize() {
+        if (panelWidth <= 0) return null;
+        int h = panelHeight > 0 ? panelHeight : Math.round(panelWidth / aspect);
+        int ppi = panelPpi > 0 ? panelPpi : this == PAD ? 326 : panelWidth >= 1000 ? 460 : 326;
+        return new int[] {panelWidth, h, ppi};
+    }
+
+    /** The pixels drawn per point on the model's own screen: 2 on an SE's 750-wide panel. */
+    int panelScale() {
+        return panelWidth >= 1000 ? 3 : 2;
+    }
+
+    /** "750x1334@326" -> {750, 1334, 326}. */
+    static int[] parsePanel(String spec) {
+        if (spec == null) return null;
+        int x = spec.indexOf('x'), at = spec.indexOf('@');
+        if (x < 0 || at < 0) return null;
+        try {
+            return new int[] {Integer.parseInt(spec.substring(0, x).trim()),
+                    Integer.parseInt(spec.substring(x + 1, at).trim()),
+                    Integer.parseInt(spec.substring(at + 1).trim())};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** files/iphone.txt: the phone the picker chose, in place of the built-in one. */
+    static File customFile(Context c) {
+        return new File(c.getFilesDir(), "iphone.txt");
+    }
+
+    private static volatile boolean customRead;
+
+    /** Applies files/iphone.txt to PHONE once: model, version, build, firmware, panel. */
+    private static void readCustom(Context c) {
+        if (customRead) return;
+        customRead = true;
+        File f = customFile(c);
+        if (!f.isFile()) return;
+        String model = null, version = null, build = null, url = null, panel = null;
+        String[] members = null;
+        long[] sizes = null;
+        long bytes = 0;
+        try {
+            for (String line : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                String k = line.substring(0, eq).trim(), v = line.substring(eq + 1).trim();
+                switch (k) {
+                    case "model": model = v; break;
+                    case "version": version = v; break;
+                    case "build": build = v; break;
+                    case "url": url = v; break;
+                    case "panel": panel = v; break;
+                    case "bytes": try { bytes = Long.parseLong(v); } catch (NumberFormatException ignored) { } break;
+                    case "members": if (!v.isEmpty()) members = v.split(";"); break;
+                    case "sizes": {
+                        if (!v.isEmpty()) {
+                            String[] parts = v.split(",");
+                            long[] ss = new long[parts.length];
+                            try { for (int i = 0; i < parts.length; i++) ss[i] = Long.parseLong(parts[i].trim()); }
+                            catch (NumberFormatException e) { ss = null; }
+                            sizes = ss;
+                        }
+                        break;
+                    }
+                    default: break;
+                }
+            }
+        } catch (IOException e) {
+            android.util.Log.w("iDroid", "cannot read files/iphone.txt", e);
+            return;
+        }
+        if (model == null || model.isEmpty() || url == null || url.isEmpty()) return;
+        String[] row = modelRow(model);
+        PHONE.model = model;
+        PHONE.name = row != null ? row[1] : model;
+        PHONE.version = version == null || version.isEmpty() ? "?" : version;
+        PHONE.build = build == null ? "" : build;
+        PHONE.ipswUrl = url;
+        PHONE.ipswSize = bytes;
+        // Until the archive is read (FirmwareDownload.plan()) nothing here has the members:
+        // the file keeps them once that ran, so a later boot has them without the network.
+        PHONE.members = members;
+        PHONE.sizes = sizes;
+        PHONE.installWeights = null;   // FirmwareInstall.weightsOf estimates them from ipswSize
+        PHONE.storageNeeded = 50_000_000_000L;
+        PHONE.custom = true;
+        // A model in the table draws at the table's size: what an older install recorded for it
+        // (the SE's 750 x 1334 before 730) is not a choice the user made.
+        String spec = row != null ? row[2] : panel != null ? panel : "";
+        int[] geom = parsePanel(spec);
+        if (geom != null) {
+            PHONE.panelWidth = geom[0];
+            PHONE.panelHeight = geom[1];
+            PHONE.panelPpi = geom[2];
+            PHONE.aspect = geom[0] / (float) geom[1];
+        }
+    }
+
+    /** Keeps the members the download's archive gave into files/iphone.txt, for the next boot. */
+    static void saveMembers(Context c) {
+        if (!PHONE.custom || PHONE.members == null || PHONE.sizes == null) return;
+        StringBuilder ms = new StringBuilder();
+        for (int i = 0; i < PHONE.members.length; i++) {
+            if (i > 0) ms.append(';');
+            ms.append(PHONE.members[i]);
+        }
+        StringBuilder ss = new StringBuilder();
+        for (int i = 0; i < PHONE.sizes.length; i++) {
+            if (i > 0) ss.append(',');
+            ss.append(PHONE.sizes[i]);
+        }
+        String spec = PHONE.panelWidth + "x" + PHONE.panelHeight + "@" + PHONE.panelPpi;
+        String text = "model=" + PHONE.model + "\nversion=" + PHONE.version + "\nbuild=" + PHONE.build
+                + "\nbytes=" + PHONE.ipswSize + "\nurl=" + PHONE.ipswUrl + "\npanel=" + spec
+                + "\nmembers=" + ms + "\nsizes=" + ss + "\n";
+        try {
+            Files.write(customFile(c).toPath(), text.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            android.util.Log.w("iDroid", "cannot write files/iphone.txt", e);
+        }
+    }
+
+    /** Chooses another phone: written to files/iphone.txt, read on the next start (and here). */
+    static void selectPhone(Context c, String model, String version, String build, long bytes, String url) {
+        String[] row = modelRow(model);
+        String panel = row != null ? row[2] : "";
+        String text = "model=" + model + "\nversion=" + version + "\nbuild=" + build
+                + "\nbytes=" + bytes + "\nurl=" + url + "\npanel=" + panel + "\n";
+        try {
+            Files.write(customFile(c).toPath(), text.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            android.util.Log.w("iDroid", "cannot write files/iphone.txt", e);
+            return;
+        }
+        customRead = false;
+        readCustom(c);
+        current = PHONE;
     }
 }

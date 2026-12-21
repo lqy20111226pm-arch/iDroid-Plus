@@ -37,9 +37,19 @@ final class FirmwareInstall {
     /** The weights of the install under way, or of the last: the Device's (a watch has no cryptex step). */
     private static volatile long[] weights = Device.PHONE.installWeights;
 
+    /** A picked phone's weights, estimated from its archive: the table has none for it. */
+    private static long[] weightsOf(Device d) {
+        long[] w = d.installWeights;
+        if (w != null) return w;
+        long bytes = Math.max(d.ipswSize, 6_000_000_000L);
+        return new long[] {bytes * 6 / 10, bytes * 2 / 10, bytes / 10, bytes / 20, bytes / 20};
+    }
+
     static long total() {
         long t = 0;
-        for (long w : weights) t += w;
+        long[] w = weights;
+        if (w == null) w = weights = weightsOf(Device.PHONE);
+        for (long x : w) t += x;
         return t;
     }
 
@@ -99,10 +109,20 @@ final class FirmwareInstall {
         if (p != null) p.destroyForcibly();
     }
 
+    /**
+     * The kernel fwprep runs to lay the disk image down: the 18 one for an iOS 18 firmware
+     * (kernel/ios18.h), the one this app was read out of otherwise.
+     */
+    private static String ikernel(String libs, Device device) {
+        File eighteen = new File(libs, "libikernel18.so");
+        if (device.ios() && device.version.startsWith("18.") && eighteen.isFile()) return eighteen.getPath();
+        return new File(libs, "libikernel.so").getPath();
+    }
+
     /** Runs the install to its end; returns whether the root is in place. */
     boolean run() {
         final Device device = Device.current(context);
-        final long[] WEIGHTS = weights = device.installWeights;
+        final long[] WEIGHTS = weights = weightsOf(device);
         status.step = -1;
         status.done = 0;
         status.startedAt = System.nanoTime();
@@ -117,7 +137,7 @@ final class FirmwareInstall {
             ProcessBuilder b = new ProcessBuilder(libs + "/libfwprep.so", "install",
                     "-firmware", FirmwareDownload.dir(context).getPath(),
                     "-root", staging.getPath(),
-                    "-ikernel", libs + "/libikernel.so",
+                    "-ikernel", ikernel(libs, device),
                     "-device", device.model)
                     .directory(home)
                     .redirectError(new File(home, "fwprep.log"));

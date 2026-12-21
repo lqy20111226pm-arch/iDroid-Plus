@@ -25,6 +25,9 @@ struct Identity {
 bool configure_display(const char* spec);
 unsigned display_scale();
 
+// kern.osrelease, from the identity's os_version (a root without one: "27.2.0").
+const char* release();
+
 // Read once a process, from the root set at start.
 const Identity& get();
 // Whether the root is a phone's (the firmware iDroid was made for), a watch's, or a Mac's.

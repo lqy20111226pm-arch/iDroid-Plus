@@ -1055,6 +1055,20 @@ static void publish_dyld(const loader::Image& dyld, bool notify_exec) {
   const bool hdiutil = diskimage::plan_exec(path_buf, argv, request);
   if (hdiutil) snprintf(path_buf, sizeof path_buf, "/bin/sh");
 
+  // A boot that reaches its login window and a boot that stops one process short look
+  // the same from outside: the last image launched names where it stopped. Each image is
+  // named once, so a respawning one cannot flood the log.
+  {
+    static std::vector<std::string> launched;
+    bool seen = false;
+    for (const std::string& s : launched)
+      if (s == path_buf) { seen = true; break; }
+    if (!seen && launched.size() < 256) {
+      launched.emplace_back(path_buf);
+      logf("ikernel: exec %s", path_buf);
+    }
+  }
+
   // XNU shell image activation: replace a script with its interpreter, passing
   // all interpreter arguments, the script path, then the original arguments.
   // XNU allows one activation; the interpreter itself must be a Mach-O image.
@@ -1380,6 +1394,8 @@ void exec_image(const char* path_in, const char* invoked_path, const char* const
 // in place of the process's own end, or the parent was told of a signal for an exit. On XNU none
 // of them gets back to its program once exit() has begun.
 static std::atomic<int> g_ending{0};
+
+bool ending() { return g_ending.load(std::memory_order_acquire) != 0; }
 
 // The process type of this process's spawn (psa_apptype & POSIX_SPAWN_PROC_TYPE_MASK, 0x0f00):
 // 0x100 an app, 0x200 an app that launched in the background (TAL), 0x300 to 0x700 daemons and

@@ -110,6 +110,16 @@ static void check_private_connection() {
   puts("private audio across TCP retries: ok");
 }
 
+static void check_bad_format_rejected() {
+  const uint32_t bad[] = {0x55414449, 48000, 3, 16};  // three channels: outside the 1-2 channel range
+  int speaker = idroid::hostlink::audio_open(true);
+  check(speaker >= 0, "bad-format speaker");
+  check(write(speaker, bad, sizeof bad) == sizeof bad, "bad format write");
+  check(pthread_join(idroid::link_thread, nullptr) == 0, "unsupported format ends the link");
+  close(speaker);
+  puts("unsupported audio format rejected: ok");
+}
+
 int main() {
   using namespace idroid::hostlink;
   alarm(8);
@@ -126,6 +136,7 @@ int main() {
   close_speaker(open_speaker());
   g_port = ntohs(sa.sin_port) - 1;
   close_speaker(open_speaker());  // EOF during a pending retry must still end the link.
+  check_bad_format_rejected();
   check_private_connection();
 
   int speaker = open_speaker();
