@@ -35,12 +35,20 @@ namespace idroid {
 uint32_t g_log_mask = 0;
 char g_exe_path[1024] = "threadinfotest";
 
+static int g_get_state_logs = 0;
+static char g_last_get_state_log[128] = {};
+
 void logf(const char* fmt, ...) {
+  char buf[256];
   va_list ap;
   va_start(ap, fmt);
-  vfprintf(stderr, fmt, ap);
+  vsnprintf(buf, sizeof buf, fmt, ap);
   va_end(ap);
-  fputc('\n', stderr);
+  if (strncmp(buf, "ikernel: thread_get_state:", 26) == 0) {
+    ++g_get_state_logs;
+    snprintf(g_last_get_state_log, sizeof g_last_get_state_log, "%s", buf);
+  }
+  fprintf(stderr, "%s\n", buf);
 }
 
 [[noreturn]] void fatal(const char* fmt, ...) {
@@ -139,6 +147,7 @@ int port_destroy(int task, uint32_t name, int32_t expected_pid) {
 int port_get_refs(int, uint32_t, uint32_t, uint32_t*) { return 4; }
 int port_get_context(uint32_t, uint64_t*) { return 4; }
 int port_set_context(uint32_t, uint64_t) { return 0; }
+int port_peek(int, int32_t, uint32_t, uint32_t, uint32_t*, uint32_t*, int32_t*, uint8_t*, uint32_t*) { return 5; }
 static int set_attr_calls = 0;
 static uint32_t set_attr_name = 0, set_attr_cnt = 0;
 static int32_t set_attr_flavor = 0, set_attr_val = 0, set_attr_rc = 0;
@@ -229,8 +238,24 @@ bool host_mem_available_bytes(uint64_t* out) {
   return true;
 }
 int task_suspend_resume(int, bool) { return 0; }
-bool task_role_of_pid(int32_t, int32_t*) { return false; }
+static TaskSuppressionPolicy g_sup{};
+static bool g_sup_ok = false;
+bool task_role_of_pid(int32_t pid, int32_t* role) {
+  if (!g_sup_ok || pid != 42) return false;
+  if (role) *role = 0;
+  return true;
+}
 bool set_task_role_of_pid(int32_t, int32_t) { return false; }
+bool task_suppression_of_pid(int32_t pid, TaskSuppressionPolicy* out) {
+  if (!g_sup_ok || pid != 42) return false;
+  *out = g_sup;
+  return true;
+}
+bool set_task_suppression_of_pid(int32_t pid, const TaskSuppressionPolicy& policy) {
+  if (!g_sup_ok || pid != 42) return false;
+  g_sup = policy;
+  return true;
+}
 bool crash_report(int, int, uint64_t, uint64_t, uint64_t, uint64_t) { return false; }
 int darwin_signal_to_linux(int s) { return s; }
 void note_exit(int) {}
@@ -274,13 +299,19 @@ Ledger ledger_of(uint64_t) { return Ledger::kNone; }
 int logical_prot(uint64_t, int p) { return p; }
 bool cow_fault(uint64_t) { return false; }
 bool prepare_write(uint64_t, uint64_t) { return false; }
-bool region(uint64_t, Region*) { return false; }
+static Region test_region{};
+bool region(uint64_t addr, Region* out) {
+  if (!test_region.hi || addr >= test_region.hi) return false;
+  *out = test_region;
+  return true;
+}
 bool region_from_maps_fd(int, uint64_t, Region*) { return false; }
 }  // namespace memobj
 
 namespace identity {
-bool ios() { return true; }
-bool mac() { return false; }
+static bool g_mac = false;
+bool ios() { return !g_mac; }
+bool mac() { return g_mac; }
 }  // namespace identity
 
 namespace iokit {
@@ -338,6 +369,18 @@ void note_copy(uint64_t, uint64_t, uint64_t) {}
 namespace commpage {
 uint64_t absolute_time() { return 0; }
 }  // namespace commpage
+
+namespace threads {
+static int policy_calls = 0;
+static uint32_t policy_port = 0;
+static qos_nice::PolicyAction policy_last{};
+bool qos_nice_apply_policy(uint32_t port, qos_nice::PolicyAction act) {
+  ++policy_calls;
+  policy_port = port;
+  policy_last = act;
+  return true;
+}
+}  // namespace threads
 
 }  // namespace idroid
 
@@ -470,8 +513,94 @@ static void check_budget(long available, int expected_level, bool capped) {
   check(proc::host_reads == (capped ? 1 : 0), "task fallback count");
 }
 
+static void check_resident_pages() {
+  constexpr size_t page = 16384;
+  void* storage = mmap(nullptr, 3 * page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (storage == MAP_FAILED) {
+    check(false, "allocate test region");
+    return;
+  }
+  const uint64_t base = (reinterpret_cast<uint64_t>(storage) + page - 1) & ~(page - 1);
+  auto* bytes = reinterpret_cast<volatile unsigned char*>(base);
+  bytes[4096] = 1;
+  bytes[8192] = 2;  // same guest page
+  bytes[2 * page - 1] = 3;
+  auto query = [&](bool shared, uint32_t count) {
+    memobj::test_region = {base, base + 2 * page, 0, 3, shared};
+    uint32_t body[] = {0, 1, 0, 0, 12, count};
+    memcpy(body + 2, &base, 8);
+    mig::Request rq{};
+    rq.id = 4816;
+    rq.size = 24 + sizeof body;
+    rq.remote = 0x4003;
+    rq.local = 0x2003;
+    rq.body = reinterpret_cast<uint8_t*>(body);
+    if (!mig::parse(rq)) return false;
+    trap::Ctx ctx{};
+    uint32_t reply[32] = {}, size = 0;
+    uint64_t notifier = 0;
+    mig::serve(ctx, mig::Kobj::kTask, rq, reinterpret_cast<uint8_t*>(reply), sizeof reply, &size, &notifier);
+    if (count < 5) return size == 36 && reply[8] == kKernInvalidArgument;
+    return size == 88 && reply[6] == 1 && reply[7] == 0 && reply[16] == 5 &&
+           reply[19] == (shared ? 0u : 2u) && reply[20] == (shared ? 2u : 0u) &&
+           reply[21] == (shared ? 4u : 2u);
+  };
+  check(query(false, 5) && query(true, 16) && query(false, 4), "VM_REGION_TOP_INFO guest resident pages");
+  memobj::test_region = {};
+  munmap(storage, 3 * page);
+}
+
+// Exercise the complete wire reply, including the exact 15-word shape Office
+// uses. Legacy caller capacities select an XNU struct revision, not an
+// arbitrary truncation of either vm_statistics layout.
+static void check_host_vm_info() {
+  constexpr uint32_t kHostPort = 0x103, kHostStatistics = 216, kHostInfo = 200;
+  constexpr int32_t kVmInfo = 2;
+  struct { uint32_t capacity, count; } specs[] = {{11, 0}, {12, 12}, {13, 12}, {14, 14}, {15, 15}, {128, 15}};
+  for (const auto& spec : specs) {
+    ReplyView reply{};
+    check(call_thread_info(kHostPort, mig::Kobj::kHost, kVmInfo, spec.capacity, 8, &reply, kHostStatistics) &&
+              reply.id == kHostStatistics + 100 &&
+              reply.ret == (spec.count ? kKernSuccess : kKernFailure) && reply.count == spec.count,
+          "host_statistics HOST_VM_INFO wire layout");
+    if (spec.count)
+      check(uint64_t{reply.words[0]} + reply.words[1] + reply.words[2] + reply.words[3] > 0,
+            "host_statistics HOST_VM_INFO has real page counts");
+  }
+  ReplyView reply{};
+  check(call_thread_info(kHostPort, mig::Kobj::kHost, kVmInfo, 15, 8, &reply, kHostInfo) &&
+            reply.id == kHostInfo + 100 &&
+            reply.ret == kKernInvalidArgument,
+        "host_info flavor 2 is not HOST_VM_INFO");
+
+  constexpr uint32_t kHostStatistics64 = 219;
+  constexpr int32_t kVmInfo64 = 4;
+  const struct { uint32_t capacity, count; } specs64[] = {
+      {23, 0}, {24, 24}, {25, 24}, {37, 24}, {38, 38}, {39, 38}, {40, 40}, {128, 40}};
+  for (const auto& spec : specs64) {
+    reply = {};
+    check(call_thread_info(kHostPort, mig::Kobj::kHost, kVmInfo64, spec.capacity, 8, &reply, kHostStatistics64) &&
+              reply.id == kHostStatistics64 + 100 &&
+              reply.ret == (spec.count ? kKernSuccess : kKernFailure) && reply.count == spec.count,
+          "host_statistics64 HOST_VM_INFO64 wire layout");
+    if (spec.count)
+      check(uint64_t{reply.words[0]} + reply.words[1] + reply.words[2] + reply.words[3] > 0,
+            "host_statistics64 HOST_VM_INFO64 has real page counts");
+  }
+  reply = {};
+  check(call_thread_info(kHostPort, mig::Kobj::kHost, kVmInfo64, 40, 8, &reply, kHostStatistics) &&
+            reply.ret == kKernInvalidArgument,
+        "host_statistics cannot return HOST_VM_INFO64");
+  reply = {};
+  check(call_thread_info(kHostPort, mig::Kobj::kHost, kVmInfo, 15, 8, &reply, kHostStatistics64) &&
+            reply.ret == kKernSuccess && reply.count == 15,
+        "host_statistics64 returns legacy HOST_VM_INFO as 32-bit words");
+}
+
 int main() {
   check_method_replies();
+  check_resident_pages();
+  check_host_vm_info();
   constexpr uint32_t kSelfPort = 0x5003;
   constexpr uint64_t kSelfTsd = 0x16f012340ull;
   prctl(PR_SET_NAME, "twoyi-test", 0, 0, 0);
@@ -708,6 +837,60 @@ int main() {
     ReplyView viaOld{};
     check(call_thread_info(0x5998, mig::Kobj::kThread, 3, 10, 8, &viaOld) && viaOld.ret == kKernInvalidArgument,
           "thread_info still rejects an unrelated name");
+
+    // thread_with_port resolves self, peer, and remapped port via thread_port_key; rejects foreign/unknown.
+    auto find_with_port = [](uint32_t port) -> ThreadHost* {
+      ThreadHost* hit = nullptr;
+      bool ok = thread_with_port(port, [](ThreadHost* th, void* ctx) { *static_cast<ThreadHost**>(ctx) = th; }, &hit);
+      return ok ? hit : nullptr;
+    };
+    check(find_with_port(kSelfPort) == self && find_with_port(0x5999) == pth && !find_with_port(0x5998),
+          "thread_with_port resolves self and remapped thread_port_key, rejects unowned port");
+
+    // MIG_thread_policy_set (3617) wire parsing, flavor dispatch, and rejection paths.
+    auto call_policy_set = [](uint32_t port, mig::Kobj kind, uint32_t bits, uint32_t flavor, uint32_t count,
+                              const int32_t* words, uint32_t payload_bytes, int32_t* ret_out) {
+      uint8_t body[80] = {0, 0, 0, 0, 1, 0, 0, 0};
+      memcpy(body + 8, &flavor, 4);
+      memcpy(body + 12, &count, 4);
+      if (words && count && count <= 16) memcpy(body + 16, words, 4 * count);
+      mig::Request rq{};
+      rq.bits = bits;
+      rq.size = 24 + 8 + payload_bytes;
+      rq.remote = port;
+      rq.local = 0x2003;
+      rq.id = 3617;  // MIG_thread_policy_set
+      rq.body = body;
+      if (!mig::parse(rq)) return false;
+      trap::Ctx ctx{};
+      uint8_t reply[128] = {};
+      uint32_t rsize = 0;
+      uint64_t notifier = 0;
+      mig::serve(ctx, kind, rq, reply, sizeof reply, &rsize, &notifier);
+      if (rsize < 36) return false;
+      memcpy(ret_out, reply + 32, 4);
+      return true;
+    };
+    int32_t pret = -1;
+    const int32_t tc_words[4] = {0, 120000, 240000, 1}, qos_words[2] = {6, 0};
+    threads::policy_calls = 0;
+    check(call_policy_set(0x5999, mig::Kobj::kThread, 0, 2, 4, tc_words, 24, &pret) && pret == kKernSuccess &&
+              threads::policy_calls == 1 && threads::policy_port == 0x5999 &&
+              threads::policy_last.op == qos_nice::PolicyOp::kSetRealtime,
+          "MIG_thread_policy_set dispatches THREAD_TIME_CONSTRAINT_POLICY");
+    check(call_policy_set(0x5999, mig::Kobj::kThread, 0, 1, 0, nullptr, 8, &pret) && pret == kKernSuccess &&
+              threads::policy_calls == 2 && threads::policy_last.op == qos_nice::PolicyOp::kResetStandard,
+          "MIG_thread_policy_set dispatches THREAD_STANDARD_POLICY");
+    check(call_policy_set(kSelfPort, mig::Kobj::kThread, 0, 9, 2, qos_words, 16, &pret) && pret == kKernSuccess &&
+              threads::policy_calls == 3 && threads::policy_port == kSelfPort &&
+              threads::policy_last.op == qos_nice::PolicyOp::kSetQos && threads::policy_last.value == 6,
+          "MIG_thread_policy_set dispatches THREAD_QOS_POLICY");
+    check(call_policy_set(kSelfPort, mig::Kobj::kThread, 0, 2, 4, tc_words, 16, &pret) &&
+              pret == kKernInvalidArgument &&
+              call_policy_set(kSelfPort, mig::Kobj::kTask, 0, 1, 0, nullptr, 8, &pret) &&
+              pret == kKernInvalidArgument && threads::policy_calls == 3,
+          "MIG_thread_policy_set rejects truncated payload and non-thread kobject");
+
     ipc::remap_from = ipc::remap_to = 0;
     ipc::owned_self = 0;
     ipc::owned_thread = PeerState::kPort;
@@ -748,6 +931,9 @@ int main() {
 
   peer.stop.store(true, std::memory_order_release);
   pthread_join(pt, nullptr);
+
+  check(!thread_with_port(PeerState::kPort, [](ThreadHost*, void*) {}, nullptr),
+        "thread_with_port rejects retired peer");
 
   ReplyView pgone{};
   check(call_thread_info(PeerState::kPort, mig::Kobj::kThread, 3, 10, 8, &pgone), "retired peer reply parsed");
@@ -1199,6 +1385,55 @@ int main() {
     check(thread_get_state_port(kSelfPort, 7, exc, &exc_cnt) == 0 && exc_cnt == 4 &&
               exc[0] == 0 && exc[1] == 0 && exc[2] == 0 && exc[3] == 0,
           "ARM_EXCEPTION_STATE64 answers 4 zero words");
+
+    // Repeated unsupported or short-buffer thread_get_state calls log once per (flavor, count).
+    uint32_t dbg[132] = {};
+    const int before = g_get_state_logs;
+    uint32_t cnt = 130;
+    const int r1 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    cnt = 130;
+    const int r2 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    check(r1 == 4 && r2 == 4 && g_get_state_logs == before + 1 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 15 count 130") == 0,
+          "repeated thread_get_state (15, 130) logs once");
+    cnt = 131;
+    const int r3 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    cnt = 131;
+    const int r4 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    check(r3 == 4 && r4 == 4 && g_get_state_logs == before + 2 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 15 count 131") == 0,
+          "adjacent thread_get_state (15, 131) logs separately and once");
+    cnt = 0;
+    const int r5 = thread_get_state_port(kSelfPort, 0, dbg, &cnt);
+    cnt = 0;
+    const int r6 = thread_get_state_port(kSelfPort, 0, dbg, &cnt);
+    check(r5 == 4 && r6 == 4 && g_get_state_logs == before + 3 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 0 count 0") == 0,
+          "thread_get_state (0, 0) logs once without colliding with empty slots");
+    cnt = 1;
+    const int r7 = thread_get_state_port(kSelfPort, 6, dbg, &cnt);
+    cnt = 1;
+    const int r8 = thread_get_state_port(kSelfPort, 6, dbg, &cnt);
+    check(r7 == 4 && r8 == 4 && g_get_state_logs == before + 4 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 6 count 1") == 0,
+          "short-buffer thread_get_state (6, 1) logs once");
+
+    // Forked children reset deduplication state and log their own first occurrence.
+    guest_signals_on_fork(nullptr);
+    cnt = 130;
+    const int f1 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    cnt = 130;
+    const int f2 = thread_get_state_port(kSelfPort, 15, dbg, &cnt);
+    check(f1 == 4 && f2 == 4 && g_get_state_logs == before + 5 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 15 count 130") == 0,
+          "fork reset allows thread_get_state (15, 130) to log once again");
+    cnt = 0;
+    const int f3 = thread_get_state_port(kSelfPort, 0, dbg, &cnt);
+    cnt = 0;
+    const int f4 = thread_get_state_port(kSelfPort, 0, dbg, &cnt);
+    check(f3 == 4 && f4 == 4 && g_get_state_logs == before + 6 &&
+              strcmp(g_last_get_state_log, "ikernel: thread_get_state: flavor 0 count 0") == 0,
+          "fork reset allows thread_get_state (0, 0) to log once again");
   }
 
   // 7. task_info (MIG 3405) exact and short capacities for flavors 7, 14, 19, 24, 28.
@@ -1506,6 +1741,99 @@ int main() {
 
       ipc::test_kobj_port = 0;
     }
+  }
+
+  // task_policy_get / task_policy_set for TASK_SUPPRESSION_POLICY (flavor 3)
+  {
+    proc::g_sup_ok = true;
+    proc::g_sup = {};
+    uint8_t ndr[8] = {0, 0, 0, 0, 1, 0, 0, 0};
+    auto call_get = [&](mig::Kobj kind, uint32_t flavor, uint32_t want, uint32_t get_default,
+                        uint32_t* out_rc, uint32_t* out_cnt, uint32_t out_info[16],
+                        uint32_t* out_def) {
+      uint8_t body[20] = {};
+      memcpy(body, ndr, 8);
+      memcpy(body + 8, &flavor, 4);
+      memcpy(body + 12, &want, 4);
+      memcpy(body + 16, &get_default, 4);
+      mig::Request rq{};
+      rq.size = 24 + sizeof body;
+      rq.remote = 0x103;
+      rq.local = 0x2003;
+      rq.id = 3421;  // task_policy_get
+      rq.body = body;
+      rq.kobj_pid = 42;
+      check(mig::parse(rq), "task_policy_get parses");
+      uint8_t reply[256] = {};
+      uint32_t rsize = 0;
+      uint64_t notifier = 0;
+      trap::Ctx ctx{};
+      mig::serve(ctx, kind, rq, reply, sizeof reply, &rsize, &notifier);
+      memcpy(out_rc, reply + 32, 4);
+      if (*out_rc == 0 && out_cnt && out_info && out_def) {
+        memcpy(out_cnt, reply + 36, 4);
+        memcpy(out_info, reply + 40, 4 * (*out_cnt));
+        memcpy(out_def, reply + 40 + 4 * (*out_cnt), 4);
+      }
+    };
+    auto call_set = [&](mig::Kobj kind, uint32_t flavor, uint32_t cnt, const uint32_t* info,
+                        uint32_t* out_rc) {
+      uint8_t body[16 + 64] = {};
+      memcpy(body, ndr, 8);
+      memcpy(body + 8, &flavor, 4);
+      memcpy(body + 12, &cnt, 4);
+      if (cnt) memcpy(body + 16, info, 4 * cnt);
+      mig::Request rq{};
+      rq.size = 24 + 16 + 4 * cnt;
+      rq.remote = 0x103;
+      rq.local = 0x2003;
+      rq.id = 3420;  // task_policy_set
+      rq.body = body;
+      rq.kobj_pid = 42;
+      check(mig::parse(rq), "task_policy_set parses");
+      uint8_t reply[128] = {};
+      uint32_t rsize = 0;
+      uint64_t notifier = 0;
+      trap::Ctx ctx{};
+      mig::serve(ctx, kind, rq, reply, sizeof reply, &rsize, &notifier);
+      memcpy(out_rc, reply + 32, 4);
+    };
+
+    uint32_t rc = 0, cnt = 0, def = 1, info[16] = {};
+    call_get(mig::Kobj::kTask, 3, 16, 0, &rc, &cnt, info, &def);
+    check(rc == 0 && cnt == 16 && def == 0 && info[0] == 0,
+          "task_policy_get TASK_SUPPRESSION_POLICY initial zeros");
+
+    call_get(mig::Kobj::kTask, 3, 15, 0, &rc, nullptr, nullptr, nullptr);
+    check(rc == 4, "task_policy_get TASK_SUPPRESSION_POLICY rejects short count");
+
+    uint32_t set_info[16] = {1, 2, 0x00FF0003u, 1, 0, 0, 0x00FE0002u, 1, 3};
+    identity::g_mac = false;
+    call_set(mig::Kobj::kTask, 3, 16, set_info, &rc);
+    check(rc == 4, "task_policy_set TASK_SUPPRESSION_POLICY rejects non-macOS");
+
+    identity::g_mac = true;
+    call_set(mig::Kobj::kTask, 3, 16, set_info, &rc);
+    check(rc == 0, "task_policy_set TASK_SUPPRESSION_POLICY succeeds on macOS");
+    call_get(mig::Kobj::kTask, 3, 16, 0, &rc, &cnt, info, &def);
+    check(rc == 0 && cnt == 16 && info[0] == 1 && info[1] == 1 && info[2] == 0x00FF0003u &&
+              info[3] == 1 && info[6] == 0x00FE0002u && info[7] == 1 && info[8] == 1,
+          "task_policy_get TASK_SUPPRESSION_POLICY round-trips normalized fields");
+    call_get(mig::Kobj::kTask, 3, 16, 1, &rc, &cnt, info, &def);
+    check(rc == 0 && cnt == 16 && def == 1 && info[0] == 0 && info[2] == 0 && info[6] == 0,
+          "task_policy_get TASK_SUPPRESSION_POLICY get_default returns zeros");
+    uint32_t bad_lat[16] = {1, 0, 0x12345678u};
+    call_set(mig::Kobj::kTask, 3, 16, bad_lat, &rc);
+    check(rc == 4, "task_policy_set TASK_SUPPRESSION_POLICY rejects invalid latency QoS");
+    uint32_t bad_tp[16] = {1, 0, 0, 0, 0, 0, 0x12345678u};
+    call_set(mig::Kobj::kTask, 3, 16, bad_tp, &rc);
+    check(rc == 4, "task_policy_set TASK_SUPPRESSION_POLICY rejects invalid throughput QoS");
+    call_set(mig::Kobj::kTask, 3, 15, set_info, &rc);
+    check(rc == 4, "task_policy_set TASK_SUPPRESSION_POLICY rejects short count");
+    call_set(mig::Kobj::kTaskName, 3, 16, set_info, &rc);
+    check(rc == 4, "task_policy_set TASK_SUPPRESSION_POLICY rejects kTaskName");
+    identity::g_mac = false;
+    proc::g_sup_ok = false;
   }
 
   printf(failures ? "FAILED\n" : "done\n");

@@ -6,6 +6,35 @@ links below are attribution to the upstream history, not download entries for th
 
 Read this before reporting. Please don't open a new issue for what is listed here; if you have
 something new about one, add it with your logs to the issue named.
+## Bluetooth stays off in macOS
+
+iDroid does not start its Bluetooth bridge for macOS. Granting Nearby devices access on
+Android won't turn on Bluetooth in macOS ([#1453](https://github.com/tiann/iDroid/issues/1453#issuecomment-7873171247)).
+
+The Bluetooth bridge is available to iPhone guests outside Safe Mode on Android 12
+or later with Bluetooth LE. To pair headphones, put them in pairing mode. In iOS,
+open **Settings → Bluetooth** and turn Bluetooth on. Allow Nearby devices access
+when Android asks.
+
+## Wi-Fi shows “Android Wi-Fi” or nearby networks are missing
+
+iDroid shares Android's Wi-Fi state with iOS ([#235](https://github.com/tiann/iDroid/pull/235)).
+If you see “Android Wi-Fi” instead of the network name, check that iDroid has precise
+location access in Android Settings. With only approximate location access, Android
+can hide the network name and scan results.
+If macOS shows only the connected network even with permission granted, see
+[#3806](https://github.com/tiann/iDroid/issues/3806).
+
+## Camera closes on v0.10
+
+If `ikernel.previous.log` shows `cameracaptured` stopping on
+`-[RgfxRenderCommandEncoder setAlphaTestReferenceValue:]: unrecognized selector`
+([#3579](https://github.com/tiann/iDroid/issues/3579)), update to
+[v0.11.0](https://github.com/tiann/iDroid/releases/tag/v0.11.0) or later.
+The Metal driver now handles that call ([#2962](https://github.com/tiann/iDroid/pull/2962)).
+If the whole screen freezes, share logs before restarting iDroid and say whether it
+happened when opening Camera, switching lenses or changing modes.
+
 
 ## 1.51 code45 upstream vm/mig and GPU merge, audio format bounds guard, retained-frame and layer-alpha review
 

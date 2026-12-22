@@ -42,6 +42,18 @@
 
 应用包名为 `dev.idroid.plus333`，应用名为 iDroid Plus 333。应用内更新检查、Release 页面、源码链接和 Issues 链接都指向本仓库：
 
+- **`ikernel` plays XNU.** Every system call iOS makes is intercepted via `seccomp` and
+  answered by `ikernel` (BSD calls, Mach IPC, IOKit, and more).
+- **Real processes.** Each iOS process runs as a Linux process inside the app's sandbox,
+  sharing kernel state through shared memory.
+- **Metal on your GPU.** On supported GPUs, Metal is translated to Vulkan through
+  [reims-vgpu](https://github.com/steelbrain/reims-vgpu) and `metal2vulkan`, with CPU
+  rendering as fallback.
+- **Hardware described, not emulated.** The display, touch, volume keys, speaker, and motion
+  sensors (accelerometer, gyroscope, magnetometer, with device motion and which way up the
+  phone is held, so the screen turns with it), and the ambient light sensor (for True Tone)
+  are exposed directly to iOS as its own devices.
+
 - 源码仓库：`lqy20111226pm-arch/iDroid-Plus`
 - APK 下载：本仓库 Releases 页面
 - 上游归属：tiann/iDroid
@@ -65,7 +77,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.21`、versionCode `46`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 与第二上游 Awdndczs/OpenDroid 的多 iOS 版本功能，补 iOS 18 双内核分派、18.6.1 缓存补丁与设置向导重跑；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.22`、versionCode `47`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 与第二上游 Awdndczs/OpenDroid 的多 iOS 版本功能，补 iOS 18 双内核分派、18.6.1 缓存补丁与设置向导重跑；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

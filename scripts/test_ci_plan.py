@@ -46,9 +46,9 @@ class TestPlan(unittest.TestCase):
 
     def test_changed_sources_select_host_python_alongside_other_checks(self):
         for path, expected in (
-            ('app/src/dev/idroid/panel/Gpu.java', ('android',)),
-            ('app/src/dev/idroid/panel/NetworkLink.java', ('android',)),
-            ('app/src/dev/idroid/panel/PanelView.java', ('android',)),
+            ('app/src/dev/idroid/plus333/Gpu.java', ('android',)),
+            ('app/src/dev/idroid/plus333/NetworkLink.java', ('android',)),
+            ('app/src/dev/idroid/plus333/PanelView.java', ('android',)),
             ('fw/isa_census.py', ()),
             ('guest/dns/idroid-dns.c', ()),
             ('gpu/host/gpu-host.cpp', ('host',)),
@@ -62,6 +62,14 @@ class TestPlan(unittest.TestCase):
                 self.assertEqual(actual['host_py'], 'true')
                 for gate in expected:
                     self.assertEqual(actual[gate], 'true')
+
+    def test_the_installers_encoder_selects_what_a_kernel_source_does(self):
+        # kernel/codesign_der.h includes it: a change to it is a change to ikernel.
+        actual = self.gates('guest/installer/adhoc_sign.h')
+        for gate in ('guest', 'bench', 'host'):
+            self.assertEqual(actual[gate], 'true')
+        other = self.gates('guest/installer/pkg_spawn.h')
+        self.assertEqual(other['bench'], 'false')
 
     def test_a_docker_script_selects_the_bash_32_check(self):
         actual = self.gates("docker/entrypoint.sh")

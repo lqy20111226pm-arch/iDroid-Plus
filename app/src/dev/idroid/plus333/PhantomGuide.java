@@ -2,6 +2,7 @@
 
 package dev.idroid.plus333;
 
+
 /**
  * What the setup's background page tells the user to do about Android's child process limit.
  * Where Android has a switch for it, that takes two steps in Android's settings: showing
@@ -32,9 +33,25 @@ enum PhantomGuide {
      */
     static PhantomGuide of(boolean limited, boolean developerOptions, int sdk) {
         if (!limited) return NOTHING;
-        if (sdk < FIRST_WITH_SWITCH) return COMPUTER;
+        if (computerOnly(sdk)) return COMPUTER;
         return developerOptions ? TURN_SWITCH_ON : BOTH_STEPS;
     }
+
+    /**
+     * Whether only a computer lifts the limit on this Android version, which is also where the
+     * user's word that ADB lifted it is taken: what ADB sets there (device_config) an app cannot
+     * read. From 13 on the commands also turn off the monitor flag, which the app reads, and a
+     * tap without them would boot iOS into the limit.
+     */
+    static boolean computerOnly(int sdk) {
+        return sdk < FIRST_WITH_SWITCH;
+    }
+
+    /** Whether the page offers "I did it with ADB" beside the commands. */
+    boolean takesWord() {
+        return this == COMPUTER;
+    }
+
 
     /** Whether the page shows the two steps. */
     boolean steps() {

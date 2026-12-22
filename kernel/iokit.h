@@ -4,12 +4,17 @@
 // /System/Library/Caches/idroid/registry.bin, built by tools/fwprep/registry.go), matching,
 // properties in binary and XML form, iterators and user-client connections.
 #pragma once
+#include <string>
+
 #include "mig.h"
 
 namespace idroid::iokit {
 
 // Allocates the shared input queue before guest processes fork.
 void init_input();
+
+// An exiting or reaped guest process may still own the display digitizer.
+void release_process(int32_t pid);
 
 // Built-in panel geometry reported by IOMobileFramebufferShim and touch rim detection
 // (defaults to iPhone14,7: 1170 x 2532 at 460 ppi; overridable with --panel WxH[@PPI]).
@@ -25,6 +30,10 @@ extern int g_glass_lead_us;
 // the swap asks for (kernel/frame_pace.h).
 extern bool g_frame_pace;
 extern bool g_adaptive_phase;
+// --dynamic-island: the phone's device tree says it has a Dynamic Island (MobileGestalt's
+// DeviceSupportsDynamicIsland is IODeviceTree:/product's island-notch-location being nonzero),
+// so SpringBoard shows its own island in place of the notch.
+extern bool g_dynamic_island;
 
 // Answers an IOKit MIG request (ids 2800..2899) sent to the main port or to an IOKit
 // object. Returns false if the routine is not one handled here.
@@ -33,6 +42,14 @@ bool serve(mig::Kobj kind, const mig::Request& rq, mig::ReplySpec& out);
 // devfs: is `name` ("disk0s1", or "rdisk0s1" for the raw device) the node of a disk in
 // the registry (an IOMedia with that BSD name)? Gives its device number.
 bool disk_node(const char* name, bool* raw, uint32_t* rdev);
+
+// The UUID of the system volume (the AppleAPFSVolume "Macintosh HD"), as kern.bootuuid gives it:
+// apfs_boot_util looks the boot device up by it. nullptr where there is none (iOS).
+const char* boot_volume_uuid();
+
+// An APFS volume of the registry by its BSD name (disk0s1s1): its name and UUID, as apfs.util's
+// probes give them to diskarbitrationd (diskimage::plan_exec). False for any other name.
+bool apfs_volume(const char* bsd, std::string* name, std::string* uuid);
 
 // iokit_user_client_trap(connect, index, p1..p6): a[0] is the connection's name.
 uint64_t user_client_trap(const uint64_t* a);

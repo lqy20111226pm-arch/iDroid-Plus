@@ -1,5 +1,31 @@
 # 更新日志
 
+## 1.60.1.12.22 code 47 — 2026-12-22
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.60.1.12.22`
+- versionCode：`47`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：继续合并 `upstream/main`（tiann/iDroid）最新提交，并入 GPU 驱动策略 `DriverPolicy` 重构、CarPlay 与蓝牙电话链路、Camera 数据源模型、固件看门狗续传等上游改动；fork 三档图形模式 `RenderMode`、软件兼容开关、CrashLog、GlesProbe、UpdateApkProvider、HomeReady poller 与 SwiftShader 补丁目录保留。
+- 第二上游合并：参考 `Awdndczs/OpenDroid` 移植 iOS 18 显示链路探针：重复 IOMFB 调用计数、首次 swap 二十秒看门狗；设置页状态栏与导航栏沉浸，关于页去掉官网入口。
+- 编译状态：双内核 ikernel / ikernel18（aarch64 ELF）重新链接通过；App 侧 Java 与全部测试 Java 编译零 error，仅 Kotlin 注解与 deprecation 无害告警；工作树无残留冲突标记。
+- 未闭环：访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，未在本版断言修复。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0 与 build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=47 versionName=1.60.1.12.22`，原生代码 `arm64-v8a`。
+- Release APK：`idroid-1.60.1.12.22-code47.apk`，APK 大小 79,648,398 字节。
+- APK SHA-256：`e7fbdde048524bcc8c1d9de28524edbdec4445342a9375c678b811b1c1b52990`
+- 源码归档：`iDroid-Plus-source-1.60.1.12.22-code47.zip`，源码包大小 6,376,300 字节。
+- 源码包 SHA-256：`6fcae4f93ddecbba740d9342b6148e8a2b59ab66285f63b95225acbd26d81fc0`
+
 ## 1.60.1.12.21 code 46 — 2026-12-21
 
 ### 版本信息

@@ -91,7 +91,8 @@ void unhold(uint32_t id);
 // For the GPU (the bundle's ask for a surface's block in place): where the pixels of surface
 // `id`, which this process maps at `base` and asks `length` bytes of, lie in the surface RAM,
 // as whole pages. False for a surface that lies in none, or is not that. The surface's CPU
-// locks go to the GPU's host from here on.
+// locks go to the GPU's host from here on. On success call registration_done
+// when the exchange ends, including on failure.
 bool pages_for_gpu(uint32_t id, uint64_t base, uint64_t length, uint64_t* at, uint64_t* pages_length);
 
 // ---- GPU lifecycle diagnostics --------------------------------------------------------------
@@ -132,6 +133,10 @@ void gpu_fence_timeout(uint32_t id, uint32_t timeout_ms);
 // convert the texture; this records the import decision and retained-frame fallback state only.
 void gpu_import_audit(uint32_t id, const char* issue, bool premult, const char* color_space,
                       const char* reason);
+
+// Complete the pin taken by pages_for_gpu. If a submitted call lost its
+// reply, the shared range must also outlive that GPU client.
+void registration_done(uint32_t id, uint64_t unconfirmed_client);
 // A locked pixel range already mapped by this process. Unlike pages_for_gpu
 // this is a CPU write, and must not mark the surface as GPU-backed.
 bool ram_pixels(uint32_t id, uint64_t base, uint64_t length, uint64_t* at);
