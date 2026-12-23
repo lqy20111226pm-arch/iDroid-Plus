@@ -1,5 +1,35 @@
 # 更新日志
 
+## 1.62.02.2.12.24.03 code 50 — 2026-12-24
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.62.02.2.12.24.03`
+- versionCode：`50`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：并入 `upstream/main`（tiann/iDroid）提交 `648bf35b`（#4115，手机 SIM 卡与运营商信息显示到 iOS 状态栏）；`CellularLink`、`CellularMapping`、`kernel/cellular.*` 链路与蜂窝资源按 fork 包名 `dev.idroid.plus333` 对齐，清单同时保留 fork 的安装包权限与上游的 `READ_PHONE_STATE`。
+- 参考分支评估：查阅 `open-accel/KryoX`、`LEGNiX-zch/iDroid-4.14`、`Chen178245/iDroid-plus-mod`、`hmascs/iDroid-plus`、`hetianming/iDroid-Android` 五个第三方分支；只移植不改变高版本行为、可由能力探测自动回退的低风险项，其余依赖额外组件、缺少本机测试或属于关闭安全提示的改动不引入。
+- 旧内核映射回退：`kernel/vm.cpp` 对 `MAP_FIXED_NOREPLACE` 做单次探测，探测不支持时先读取 `/proc/self/maps` 确认访客地址范围未被占用，再以 `MAP_FIXED` 精确预留；支持该标志的 4.17 及以上内核继续走原路径，预留失败仍按原逻辑 `fatal`。
+- 内核门槛：`Setup.java` 无 PAuth 设备的最低内核版本由 4.19 放宽到 4.14；PAuth 设备的 5.13 判定、prctl 探测与探测失败时的版本回退保持原样，高版本路径不做替换。
+- GPU 驱动选择：`Gpu.java` 的 Turnip 偏好 SoC 列表在 `SM6475` 之外补充 `SM7150`、`SM7150-AB`、`SM7150-AC`，覆盖骁龙 730 / 730G / 732G；Android 12 以下不启用该偏好的原有守卫保留。
+- 兼容性口径：`minSdkVersion` 维持 26、`targetSdkVersion` 37；下载并发、对象池与缓冲重构、root/LSPosed 模块、IPA 商店、大核绑核、设置门槛绕过等第三方改动本轮不移植，避免在缺少真机测试时引入回归。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 对齐与签名。
+- ikernel 双目标编译链接成功；App Java 与单元测试 Java 编译零 error；APK badging 为 `package=dev.idroid.plus333 versionCode=50 versionName=1.62.02.2.12.24.03`，原生 `arm64-v8a`；站点脚本 16 用例通过，翻译校验退出码 0。
+- Release APK：`idroid-1.62.02.2.12.24.03-code50.apk`，大小 80,725,646 字节，SHA-256 `a9e67627f065b319a11d394908767ddd0a0232eb03b94581f2c8f700b2ab1767`。
+- 源码归档：`iDroid-Plus-source-1.62.02.2.12.24.03-code50.zip`，大小 7,513,391 字节，SHA-256 `74ef7abcf50ffa18eff061931c3d6988a5215a01f355a8eaf095e06c6bd80e01`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。蜂窝状态栏守护程序需要 iOS SDK 签名，本机未构建，APK 中不包含该二进制，与其他 guest 组件口径一致。
+
 ## 1.61.0.26.12.12.01 code 49 — 2026-12-23
 
 ### 版本信息

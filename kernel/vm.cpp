@@ -190,17 +190,63 @@ void clear_outside_nesting(uint64_t lo, uint64_t hi) {
 
 }  // namespace
 
-// MAP_FIXED_NOREPLACE landed in Linux 4.17. On older kernels (down to 4.14) fall back to
-// MAP_FIXED: reserve_all() runs before any guest mapping, so the fixed reservation cannot
-// clobber an existing one in this process.
+// MAP_FIXED_NOREPLACE landed in Linux 4.17. A vendor 4.14 kernel without the stable backport
+// ignores the flag, so mmap treats the address as a hint and can return elsewhere. Probe once;
+// where it is missing, check /proc/self/maps before taking the range with MAP_FIXED.
 #ifndef MAP_FIXED_NOREPLACE
-#define MAP_FIXED_NOREPLACE MAP_FIXED
+#define MAP_FIXED_NOREPLACE 0x100000
 #endif
+
+static bool fixed_noreplace_supported() {
+  static int cached = -1;  // -1 unknown, 0 no, 1 yes
+  if (cached >= 0) return cached != 0;
+  long ps = sysconf(_SC_PAGESIZE);
+  if (ps <= 0) ps = 4096;
+  void* p = mmap(nullptr, static_cast<size_t>(ps), PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (p == MAP_FAILED) {
+    cached = 0;
+    return false;
+  }
+  errno = 0;
+  void* q = mmap(p, static_cast<size_t>(ps), PROT_NONE,
+                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+  const bool ok = (q == MAP_FAILED && errno == EEXIST);
+  if (q != MAP_FAILED) munmap(q, static_cast<size_t>(ps));
+  munmap(p, static_cast<size_t>(ps));
+  cached = ok ? 1 : 0;
+  return ok;
+}
+
+// Whether [lo, hi) overlaps anything the process already has mapped.
+static bool range_mapped_elsewhere(uint64_t lo, uint64_t hi) {
+  FILE* f = fopen("/proc/self/maps", "re");
+  if (!f) return true;  // cannot tell: fail rather than overwrite
+  char line[256];
+  bool hit = false;
+  while (!hit && fgets(line, sizeof line, f)) {
+    unsigned long long a = 0, b = 0;
+    if (sscanf(line, "%llx-%llx", &a, &b) != 2) continue;
+    if (a < hi && lo < b) hit = true;
+  }
+  fclose(f);
+  return hit;
+}
 
 void reserve_all() {
   if (identity::mac()) g_guest_hi = kGuestHiMac;
-  void* r = mmap(reinterpret_cast<void*>(kGuestLo), g_guest_hi - kGuestLo, PROT_NONE,
-                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+  void* r;
+  if (fixed_noreplace_supported()) {
+    r = mmap(reinterpret_cast<void*>(kGuestLo), g_guest_hi - kGuestLo, PROT_NONE,
+             MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+  } else {
+    // reserve_all() runs before any guest thread exists, so the check and the mapping
+    // cannot race with the rest of this process.
+    if (range_mapped_elsewhere(kGuestLo, g_guest_hi))
+      fatal("cannot reserve the guest range %#llx..%#llx: already mapped",
+            (unsigned long long)kGuestLo, (unsigned long long)g_guest_hi);
+    r = mmap(reinterpret_cast<void*>(kGuestLo), g_guest_hi - kGuestLo, PROT_NONE,
+             MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+  }
   if (r != reinterpret_cast<void*>(kGuestLo))
     fatal("cannot reserve the guest range %#llx..%#llx: %s", (unsigned long long)kGuestLo,
           (unsigned long long)g_guest_hi, strerror(errno));

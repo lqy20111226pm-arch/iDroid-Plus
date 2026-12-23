@@ -99,7 +99,10 @@ final class Gpu {
     private static boolean prefersTurnipSoc() {
         if (android.os.Build.VERSION.SDK_INT < 31) return false;
         String soc = android.os.Build.SOC_MODEL;
-        return "SM6475".equalsIgnoreCase(soc);
+        return "SM6475".equalsIgnoreCase(soc)
+                || "SM7150".equalsIgnoreCase(soc)
+                || "SM7150-AB".equalsIgnoreCase(soc)
+                || "SM7150-AC".equalsIgnoreCase(soc);
     }
 
     /**

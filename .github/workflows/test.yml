@@ -239,7 +239,8 @@ jobs:
             app/src/dev/idroid/plus333/ThermalSnapshot.java tests/android/ThermalSnapshotTest.java \
             app/src/dev/idroid/plus333/NetworkSummary.java tests/host/NetworkSummaryTest.java \
             app/src/dev/idroid/plus333/PhantomGuide.java tests/android/PhantomGuideTest.java \
-            app/src/dev/idroid/plus333/LockScreen.java tests/android/LockScreenTest.java
+            app/src/dev/idroid/plus333/LockScreen.java tests/android/LockScreenTest.java \
+            app/src/dev/idroid/plus333/CellularMapping.java tests/android/CellularMappingTest.java
           for cls in SileoBootstrapTest PhoneDisplayTest AudioCatchUpTest PosterCacheTest IconCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
 
                      ExternalTrackpadTest AvcProtocolTest BluetoothDiscoveryTest BluetoothAttributesTest \
@@ -250,9 +251,8 @@ jobs:
                      AppCrashesTest \
                      CameraSelectionTest \
                      BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
-                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest; do
+                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest; do
             java -cp build/host/java-classes "dev.idroid.plus333.$cls"
-
           done
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
           mkdir -p build/host/hidden-classes
