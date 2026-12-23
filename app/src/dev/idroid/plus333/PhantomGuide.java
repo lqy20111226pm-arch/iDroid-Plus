@@ -2,7 +2,6 @@
 
 package dev.idroid.plus333;
 
-
 /**
  * What the setup's background page tells the user to do about Android's child process limit.
  * Where Android has a switch for it, that takes two steps in Android's settings: showing
@@ -51,7 +50,6 @@ enum PhantomGuide {
     boolean takesWord() {
         return this == COMPUTER;
     }
-
 
     /** Whether the page shows the two steps. */
     boolean steps() {

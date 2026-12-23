@@ -187,8 +187,10 @@ jobs:
           mkdir -p build/host/java-classes
           javac --release 8 -encoding UTF-8 -Xlint:all -Xlint:-options -d build/host/java-classes \
             app/src/dev/idroid/plus333/PhoneDisplay.java tests/android/PhoneDisplayTest.java \
+            app/src/dev/idroid/plus333/AudioCatchUp.java tests/android/AudioCatchUpTest.java \
             app/src/dev/idroid/plus333/RealPath.java \
             app/src/dev/idroid/plus333/SileoBootstrap.java app/src/dev/idroid/plus333/SileoDownload.java \
+
             tests/host/SileoBootstrapTest.java \
             app/src/dev/idroid/plus333/PosterCache.java tests/android/PosterCacheTest.java \
             app/src/dev/idroid/plus333/IconCache.java tests/android/IconCacheTest.java \
@@ -216,6 +218,7 @@ jobs:
             app/src/dev/idroid/plus333/PanelOutbox.java tests/host/PanelOutboxTest.java \
             app/src/dev/idroid/plus333/PanelOutput.java tests/host/PanelOutputTest.java \
             app/src/dev/idroid/plus333/VolumeKeys.java tests/android/VolumeKeysTest.java \
+            app/src/dev/idroid/plus333/RimTouch.java tests/android/RimTouchTest.java \
             app/src/dev/idroid/plus333/OrientationLockSyncState.java tests/host/OrientationLockSyncTest.java \
             app/src/dev/idroid/plus333/IosFileTree.java tests/host/IosFileTreeTest.java \
             app/src/dev/idroid/plus333/SendToAndroidState.java tests/host/SendToAndroidStateTest.java \
@@ -229,23 +232,27 @@ jobs:
             app/src/dev/idroid/plus333/CameraYuv.java tests/android/CameraYuvTest.java \
             app/src/dev/idroid/plus333/ExitSummary.java tests/android/ExitSummaryTest.java \
             app/src/dev/idroid/plus333/HapticDetector.java tests/android/HapticDetectorTest.java \
+            app/src/dev/idroid/plus333/RichTapWorker.java tests/android/RichTapWorkerTest.java \
             app/src/dev/idroid/plus333/NetworkReport.java tests/android/NetworkReportTest.java \
             app/src/dev/idroid/plus333/UpdateSite.java app/src/dev/idroid/plus333/UpdateFeed.java \
             tests/android/UpdateSiteTest.java tests/android/UpdateFeedTest.java \
             app/src/dev/idroid/plus333/ThermalSnapshot.java tests/android/ThermalSnapshotTest.java \
             app/src/dev/idroid/plus333/NetworkSummary.java tests/host/NetworkSummaryTest.java \
-            app/src/dev/idroid/plus333/PhantomGuide.java tests/android/PhantomGuideTest.java
-          for cls in SileoBootstrapTest PhoneDisplayTest PosterCacheTest IconCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
+            app/src/dev/idroid/plus333/PhantomGuide.java tests/android/PhantomGuideTest.java \
+            app/src/dev/idroid/plus333/LockScreen.java tests/android/LockScreenTest.java
+          for cls in SileoBootstrapTest PhoneDisplayTest AudioCatchUpTest PosterCacheTest IconCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
+
                      ExternalTrackpadTest AvcProtocolTest BluetoothDiscoveryTest BluetoothAttributesTest \
                      BluetoothSinkTest BluetoothHandoffTest TorchLinkTest FirmwareChunkLogTest \
                      FirmwareConnectionsTest IpaSpaceTest IpaPayloadTest \
                      InstallJobsTest MotionAxesTest BundleAssetsTest FirmwareRangeTest PanelOutboxTest PanelOutputTest \
-                     VolumeKeysTest OrientationLockSyncTest IosFileTreeTest SendToAndroidStateTest FirmwareStagingTest \
+                     VolumeKeysTest RimTouchTest OrientationLockSyncTest IosFileTreeTest SendToAndroidStateTest FirmwareStagingTest \
                      AppCrashesTest \
                      CameraSelectionTest \
-                     BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest ExitSummaryTest HapticDetectorTest NetworkReportTest \
-                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest; do
+                     BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
+                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest; do
             java -cp build/host/java-classes "dev.idroid.plus333.$cls"
+
           done
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
           mkdir -p build/host/hidden-classes

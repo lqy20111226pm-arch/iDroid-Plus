@@ -114,7 +114,7 @@ final class GuestQuickActions {
                 activity.getColor(R.color.quick_tile_bottom),
                 activity.getColor(R.color.quick_tile_stroke));
         b.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(activity.getColor(R.color.quick_ripple)), tile, tile));
+                ColorStateList.valueOf(activity.getColor(R.color.quick_ripple)), tile, null));
         b.setOnClickListener(v -> { close(); action.run(); });
         row.addView(b, cell());
         return b;
@@ -225,9 +225,8 @@ final class GuestQuickActions {
         restarting = true;
         close();
         Context app = activity.getApplicationContext();
-        final int boot = Kernel.generation();
         new Thread(() -> {
-            if (!Kernel.restartPhoneIfCurrent(app, boot)) return;
+            Kernel.restartPhone(app);
             activity.runOnUiThread(() -> {
                 if (!activity.isFinishing() && !activity.isDestroyed()) activity.recreate();
             });

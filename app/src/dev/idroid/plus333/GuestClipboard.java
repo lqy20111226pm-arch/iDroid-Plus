@@ -103,7 +103,6 @@ final class GuestClipboard {
     private static void transfer(Activity a, boolean toGuest, Device device) {
         boolean mac = device == Device.MAC;
         ClipboardManager manager = a.getSystemService(ClipboardManager.class);
-        if (manager == null) { busy = false; return; }
         CharSequence content = null;
         if (toGuest) {
             ClipData clip = manager.getPrimaryClip();

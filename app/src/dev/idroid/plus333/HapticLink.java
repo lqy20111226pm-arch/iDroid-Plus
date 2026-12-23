@@ -224,7 +224,7 @@ final class HapticLink implements Closeable {
         @Override
         public synchronized void close() {
             closed = true;
-            thread.quitSafely();
+            thread.quit();
             if (target != null) target.sustainEnd();
         }
     }

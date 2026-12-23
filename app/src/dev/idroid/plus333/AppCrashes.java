@@ -74,7 +74,6 @@ final class AppCrashes {
     }
 
     static List<Entry> read(File log) throws IOException {
-        if (log == null) return Collections.emptyList();
         if (Files.notExists(log.toPath(), LinkOption.NOFOLLOW_LINKS)) return Collections.emptyList();
         if (!Files.isRegularFile(log.toPath(), LinkOption.NOFOLLOW_LINKS)) throw new IOException();
         byte[] tail;

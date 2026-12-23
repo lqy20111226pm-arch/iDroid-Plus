@@ -129,7 +129,6 @@ final class VideoEncoderLink {
         MediaFormat output = codec.getOutputFormat();
         byte[][] sets = screen ? parameterSets(output.getByteBuffer("csd-0"), 32, 33, 34)
                 : AvcProtocol.encoderParameterSets(output.getByteBuffer("csd-0"), output.getByteBuffer("csd-1"));
-
         for (byte[] set : sets) out.writeInt(set.length);
         for (byte[] set : sets) out.write(set);
         // CameraLink bounds the handshake. A paused session can be idle for longer.
@@ -236,12 +235,5 @@ final class VideoEncoderLink {
         for (int i = from; i + 3 <= bytes.length; i++)
             if (bytes[i] == 0 && bytes[i + 1] == 0 && bytes[i + 2] == 1) return i;
         return bytes.length;
-    }
-
-    private static byte[] parameterSet(MediaFormat format, String name, int type) throws IOException {
-        ByteBuffer data = format.getByteBuffer(name);
-        if (type == 8 && (data == null || !data.hasRemaining())) data = format.getByteBuffer("csd-0");
-        return AvcProtocol.encoderParameterSet(data, type);
-
     }
 }

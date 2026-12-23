@@ -141,17 +141,16 @@ final class Setup {
     }
 
     /**
-     * Without PAuth, 4.14 or later runs: ikernel falls back from MAP_FIXED_NOREPLACE to
-     * MAP_FIXED where the older kernel lacks it, and pidfds degrade to plain process reaping.
+     * Without PAuth, 4.19 has MAP_FIXED_NOREPLACE and ikernel can run without pidfds.
      * Otherwise the kernel needs PAC key control. When CPU features are unknown, use
      * the upstream version as the fallback if the probe fails.
      */
     static String kernelMinVersion(Boolean pauth) {
-        return Boolean.FALSE.equals(pauth) ? "4.14" : "5.13";
+        return Boolean.FALSE.equals(pauth) ? "4.19" : "5.13";
     }
 
     static boolean kernelOk(Boolean pauth) {
-        if (Boolean.FALSE.equals(pauth)) return kernelVersionOk(kernelRelease(), 4, 14);
+        if (Boolean.FALSE.equals(pauth)) return kernelVersionOk(kernelRelease(), 4, 19);
         // 5.13+, or a kernel with the prctl backported (Android 5.10 GKI). No key is
         // selected, so this process's key state does not change.
         try {

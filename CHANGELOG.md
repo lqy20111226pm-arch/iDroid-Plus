@@ -1,5 +1,30 @@
 # 更新日志
 
+## 1.61.0.26.12.12.01 code 49 — 2026-12-23
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.61.0.26.12.12.01`
+- versionCode：`49`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：并入 `upstream/main`（tiann/iDroid）自 code47 基线以来的 95 个提交，对齐到 v0.12.0；包含可选 iOS 锁屏离开与返回、imagent 按需启动、守护进程脏状态优先回收、kevent、IPC、线程、文件系统、sysctl、IOSurface 等路径的 copy_in/copy_out 加固，kill 权限按 XNU 语义校验，DeviceMotion 传感器跨刷新率保持活跃，高屏宽手机沉浸式选项，设置搜索纳入全部内置语言，GPU 共享堆纹理、固定 2D 视图、RGB10_420_2P 采样、深度附件与无绘制 Load 解析等修复，摄像头后置缩放跨视频格式保留，刘海双屏手机分栏状态栏恢复。
+- fork 保留：HomeKey 主页按键、CrashLog 崩溃记录、GlesProbe 探针、Ipsw 固件解析、UpdateApkProvider 更新提供者、MacExternalDisplay 外接显示，以及自定义机型选择、面板宽高与缓存成员落盘逻辑继续保留，未被上游覆盖。
+- 包名对齐：上游 `dev.idroid.panel` 源码目录、类引用、测试源码、脚本包名与 GPU socket 命名统一改写为本地 `dev.idroid.plus333`，与 manifest 包名和编译目录一致。
+- 资源并入：上游新增的 fil、bn、cs、hi、ms、nl、pl、ro、th、uk 等语言目录与 tv、媒体控制、后台音频等字符串随合并进入；既有 fork 译文、占位符规则与合规措辞保留，站点仓库链接继续指向本分叉。
+- 构建校验：App Java 与测试 Java 编译零 error，APK badging 为 `dev.idroid.plus333` versionCode 49 versionName `1.61.0.26.12.12.01`，原生 `arm64-v8a`；站点脚本 16 用例通过。
+- 未闭环：访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0 与 build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 对齐与签名。
+- Release APK：`idroid-1.61.0.26.12.12.01-code49.apk`，大小 80,488,078 字节，SHA-256 `d10ac7b1882b4c87cc7853d7526a68796cff240d06b359be87e2863e7c81ecd9`。
+- 源码归档：`iDroid-Plus-source-1.61.0.26.12.12.01-code49.zip`，大小 7,497,027 字节，SHA-256 `17911bf1d19404cd78a70910e74a4c0c4df853f882d264b18af813c07df54e66`。
+
 ## 1.60.1.12.22.03 code 48 — 2026-12-23
 
 ### 版本信息

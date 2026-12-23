@@ -67,7 +67,6 @@ final class PosterCache {
     }
 
     private static File[] children(File dir) throws IOException {
-        if (dir == null) return new File[0];
         File[] files = dir.equals(dir.getCanonicalFile()) ? dir.listFiles() : null;
         return files != null ? files : new File[0];
     }

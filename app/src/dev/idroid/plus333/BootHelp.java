@@ -4,7 +4,7 @@ package dev.idroid.plus333;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -25,11 +25,7 @@ final class BootHelp {
         button.setVisibility(View.GONE);
         button.setAllCaps(false);
         button.setTextColor(a.getColor(R.color.accent));
-        GradientDrawable buttonShape = new GradientDrawable();
-        buttonShape.setColor(a.getColor(R.color.card));
-        buttonShape.setCornerRadius(Math.round(16 * a.getResources().getDisplayMetrics().density));
-        button.setBackground(buttonShape);
-        button.setMinHeight(Math.round(44 * a.getResources().getDisplayMetrics().density));
+        button.setBackgroundTintList(ColorStateList.valueOf(a.getColor(R.color.card)));
         button.setOnClickListener(v -> inspect(shown));
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         int inset = Math.round(16 * a.getResources().getDisplayMetrics().density);

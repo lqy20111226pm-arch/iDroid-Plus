@@ -28,7 +28,6 @@ final class MicLink {
     private static final String DEMAND = "mic-demand.fifo";
     private final MainActivity panel;
     private volatile Thread worker;
-    private volatile boolean focused;
     private final Object gate = new Object();
     private FileDescriptor wakeWriter;  // guarded by gate
 
@@ -108,24 +107,17 @@ final class MicLink {
 
     void focus(boolean focused) {
         synchronized (gate) {
-            this.focused = focused;
-            boolean active = focused && enabled(panel) && Device.current(panel) == Device.PHONE;
-            if (!active) {
-                // 只通知旧线程退出，不立刻清空字段：线程在退出前复用，避免焦点快速切换时重复新建线程。
-                if (worker != null) worker.interrupt();
+            if (!focused || !enabled(panel) || Device.current(panel) != Device.PHONE) {
+                Thread old = worker;
+                worker = null;
+                if (old != null) old.interrupt();
+                // interrupt 不能保证唤醒 native poll。关闭写端让读端收到 POLLHUP。
                 close(wakeWriter);
                 wakeWriter = null;
             } else if (worker == null) {
-                Thread t = new Thread(this::serve, "mic-link");
-                worker = t;
-                try {
-                    t.start();
-                } catch (OutOfMemoryError oom) {
-                    worker = null;
-                    Log.w("MicLink", "Worker thread unavailable, microphone link disabled: " + oom.getMessage());
-                }
+                worker = new Thread(this::serve, "mic-link");
+                worker.start();
             }
-            gate.notifyAll();
         }
     }
 
@@ -163,33 +155,22 @@ final class MicLink {
         }
     }
 
-    // 线程常驻：失焦时在 gate 上等待，重新获焦后复用同一线程，不再随每次焦点切换新建。
-    private void serve() {
+    // 只有前台窗口读请求，录音设备随客体的输入周期启停。
+    private synchronized void serve() {
         Thread current = Thread.currentThread();
         try {
-            while (true) {
-                boolean interrupted = false;
-                synchronized (gate) {
-                    while (worker == current && !focused) {
-                        try {
-                            gate.wait();
-                        } catch (InterruptedException ie) {
-                            interrupted = true;
-                            break;
-                        }
-                    }
-                    if (worker != current || interrupted) break;
-                }
+            while (worker == current) {
                 try {
                     serveDemand();
+                    return;
                 } catch (InterruptedException e) {
                     break;
                 } catch (Exception e) {
-                    if (worker != current) break;
+                    if (worker != current || !available(panel)) break;
                     Log.w("MicLink", "Input unavailable, waiting for fresh demand: "
                             + e.getClass().getSimpleName());
-                    try { Thread.sleep(1000); } catch (InterruptedException ie) { break; }
                 }
+                try { Thread.sleep(1000); } catch (InterruptedException e) { break; }
             }
         } finally {
             synchronized (gate) {
@@ -233,11 +214,11 @@ final class MicLink {
             byte[] data = new byte[lead * 2];
             int fade = 0;
             long last = 0, nextCheck = 0;
-            while (worker == Thread.currentThread() && focused) {
+            while (worker == Thread.currentThread()) {
                 if (last == 0) {
                     // 空闲时只等待请求或失焦。
                     Os.poll(wait, -1);
-                    if (worker != Thread.currentThread() || !focused || wait[1].revents != 0) return;
+                    if (worker != Thread.currentThread() || wait[1].revents != 0) return;
                     if ((wait[0].revents & OsConstants.POLLIN) == 0) throw new IOException("Mic poll failed");
                 }
                 long now = SystemClock.elapsedRealtime();

@@ -62,7 +62,6 @@ final class WifiLink {
     private static final int COMMAND_BYTES = 16;
 
     private static final byte[] FALLBACK_SSID = "Android Wi-Fi".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] FALLBACK_CELL_SSID = "Android Cellular".getBytes(StandardCharsets.UTF_8);
     private static final byte[] FALLBACK_BSSID = {0x02, (byte) 0xd2, 0x7a, 0x00, 0x00, 0x02};
 
     private static final byte SEC_UNKNOWN = 0;
@@ -162,7 +161,6 @@ final class WifiLink {
         if (cm != null) {
             NetworkRequest req = new NetworkRequest.Builder()
                     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                    .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                     .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build();
             ConnectivityManager.NetworkCallback cb = createNetworkCallback(cm);
@@ -179,15 +177,13 @@ final class WifiLink {
             } catch (SecurityException ignored) {
             }
 
-            // Seed initial snapshot from the current active network if it is non-VPN:
-            // Wi-Fi first, cellular as the fallback transport.
+            // Seed initial snapshot from the current active network if it is non-VPN Wi-Fi.
             try {
                 Network cur = cm.getActiveNetwork();
                 if (cur != null) {
                     NetworkCapabilities caps = cm.getNetworkCapabilities(cur);
-                    if (caps != null && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-                            (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))) {
+                    if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
                         LinkProperties props = cm.getLinkProperties(cur);
                         synchronized (lock) {
                             if (started && !observedDuringSeed.contains(cur)) {
@@ -338,7 +334,6 @@ final class WifiLink {
     }
 
     private void onWifiAvailable(ConnectivityManager cm, Network network) {
-        if (network == null) return;
         synchronized (lock) {
             if (!started) return;
         }
@@ -422,39 +417,24 @@ final class WifiLink {
         publish();
     }
 
-    private static boolean isWifi(NetworkCapabilities caps) {
-        return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-    }
-
-    private static boolean isCellular(NetworkCapabilities caps) {
-        return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
-    }
-
-    // Prefer a validated Wi-Fi link, then any Wi-Fi link; cellular answers only where no
-    // Wi-Fi network is available at all, so the guest's en0 stays up on a phone that runs
-    // on mobile data.
     private NetEntry selectActiveWifiLocked(Network active) {
         if (wifiNetworks.isEmpty()) return null;
         if (active != null) {
             NetEntry e = wifiNetworks.get(active);
-            if (e != null && e.caps != null && (isWifi(e.caps) || isCellular(e.caps)))
+            if (e != null && e.caps != null && e.caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
                 return e;
         }
         List<Map.Entry<Network, NetEntry>> entries = new ArrayList<>(wifiNetworks.entrySet());
-        NetEntry wifiFallback = null;
-        NetEntry cellFallback = null;
+        NetEntry fallback = null;
         for (int i = entries.size() - 1; i >= 0; i--) {
             NetEntry e = entries.get(i).getValue();
-            if (e == null || e.caps == null) continue;
-            if (isWifi(e.caps)) {
-                if (e.caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return e;
-                if (wifiFallback == null) wifiFallback = e;
-            } else if (isCellular(e.caps)) {
-                if (e.caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return e;
-                if (cellFallback == null) cellFallback = e;
-            }
+            if (e == null || e.caps == null || !e.caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
+                continue;
+            if (e.caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                return e;
+            if (fallback == null) fallback = e;
         }
-        return wifiFallback != null ? wifiFallback : cellFallback;
+        return fallback;
     }
 
     @SuppressWarnings("deprecation")
@@ -549,7 +529,6 @@ final class WifiLink {
             caps = display.caps;
             props = display.props;
         }
-        boolean wifi = caps != null && isWifi(caps);
         boolean associated = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
         if (associated) powered = true;
 
@@ -557,7 +536,7 @@ final class WifiLink {
         int freq = 5180;
         int speed = 866;
         byte security = SEC_UNKNOWN;
-        byte[] ssidBytes = wifi ? FALLBACK_SSID : FALLBACK_CELL_SSID;
+        byte[] ssidBytes = FALLBACK_SSID;
         byte[] bssidBytes = FALLBACK_BSSID;
 
         // A system-wide query could return an unrelated default network.
@@ -595,12 +574,9 @@ final class WifiLink {
         byte[] mask4 = new byte[4];
         byte[] gw4 = new byte[4];
         if (associated && props != null) {
-            List<LinkAddress> addresses = props.getLinkAddresses() == null
-                    ? new ArrayList<>() : props.getLinkAddresses();
-            for (LinkAddress la : addresses) {
-                if (la == null) continue;
+            for (LinkAddress la : props.getLinkAddresses()) {
                 InetAddress addr = la.getAddress();
-                if (addr != null && addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
                     ip4 = addr.getAddress();
                     int prefix = Math.max(0, Math.min(32, la.getPrefixLength()));
                     int m = prefix == 0 ? 0 : (int) (0xffffffffL << (32 - prefix));
@@ -611,10 +587,7 @@ final class WifiLink {
                     break;
                 }
             }
-            List<RouteInfo> routes = props.getRoutes() == null
-                    ? new ArrayList<>() : props.getRoutes();
-            for (RouteInfo ri : routes) {
-                if (ri == null) continue;
+            for (RouteInfo ri : props.getRoutes()) {
                 InetAddress gw = ri.getGateway();
                 if (ri.isDefaultRoute() && gw instanceof Inet4Address) {
                     gw4 = gw.getAddress();

@@ -9,7 +9,6 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
@@ -26,9 +25,6 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -54,6 +50,7 @@ public final class SettingsActivity extends Activity {
 
     private Ui ui;
     private int WHITE, GREY, GREEN, RED;  // the palette (Ui), under the names the code reads
+    static final String SITE = "https://idroid.run";
     static final String SOURCE = "https://github.com/" + UpdateCheck.REPO;
 
     private static final String EXTRA_PAGE = "page";
@@ -92,7 +89,7 @@ public final class SettingsActivity extends Activity {
     private final BootDiagnostics diagnostics = new BootDiagnostics();
     private Dialogs.Modal crashes;
     private static final int REQUEST_LAN = 37;
-    private static final String LAN = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final String LAN = android.Manifest.permission.ACCESS_LOCAL_NETWORK;
     private TextView lanDetail, locationDetail;
     private DisplayManager displayManager;
     private android.content.SharedPreferences panelPrefs;
@@ -118,7 +115,7 @@ public final class SettingsActivity extends Activity {
             return;
         }
         if (page == Page.MAC_DESKTOP) {
-            String desc = describeDisplay(MacExternalDisplay.pickDisplay(this));
+            String desc = describeDisplay(ExternalDisplay.pickDisplay(this));
             if (!desc.equals(lastMacDisplayDesc)) render();
         }
     }
@@ -328,6 +325,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(ui.bg);
+        root.setFitsSystemWindows(true);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -364,13 +362,13 @@ public final class SettingsActivity extends Activity {
         ui.column(body);
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
-        drawBehindBars(root, bar, body);
 
         if (saved != null) {
             page = parsePage(saved.getString("page", Page.MAIN.name()));
             if (!available(page)) page = Page.MAIN;
             textAsset = saved.getString("text");
             showDesktopSetup = saved.getBoolean("desktop_setup", false);
+            homeQuery = saved.getString("home_query", "");
         } else {
             Intent intent = getIntent();
             if (intent != null && intent.hasExtra(EXTRA_PAGE)) {
@@ -404,6 +402,7 @@ public final class SettingsActivity extends Activity {
         out.putString("page", page.name());
         out.putString("text", textAsset);
         out.putBoolean("desktop_setup", showDesktopSetup);
+        if (page == Page.MAIN) out.putString("home_query", homeQuery);
     }
 
     private void goBack() {
@@ -495,71 +494,6 @@ public final class SettingsActivity extends Activity {
             }
         }
         return null;
-    }
-
-
-    /**
-     * 沉浸：窗口不再为系统栏让位，底色一直画到状态栏和导航栏底下。
-     *
-     * <p>标题栏让出状态栏的高度，所以它仍旧从状态栏下面开始；滚动区只在末尾留出导航栏的高度，
-     * 列表因此能滚到导航栏、手势条底下，最后一行不会被挡住。系统栏本身是透明的，图标颜色跟着
-     * 主题走：深色底白图标，浅色底黑图标。
-     */
-    private void drawBehindBars(LinearLayout root, LinearLayout bar, LinearLayout body) {
-        Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= 30) {
-            w.setDecorFitsSystemWindows(false);
-        } else {
-            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        }
-        w.setStatusBarColor(Color.TRANSPARENT);
-        w.setNavigationBarColor(Color.TRANSPARENT);
-        int bg = ui.bg;
-        boolean dark = (299 * ((bg >> 16) & 0xFF) + 587 * ((bg >> 8) & 0xFF) + 114 * (bg & 0xFF)) / 1000 < 128;
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = w.getInsetsController();
-            if (c != null) {
-                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                c.setSystemBarsAppearance(dark ? 0 : light, light);
-            }
-        } else {
-            int flags = w.getDecorView().getSystemUiVisibility();
-            if (Build.VERSION.SDK_INT >= 26 && !dark) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            } else {
-                flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-            }
-            w.getDecorView().setSystemUiVisibility(flags);
-        }
-
-        final int barLeft = bar.getPaddingLeft(), barTop = bar.getPaddingTop();
-        final int barRight = bar.getPaddingRight(), barBottom = bar.getPaddingBottom();
-        final int bodyLeft = body.getPaddingLeft(), bodyTop = body.getPaddingTop();
-        final int bodyRight = body.getPaddingRight(), bodyBottom = body.getPaddingBottom();
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int left, top, right, bottom;
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets status = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars());
-                Insets nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars());
-                Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout());
-                left = Math.max(nav.left, cutout.left);
-                top = Math.max(status.top, cutout.top);
-                right = Math.max(nav.right, cutout.right);
-                bottom = Math.max(nav.bottom, cutout.bottom);
-            } else {
-                left = insets.getStableInsetLeft();
-                top = insets.getStableInsetTop();
-                right = insets.getStableInsetRight();
-                bottom = insets.getStableInsetBottom();
-            }
-            bar.setPadding(barLeft + left, barTop + top, barRight + right, barBottom);
-            body.setPadding(bodyLeft, bodyTop, bodyRight, bodyBottom + bottom);
-            return insets;
-        });
-        root.requestApplyInsets();
     }
 
     private void render() {
@@ -656,15 +590,7 @@ public final class SettingsActivity extends Activity {
             desktopDetail = ui.leadingRow(g, R.drawable.ic_ui_home_desktop, neutral,
                     getString(R.string.mac_desktop_title), desktopSummary(), null,
                     v -> go(Page.MAC_DESKTOP));
-        // The picker is the iPhones': an iPad, a Mac and a watch are the app's own models, with
-        // their system and firmware fixed (the picker's list holds no such models anyway).
-        if (current == Device.PHONE)
-            ui.leadingRow(g, R.drawable.ic_ui_home_device, neutral,
-                    getString(R.string.settings_iphone_model),
-                    current.name + " · " + getString(R.string.settings_iphone_model_detail),
-                    null, v -> choosePhone());
         ui.leadingRow(g, R.drawable.ic_ui_home_display, neutral,
-
                 getString(R.string.settings_cat_display), null, null, v -> go(Page.DISPLAY));
         if (available(Page.CONTROLS))
             ui.leadingRow(g, R.drawable.ic_ui_home_controls, neutral,
@@ -705,7 +631,7 @@ public final class SettingsActivity extends Activity {
         box.setTag("home_search");
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(dp(14), 0, dp(14), 0);
+        box.setPadding(dp(14), dp(6), dp(14), dp(6));
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         bg.setCornerRadius(dp(24));
@@ -740,8 +666,10 @@ public final class SettingsActivity extends Activity {
         });
         box.addView(query, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
+        box.setMinimumHeight(dp(48));
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(4);
         params.bottomMargin = dp(10);
         body.addView(box, params);
@@ -818,7 +746,7 @@ public final class SettingsActivity extends Activity {
     private java.util.List<android.content.res.Resources> searchLocaleResources() {
         if (searchLocaleResources == null) {
             searchLocaleResources = new java.util.ArrayList<>();
-            String[] tags = {"en", "tr", "ja", "zh", "zh-Hant", "in", "ko", "ru"};
+            String[] tags = {"ar", "bn", "cs", "de", "en", "es", "fil", "fr", "hi", "in", "ja", "ko", "ms", "nl", "pl", "ro", "ru", "th", "tr", "uk", "vi", "zh", "zh-Hant"};
             android.content.res.Configuration base =
                     new android.content.res.Configuration(getResources().getConfiguration());
             for (String tag : tags) {
@@ -919,8 +847,10 @@ public final class SettingsActivity extends Activity {
     /** Localized row summaries are searchable even when their translations add no English keywords. */
     private int searchSummaryRes(int titleRes) {
         int summaryRes = 0;
-        if (titleRes == R.string.phone_pixel_perfect) summaryRes = R.string.phone_pixel_perfect_detail;
+        if (titleRes == R.string.phone_immersive) summaryRes = R.string.phone_immersive_detail;
+        else if (titleRes == R.string.phone_pixel_perfect) summaryRes = R.string.phone_pixel_perfect_detail;
         else if (titleRes == R.string.settings_dynamic_island) summaryRes = R.string.settings_dynamic_island_detail;
+        else if (titleRes == R.string.settings_lock_screen) summaryRes = R.string.settings_lock_screen_detail;
         else if (titleRes == R.string.safe_start) summaryRes = R.string.safe_detail;
         else if (titleRes == R.string.settings_delete_system) summaryRes = R.string.settings_delete_system_detail;
         else if (titleRes == R.string.settings_serial) summaryRes = R.string.settings_serial_detail;
@@ -1126,6 +1056,10 @@ public final class SettingsActivity extends Activity {
             indexSetting(R.string.phone_quality,
                     "quality render scale resolution 画质 渲染 分辨率", Page.DISPLAY,
                     R.drawable.ic_ui_home_display, indigo);
+            indexSetting(R.string.phone_immersive,
+                    "tall screen immersive tall screen aspect black bars vertical room "
+                            + searchTranslations(R.string.phone_immersive_detail),
+                    Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
             indexSetting(R.string.phone_pixel_perfect,
                     "pixel perfect alignment 像素 精确 对齐", Page.DISPLAY,
                     R.drawable.ic_ui_home_display, indigo);
@@ -1141,6 +1075,10 @@ public final class SettingsActivity extends Activity {
                         "dynamic island notch " + searchTranslations(islandRes),
                         R.drawable.ic_ui_home_display, indigo);
             }
+            indexSetting(R.string.settings_lock_screen,
+                    "lock screen cover sheet passcode wake sleep side button return entry "
+                            + "锁屏 锁定 密码 唤醒 返回 进入 鎖定畫面 密碼",
+                    Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
             indexSetting(R.string.panel_guest,
                     "guest brightness dim 客户 访客 调光", Page.DISPLAY,
                     R.drawable.ic_ui_home_display, indigo);
@@ -1313,6 +1251,9 @@ public final class SettingsActivity extends Activity {
                         R.drawable.ic_ui_home_hardware, blue);
             }
             if (ios) {
+                indexSetting(R.string.settings_background_audio,
+                        "background audio music playback media controls lock screen 后台 听歌 音乐 播放 锁屏", Page.HARDWARE,
+                        R.drawable.ic_ui_home_hardware, blue);
                 indexSetting(R.string.settings_privilege,
                         "privilege shizuku root adb 权限 提权", Page.HARDWARE,
                         R.drawable.ic_ui_home_hardware, blue);
@@ -1393,6 +1334,9 @@ public final class SettingsActivity extends Activity {
         indexSetting(R.string.settings_beta,
                 "beta test pre release 测试版 预览版", Page.ABOUT,
                 R.drawable.ic_ui_home_update, orange);
+        indexSetting(R.string.about_site,
+                "website site web 网站 官网", Page.ABOUT,
+                R.drawable.ic_ui_home_update, orange);
         indexSetting(R.string.about_source,
                 "source code github 源代码 源码 仓库", Page.ABOUT,
                 R.drawable.ic_ui_home_update, orange);
@@ -1470,13 +1414,6 @@ public final class SettingsActivity extends Activity {
         if ((current == Device.PHONE && current.installed(this)) || current == Device.WATCH) g = group(null);
         if (current == Device.PHONE && current.installed(this))
             row(g, getString(R.string.safe_start), getString(R.string.safe_detail), v -> safeStart());
-        if (current.ios() && current.installed(this)) {
-            // What the Home Screen hides: the Setup Assistant is gone through once and never
-            // again, so a boot into it is a thing to ask for, with the data left where it is.
-            LinearLayout setup = current == Device.PHONE ? g : group(null);
-            row(setup, getString(R.string.settings_assistant), getString(R.string.settings_assistant_detail),
-                    v -> reopenSetup());
-        }
         if (current == Device.WATCH) {
             // On a wrist by default: a watch on its charger shows Nightstand mode when left alone.
             boolean on = BatteryLink.watchOnCharger(this);
@@ -1624,15 +1561,22 @@ public final class SettingsActivity extends Activity {
         LinearLayout g;
         if (Device.current(this) == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE);
-            int[] defaults = PhoneDisplay.defaults(this);
-            PhoneDisplay display = Device.phoneDisplay(this, prefs.getInt(PhoneDisplay.WIDTH, defaults[0]),
-                    prefs.getInt(PhoneDisplay.SCALE, defaults[1]));
+            PhoneDisplay display = Device.phoneDisplay(this, prefs.getInt(PhoneDisplay.WIDTH, 390),
+                    prefs.getInt(PhoneDisplay.SCALE, 3));
             phoneDisplay = display;
             LinearLayout screen = group(getString(R.string.phone_display));
             phoneZoomDetail = row(screen, getString(R.string.phone_zoom), pointsLabel(display.requestedWidth, display),
                     v -> chooseDisplay(prefs, display, true));
             row(screen, getString(R.string.phone_quality), qualityLabel(display),
                     v -> chooseDisplay(prefs, display, false));
+            ui.switchRow(screen, getString(R.string.phone_immersive),
+                    getString(R.string.phone_immersive_detail),
+                    prefs.getBoolean(PhoneDisplay.IMMERSIVE, false),
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(PhoneDisplay.IMMERSIVE, checked).apply();
+                        hint = getString(R.string.phone_next_boot);
+                        render();
+                    });
             // The default is worth knowing only while these still are; a choice just made says what it takes.
             ui.footer(screen, hint != null ? hint : getString(R.string.display_next_boot));
             ui.switchRow(group(null), getString(R.string.phone_pixel_perfect),
@@ -1656,6 +1600,11 @@ public final class SettingsActivity extends Activity {
                 });
             });
             ui.footer(islandGroup, getString(R.string.settings_dynamic_island_detail));
+            ui.switchRow(group(null), getString(R.string.settings_lock_screen),
+                    getString(R.string.settings_lock_screen_detail),
+                    panelPrefs.getBoolean(LockScreen.LOCK_PREF, false),
+                    (button, checked) -> panelPrefs.edit()
+                            .putBoolean(LockScreen.LOCK_PREF, checked).apply());
         }
         g = group(getString(R.string.panel_brightness));
         android.widget.SeekBar brightness = new android.widget.SeekBar(this);
@@ -1703,18 +1652,6 @@ public final class SettingsActivity extends Activity {
         ui.row(rate, getString(R.string.settings_refresh), getString(refresh.detail),
                 R.string.settings_refresh_help, v -> chooseRefreshMode(refresh));
         ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
-        Gpu.RenderMode renderMode = Gpu.RenderMode.current(this);
-        LinearLayout gfx = group(null);
-        ui.row(gfx, getString(R.string.settings_graphics_mode), getString(renderMode.detail),
-                v -> chooseRenderMode(renderMode));
-        boolean softwareCompat = Gpu.softwareCompat(this);
-        ui.switchRow(gfx, getString(R.string.settings_software_compat),
-                getString(R.string.settings_software_compat_detail), softwareCompat,
-                (button, checked) -> {
-                    Gpu.saveSoftwareCompat(this, checked);
-                    button.post(this::render);
-                });
-        ui.footer(gfx, Device.current(this).words(getString(R.string.display_next_boot)));
         if (Gpu.cpuChosen(this)) {
             // Chosen in the guide, where the GPU could not draw for iOS: turned off from here.
             final TextView zoomDetail = phoneZoomDetail;
@@ -1809,7 +1746,7 @@ public final class SettingsActivity extends Activity {
         }
         if (current == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
-            boolean rightHome = prefs.getBoolean(MainActivity.RIGHT_EDGE_HOME, false);
+            boolean rightHome = prefs.getBoolean(MainActivity.RIGHT_EDGE_HOME, true);
             ui.switchRow(g, getString(R.string.settings_right_edge_home),
                     getString(rightHome ? R.string.settings_right_edge_home_on : R.string.settings_right_edge_home_off),
                     rightHome, (button, checked) -> {
@@ -1885,10 +1822,9 @@ public final class SettingsActivity extends Activity {
     private void hardware() {
         title.setText(R.string.settings_cat_hardware);
         Device current = Device.current(this);
-        LinearLayout g;
+        android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
+        LinearLayout g = current.ios() ? group(null) : null;
         if (current == Device.PHONE) {
-            g = group(null);
-            android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             ui.switchRow(g, getString(R.string.settings_camera), getString(R.string.settings_camera_detail),
                     prefs.getBoolean(CameraLink.ENABLED, true),
                     (button, checked) -> prefs.edit().putBoolean(CameraLink.ENABLED, checked).apply());
@@ -1911,10 +1847,18 @@ public final class SettingsActivity extends Activity {
                             : R.string.settings_audio_effects_off), on,
                     (button, checked) -> {
                         prefs.edit().putBoolean(MainActivity.AUDIO_EFFECTS, checked).apply();
+                        BackgroundService.audioSettingsChanged();
                         button.post(this::render);
                     });
         }
-        if (Device.current(this).ios()) {
+        if (current.ios()) {
+            ui.switchRow(g, getString(R.string.settings_background_audio),
+                    getString(R.string.settings_background_audio_detail),
+                    prefs.getBoolean(BackgroundService.BACKGROUND_AUDIO, false),
+                    (button, checked) -> {
+                        prefs.edit().putBoolean(BackgroundService.BACKGROUND_AUDIO, checked).apply();
+                        BackgroundService.audioSettingsChanged();
+                    });
             LinearLayout priv = group(null);
             ui.row(priv, getString(R.string.settings_privilege), privilegeStatusText(),
                     R.string.settings_privilege_help, v -> choosePrivilegeMode());
@@ -1976,16 +1920,6 @@ public final class SettingsActivity extends Activity {
         String[] labels = AppLanguage.guestLabels(this);
         ui.choose(getString(R.string.settings_language_guest), labels, AppLanguage.guestSelected(this), which -> {
             AppLanguage.saveGuest(this, AppLanguage.TAGS[which]);
-            render();
-        });
-    }
-
-    private void chooseRenderMode(Gpu.RenderMode current) {
-        Gpu.RenderMode[] modes = Gpu.RenderMode.values();
-        String[] labels = new String[modes.length];
-        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
-        ui.choose(getString(R.string.settings_graphics_mode), labels, current.ordinal(), which -> {
-            modes[which].save(this);
             render();
         });
     }
@@ -2081,11 +2015,13 @@ public final class SettingsActivity extends Activity {
             item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             item.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             item.setContentDescription(labels[i]);
-            item.setTextColor(i == current ? ui.bg : ui.textSecondary);
+            item.setTextColor(i == current ? ui.onAccent : ui.textSecondary);
             android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
                     ColorStateList.valueOf(rippleColor), null,
                     new android.graphics.drawable.ColorDrawable(Color.WHITE));
             item.setBackground(ripple);
+            item.setPadding(dp(6), dp(8), dp(6), dp(8));
+            item.setMinimumHeight(dp(34));
             item.setOnClickListener(v -> {
                 if (ThemePrefs.mode(this) == mode || !thumb.isEnabled()) return;
                 thumb.setEnabled(false);
@@ -2099,27 +2035,45 @@ public final class SettingsActivity extends Activity {
             items[i] = item;
 
             LinearLayout.LayoutParams itemParams =
-                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            itemParams.gravity = Gravity.CENTER_VERTICAL;
             itemParams.leftMargin = i == 0 ? 0 : dp(2);
             itemParams.rightMargin = i == labels.length - 1 ? 0 : dp(2);
             labelRow.addView(item, itemParams);
         }
         segments.addView(labelRow, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_VERTICAL));
 
-        segments.post(() -> {
-            if (current < 0 || current >= items.length) return;
-            View selected = items[current];
-            android.view.ViewGroup.LayoutParams lp = thumb.getLayoutParams();
-            lp.width = selected.getWidth();
-            lp.height = selected.getHeight();
-            thumb.setLayoutParams(lp);
-            thumb.setX(selected.getLeft());
+        segments.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b,
+                                       int ol, int ot, int or, int ob) {
+                if (current < 0 || current >= items.length) {
+                    segments.removeOnLayoutChangeListener(this);
+                    return;
+                }
+                View selected = items[current];
+                if (selected.getWidth() > 0 && selected.getHeight() > 0) {
+                    segments.removeOnLayoutChangeListener(this);
+                    int innerHeight = labelRow.getHeight()
+                            - labelRow.getPaddingTop() - labelRow.getPaddingBottom();
+                    android.view.ViewGroup.LayoutParams lp = thumb.getLayoutParams();
+                    lp.width = selected.getWidth();
+                    lp.height = Math.max(selected.getHeight(), innerHeight);
+                    pill.setCornerRadius(lp.height / 2f);
+                    track.setCornerRadius(segments.getHeight() / 2f);
+                    thumb.setLayoutParams(lp);
+                    thumb.setX(selected.getLeft());
+                }
+            }
         });
 
+        segments.setMinimumHeight(dp(40));
         LinearLayout.LayoutParams trackParams =
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
         trackParams.topMargin = dp(12);
         box.addView(segments, trackParams);
         ui.addGroupItem(card, box);
@@ -2133,9 +2087,14 @@ public final class SettingsActivity extends Activity {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.2f))
                 .start();
         android.view.ViewGroup.LayoutParams lp = thumb.getLayoutParams();
-        if (lp.width != target.getWidth() || lp.height != target.getHeight()) {
+        View row = target.getParent() instanceof View ? (View) target.getParent() : null;
+        int fullHeight = row != null
+                ? row.getHeight() - row.getPaddingTop() - row.getPaddingBottom()
+                : target.getHeight();
+        int targetHeight = Math.max(target.getHeight(), fullHeight);
+        if (lp.width != target.getWidth() || lp.height != targetHeight) {
             lp.width = target.getWidth();
-            lp.height = target.getHeight();
+            lp.height = targetHeight;
             thumb.setLayoutParams(lp);
         }
     }
@@ -2143,7 +2102,7 @@ public final class SettingsActivity extends Activity {
     private void animateThemeText(TextView[] items, int selected) {
         for (int i = 0; i < items.length; i++) {
             final TextView item = items[i];
-            int target = i == selected ? ui.bg : ui.textSecondary;
+            int target = i == selected ? ui.onAccent : ui.textSecondary;
             android.animation.ValueAnimator color = android.animation.ValueAnimator.ofArgb(
                     item.getCurrentTextColor(), target);
             color.setDuration(130);
@@ -2241,7 +2200,7 @@ public final class SettingsActivity extends Activity {
         edit.setBackground(fieldBg);
         edit.setOnFocusChangeListener((v, focused) -> fieldBg.setStroke(
                 Math.max(1, dp(1)), focused ? accent : ui.line));
-        edit.setPadding(dp(14), 0, dp(14), 0);
+        edit.setPadding(dp(14), dp(8), dp(14), dp(8));
         edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -2252,7 +2211,8 @@ public final class SettingsActivity extends Activity {
             edit.setText(current);
             edit.setSelection(current.length());
         }
-        inputRow.addView(edit, new LinearLayout.LayoutParams(0, dp(50), 1f));
+        edit.setMinimumHeight(dp(50));
+        inputRow.addView(edit, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button random = new Button(this);
         random.setAllCaps(false);
@@ -2262,16 +2222,16 @@ public final class SettingsActivity extends Activity {
         random.setTextColor(accent);
         random.setMinWidth(0);
         random.setMinimumWidth(0);
-        random.setMinHeight(0);
-        random.setMinimumHeight(0);
-        random.setPadding(dp(12), 0, dp(12), 0);
+        random.setMinHeight(dp(50));
+        random.setMinimumHeight(dp(50));
+        random.setPadding(dp(12), dp(8), dp(12), dp(8));
         random.setGravity(Gravity.CENTER);
         random.setStateListAnimator(null);
         GradientDrawable randomBg = new GradientDrawable();
         randomBg.setColor(ui.card);
         randomBg.setCornerRadius(dp(8));
         random.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), randomBg, randomBg));
+                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), randomBg, null));
         random.setOnClickListener(v -> {
             String generated = Kernel.randomSerial();
             edit.setError(null);
@@ -2279,7 +2239,7 @@ public final class SettingsActivity extends Activity {
             edit.setSelection(generated.length());
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(50));
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rlp.leftMargin = dp(10);
         inputRow.addView(random, rlp);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
@@ -2512,6 +2472,7 @@ public final class SettingsActivity extends Activity {
 
     /** A width in points, or Auto (fit to this screen's real resolution without supersampling). */
     private String pointsLabel(int requested, PhoneDisplay current) {
+        if (requested == PhoneDisplay.IPHONE_14) return getString(R.string.phone_points_iphone14);
         if (requested == PhoneDisplay.AUTO) {
             if (Gpu.cpuChosen(this)) {
                 PhoneDisplay cpuFit = Device.phoneDisplay(this, PhoneDisplay.AUTO, 2);
@@ -2541,9 +2502,10 @@ public final class SettingsActivity extends Activity {
     private void chooseDisplay(android.content.SharedPreferences prefs, PhoneDisplay current, boolean zoom) {
         int[] choices;
         if (zoom) {
-            choices = new int[PhoneDisplay.WIDTHS.length + 1];
+            choices = new int[PhoneDisplay.WIDTHS.length + 2];
             choices[0] = PhoneDisplay.AUTO;
-            System.arraycopy(PhoneDisplay.WIDTHS, 0, choices, 1, PhoneDisplay.WIDTHS.length);
+            choices[1] = PhoneDisplay.IPHONE_14;
+            System.arraycopy(PhoneDisplay.WIDTHS, 0, choices, 2, PhoneDisplay.WIDTHS.length);
         } else {
             choices = new int[]{2, 3, PhoneDisplay.AUTO};
         }
@@ -2584,7 +2546,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private String desktopSummary() {
-        Display ext = MacExternalDisplay.pickDisplay(this);
+        Display ext = ExternalDisplay.pickDisplay(this);
         if (ext != null) return getString(R.string.mac_desktop_summary_connected, describeDisplay(ext));
         MacDesktop.Config cfg = MacDesktopPrefs.load(this);
         if (!cfg.enabled) return getString(R.string.mac_desktop_summary_off);
@@ -2598,7 +2560,7 @@ public final class SettingsActivity extends Activity {
         java.util.Set<MacDesktop.VideoCodec> availableCodecs = cfg.mode.usesScrcpy()
                 ? MacDesktopPrefs.availableVideoCodecs() : java.util.Collections.emptySet();
         int[] dm = currentTargetDisplayMetrics();
-        Display ext = MacExternalDisplay.pickDisplay(this);
+        Display ext = ExternalDisplay.pickDisplay(this);
         lastMacDisplayDesc = describeDisplay(ext);
         boolean devOn = Setup.developerOptions(this);
         boolean adbOn = MacDesktopPrefs.isUsbDebuggingEnabled(this);
@@ -2795,7 +2757,7 @@ public final class SettingsActivity extends Activity {
     /** Secondary button placed inside a card (#1C1C1E): use black background so it stands out. */
     private Button cardButton(LinearLayout parent, String label, View.OnClickListener click) {
         Button b = ui.button(parent, label, click);
-        ui.flat(b);
+        b.setBackgroundTintList(ColorStateList.valueOf(ui.bg));
         return b;
     }
 
@@ -2868,7 +2830,7 @@ public final class SettingsActivity extends Activity {
             pill.setSingleLine(true);
             pill.setTextSize(11);
             pill.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            pill.setTextColor(active ? Color.BLACK : GREY);
+            pill.setTextColor(active ? ui.onAccent : GREY);
             pill.setPadding(dp(7), dp(4), dp(7), dp(4));
             if (active) {
                 GradientDrawable pillBg = new GradientDrawable();
@@ -3155,50 +3117,6 @@ public final class SettingsActivity extends Activity {
     }
 
     private boolean startingSafe;
-    private boolean reopeningSetup;
-
-    /**
-     * Asks fwprep to clear the Setup Assistant claim (Kernel.reopenSetup), then that is all —
-     * the next start goes through the activation screens. The apps and files stay.
-     */
-    private void reopenSetup() {
-        if (reopeningSetup || deleting) return;
-        if (DownloadService.running()) {
-            android.widget.Toast.makeText(this, R.string.settings_device_busy, android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (Installer.busy()) {
-            android.widget.Toast.makeText(this, Installer.busyMessage(), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        Device d = Device.current(this);
-        Dialogs.builder(this)
-                .setTitle(getString(R.string.settings_assistant_confirm, d.name))
-                .setMessage(R.string.settings_assistant_keep)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    if (reopeningSetup || deleting) return;
-                    reopeningSetup = true;
-                    final android.content.Context app = getApplicationContext();
-                    new Thread(() -> {
-                        boolean done = false;
-                        try {
-                            done = Kernel.reopenSetup(app);
-                        } catch (java.io.IOException | RuntimeException e) {
-                            android.util.Log.w("iDroid", "cannot reopen the Setup Assistant", e);
-                        }
-                        boolean ok = done;
-                        runOnUiThread(() -> {
-                            reopeningSetup = false;
-                            if (isDestroyed() || isFinishing()) return;
-                            android.widget.Toast.makeText(this,
-                                    ok ? R.string.settings_assistant_done : R.string.settings_assistant_failed,
-                                    android.widget.Toast.LENGTH_LONG).show();
-                            render();
-                        });
-                    }, "reopen guest setup").start();
-                }).show();
-    }
 
     private void safeStart() {
         if (startingSafe || deleting) return;
@@ -3239,52 +3157,6 @@ public final class SettingsActivity extends Activity {
                         });
                     }, "safe boot").start();
                 }).show();
-    }
-
-    // ---- the phone the picker chooses (Device.MODELS, assets/ipsw.txt) ----
-
-    private void choosePhone() {
-        Device now = Device.current(this);
-        String[] labels = new String[Device.MODELS.length];
-        for (int i = 0; i < Device.MODELS.length; i++) {
-            String[] m = Device.MODELS[i];
-            labels[i] = m[1] + "  " + m[0] + (m[0].equals(now.model) ? "  ·当前" : "")
-                    + (Ipsw.has(this, m[0]) ? "" : "  ·无固件");
-        }
-        Dialogs.builder(this)
-                .setTitle(R.string.settings_iphone_model)
-                .setItems(labels, (d, which) -> chooseVersion(Device.MODELS[which][0]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void chooseVersion(String model) {
-        java.util.List<Ipsw.Entry> versions = Ipsw.of(this, model);
-        if (versions.isEmpty()) {
-            android.widget.Toast.makeText(this, R.string.settings_iphone_no_firmware,
-                    android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        versions.sort((a, b) -> {
-            int[] x = Ipsw.version(a.version), y = Ipsw.version(b.version);
-            for (int i = 0; i < 3; i++) if (x[i] != y[i]) return Integer.compare(y[i], x[i]);
-            return 0;
-        });
-        String[] labels = new String[versions.size()];
-        for (int i = 0; i < versions.size(); i++) labels[i] = versions.get(i).label();
-        Dialogs.builder(this)
-                .setTitle(model)
-                .setItems(labels, (d, which) -> {
-                    Ipsw.Entry e = versions.get(which);
-                    Device.selectPhone(getApplicationContext(), model, e.version, e.build, e.bytes, e.url);
-                    android.widget.Toast.makeText(this,
-                            getString(R.string.settings_iphone_switch, model + " · " + e.version),
-                            android.widget.Toast.LENGTH_LONG).show();
-                    openMainActivity();
-                    finish();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
     }
 
     private void openMainActivity() {
@@ -3348,7 +3220,7 @@ public final class SettingsActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         head.addView(icon, new LinearLayout.LayoutParams(dp(88), dp(88)));
-        TextView name = label(head, getString(R.string.app_name), 24, WHITE);
+        TextView name = label(head, "iDroid", 24, WHITE);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setPadding(0, dp(10), 0, 0);
         name.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -3374,6 +3246,7 @@ public final class SettingsActivity extends Activity {
         ui.footer(g, getString(R.string.settings_beta_note));
         paragraph(getString(R.string.about_body));
         g = group(null);
+        row(g, getString(R.string.about_site), "idroid.run", v -> UpdateCheck.open(this, SITE));
         row(g, getString(R.string.about_source), "github.com/" + UpdateCheck.REPO, v -> UpdateCheck.open(this, SOURCE));
         row(g, getString(R.string.about_releases), null, v -> UpdateCheck.open(this, SOURCE + "/releases"));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));

@@ -56,8 +56,6 @@ final class LogShare {
             tail(out, PREVIOUS, new File(home, PREVIOUS), PREVIOUS_BYTES);
             logcat(out);
             for (String d : CRASH_DIRS) crashReports(out, new File(home, d));
-            // This app's own uncaught-exception records (CrashLog), beside the iOS crash reports.
-            appCrashReports(out, new File(c.getFilesDir(), "crashes"));
         });
     }
 
@@ -356,14 +354,5 @@ final class LogShare {
         String prefix = "crash/" + dir.getParentFile().getParentFile().getParentFile().getName() + "/";  // mobile/, root/
         for (int i = 0; i < Math.min(files.length, CRASH_REPORTS); i++)
             tail(out, prefix + files[i].getName(), files[i], CRASH_TAIL);
-    }
-
-    /** This app's own uncaught-exception records written by CrashLog. */
-    private static void appCrashReports(ZipOutputStream out, File dir) throws IOException {
-        File[] files = dir.listFiles(File::isFile);
-        if (files == null || files.length == 0) return;
-        Arrays.sort(files, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-        for (int i = 0; i < Math.min(files.length, CRASH_REPORTS); i++)
-            tail(out, "app-crash/" + files[i].getName(), files[i], CRASH_TAIL);
     }
 }

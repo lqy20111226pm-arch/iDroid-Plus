@@ -77,7 +77,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.22.03`、versionCode `48`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮补齐各语言界面译文并统一关于页合规措辞，上游代码基线沿用 code47；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.61.0.26.12.12.01`、versionCode `49`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 v0.12 提交并对齐源码包名，fork 专属类与自定义机型逻辑保留；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |
@@ -149,7 +149,7 @@ the feedback plug-in. No USB takeover or root is needed.
 
 ### Running in Docker
 
-You can also run iDroid on an `arm64` Linux host (Linux 5.13+) or an Apple Silicon Mac
+You can also run iOS with iDroid on an `arm64` Linux host (Linux 5.13+) or an Apple Silicon Mac
 (via OrbStack, Docker Desktop, or Colima) with at least 8 GB of RAM available to Docker
 (on macOS, allocate at least 8 GB to the Docker VM) and ~40 GB free disk:
 

@@ -176,7 +176,7 @@ final class BluetoothPairing extends BroadcastReceiver {
                 stop();
                 return;
             }
-            if (!selected.createBond()) stop();
+            if (!selected.createBond(BluetoothDevice.TRANSPORT_BREDR)) stop();
         } catch (ErrnoException | RuntimeException unavailable) {
             stop();
         }
@@ -342,7 +342,6 @@ final class BluetoothPairing extends BroadcastReceiver {
         if (car != null) return car.peer.equals(bonded) && Kernel.carPlayBluetooth() && car.keySize() >= 0;
         if (Build.VERSION.SDK_INT >= 37)
             return bonded.getBondStatus(BluetoothDevice.TRANSPORT_BREDR) != null;
-
         // Older releases have no transport-specific bond query. For a
         // dual-mode peer require a Classic link observed in this window.
         return bonded.getType() == BluetoothDevice.DEVICE_TYPE_CLASSIC || window.sawClassicLink(bonded);

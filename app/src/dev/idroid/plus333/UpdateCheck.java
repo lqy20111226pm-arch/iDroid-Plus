@@ -17,7 +17,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -25,10 +24,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 /**
  * New versions of the app: the project's latest release on GitHub (drafts and pre-releases
@@ -47,7 +42,8 @@ import java.util.concurrent.TimeUnit;
  * Where the site's answer is not read, the API is asked all the same.
  */
 final class UpdateCheck {
-    static final String REPO = "lqy20111226pm-arch/iDroid-Plus";
+    static final String REPO = UpdateSite.REPO;
+    // Gone to where the site's answer is not read: with a count of answers to an address.
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/";
     static final String BETA_TAG = UpdateSite.BETA_TAG;  // the pre-release apk.yml keeps at the latest beta build
     private static final String PREFS = "update", SKIPPED = "skipped", LATER = "later-version", LATER_UNTIL = "later-until",
@@ -58,16 +54,6 @@ final class UpdateCheck {
     // (a configuration change at the start) loses its dialog, and the new one shows it again.
     private static Release pending;
     private static java.lang.ref.WeakReference<Activity> showOn = new java.lang.ref.WeakReference<>(null);
-    private static final ExecutorService CHECK_POOL = pool("update-check");
-    private static final ExecutorService DOWNLOAD_POOL = pool("update-download");
-
-    private static ExecutorService pool(String name) {
-        return new ThreadPoolExecutor(0, 2, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), runnable -> {
-            Thread t = new Thread(runnable, name);
-            t.setDaemon(true);
-            return t;
-        });
-    }
 
     /**
      * A release: its version ("0.3", no "v"; a beta build's as scripts/build-apk.sh names it,
@@ -130,19 +116,19 @@ final class UpdateCheck {
         prefs(c).edit().putBoolean(BETA, on).apply();
     }
 
-    /** Asks GitHub on a shared daemon thread; the answer comes on the main thread. */
+    /** Asks GitHub on a thread of its own; the answer comes on the main thread. */
     static void check(Context c, Result result) {
         final String current = currentVersion(c);
         final boolean chinese = AppLanguage.locale(c).getLanguage().equals("zh");
         final boolean beta = beta(c);
         Handler main = new Handler(Looper.getMainLooper());
-        Runnable task = () -> {
+        new Thread(() -> {
             Release newer = null;
             String error = null;
             boolean ofApi = false;
             try {
                 newer = site(c, current, chinese, beta);
-            } catch (Throwable e) {
+            } catch (IOException | RuntimeException e) {
                 // Not read, or not there: the API then, where the count of answers to an address may be used up.
                 ofApi = true;
                 android.util.Log.w("iDroid", "update check: the site's answer is not read (" + e + "); the API is asked");
@@ -160,13 +146,7 @@ final class UpdateCheck {
             final Release n = newer;
             final String err = error;
             main.post(() -> result.done(n, err));
-        };
-        try {
-            CHECK_POOL.execute(task);
-        } catch (Throwable t) {
-            android.util.Log.w("iDroid", "update check: worker unavailable (" + t + ")");
-            main.post(() -> result.done(null, reason(t)));
-        }
+        }, "update-check").start();
     }
 
     /**
@@ -250,9 +230,7 @@ final class UpdateCheck {
         try {
             int code = h.getResponseCode();
             if (code != 302 && code != 301 && code != 307) throw new IOException("HTTP " + code);
-            String location = h.getHeaderField("Location");
-            if (location == null || location.isEmpty()) throw new IOException("release redirect has no location");
-            return location;
+            return h.getHeaderField("Location");
         } finally {
             h.disconnect();
         }
@@ -340,9 +318,6 @@ final class UpdateCheck {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10_000);
         h.setReadTimeout(15_000);
-        h.setInstanceFollowRedirects(true);
-        h.setRequestProperty("Cache-Control", "no-cache");
-        h.setRequestProperty("Pragma", "no-cache");
         h.setRequestProperty("User-Agent", "iDroid/" + current);  // github.com answers 403 to a request without one
         return h;
     }
@@ -378,7 +353,7 @@ final class UpdateCheck {
      */
     private static final class Limited extends Exception { }
 
-    private static String reason(Throwable e) {
+    private static String reason(Exception e) {
         return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
@@ -402,7 +377,7 @@ final class UpdateCheck {
             // Answered (a button, or back): not shown again in this process.
             b.setPositiveButton(R.string.update_download, (d, w) -> {
                 pending = null;
-                download(a, r);
+                open(a, r.download);
             });
             b.setOnCancelListener(d -> pending = null);
             b.setNegativeButton(R.string.update_later, (d, w) -> {
@@ -421,7 +396,7 @@ final class UpdateCheck {
                 });
             }
         } else {
-            b.setPositiveButton(R.string.update_download, (d, w) -> download(a, r));
+            b.setPositiveButton(R.string.update_download, (d, w) -> open(a, r.download));
             b.setNegativeButton(R.string.update_later, null);
             b.setNeutralButton(R.string.update_page, (d, w) -> open(a, r.page));
         }
@@ -442,67 +417,6 @@ final class UpdateCheck {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
             android.widget.Toast.makeText(c, url, android.widget.Toast.LENGTH_LONG).show();
-        }
-    }
-
-    /**
-     * Download the release's APK on a thread to the app's private files, then hand it to the
-     * package installer through UpdateApkProvider. The installer opens over this build; both
-     * share the debug signing key, so the update installs in place.
-     */
-    static void download(final Activity a, final Release r) {
-        final Context app = a.getApplicationContext();
-        // No APK asset on this release yet: open the release page rather than asking the
-        // installer to parse an HTML page.
-        if (!r.download.toLowerCase(Locale.ROOT).endsWith(".apk")) {
-            open(app, r.page);
-            return;
-        }
-        final File target = UpdateApkProvider.file(app);
-        final Handler main = new Handler(Looper.getMainLooper());
-        android.widget.Toast.makeText(app, R.string.update_downloading, android.widget.Toast.LENGTH_SHORT).show();
-        Runnable task = () -> {
-            File tmp = new File(app.getFilesDir(), UpdateApkProvider.APK_NAME + ".tmp");
-            try {
-                HttpURLConnection h = (HttpURLConnection) new URL(r.download).openConnection();
-                h.setConnectTimeout(10_000);
-                h.setReadTimeout(30_000);
-                h.setRequestProperty("User-Agent", "iDroid/" + currentVersion(app));
-                int code = h.getResponseCode();
-                if (code != 200) throw new IOException("HTTP " + code);
-                try (InputStream in = h.getInputStream();
-                     FileOutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[8192];
-                    for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-                } finally {
-                    h.disconnect();
-                }
-                if (target.exists()) target.delete();
-                if (!tmp.renameTo(target)) {
-                    if (tmp.exists()) tmp.delete();
-                    throw new IOException("could not place the downloaded APK");
-                }
-                main.post(() -> install(app, target));
-            } catch (Exception e) {
-                final String err = reason(e);
-                main.post(() -> android.widget.Toast.makeText(app, err, android.widget.Toast.LENGTH_LONG).show());
-            }
-        };
-        try {
-            DOWNLOAD_POOL.execute(task);
-        } catch (Throwable t) {
-            main.post(() -> android.widget.Toast.makeText(app, reason(t), android.widget.Toast.LENGTH_LONG).show());
-        }
-    }
-
-    private static void install(Context c, File apk) {
-        Intent i = new Intent(Intent.ACTION_VIEW);
-        i.setDataAndType(UpdateApkProvider.uri(c), "application/vnd.android.package-archive");
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            c.startActivity(i);
-        } catch (RuntimeException e) {
-            android.widget.Toast.makeText(c, e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
     }
 
@@ -532,8 +446,7 @@ final class UpdateCheck {
             for (int i = 0; assets != null && i < assets.length(); i++) {
                 JSONObject asset = assets.getJSONObject(i);
                 if (asset.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk")) {
-                    String assetUrl = asset.optString("browser_download_url", "");
-                    if (!assetUrl.isEmpty()) download = assetUrl;
+                    download = asset.optString("browser_download_url", page);
                     break;
                 }
             }

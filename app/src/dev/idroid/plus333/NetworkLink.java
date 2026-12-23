@@ -118,8 +118,7 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
 
     static synchronized void start(Context context, File home) {
         ConnectivityManager cm = context.getApplicationContext().getSystemService(ConnectivityManager.class);
-        File currentParent = current != null && current.file != null ? current.file.getParentFile() : null;
-        if (cm == null || (current != null && home.equals(currentParent))) return;
+        if (cm == null || (current != null && current.file.getParentFile().equals(home))) return;
         try {
             if (current != null) {
                 try { cm.unregisterNetworkCallback(current); } catch (RuntimeException ignored) { }
@@ -332,11 +331,9 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
                     LinkProperties properties = snapshot.properties;
                     boolean hasDefault = hasFullV4Default(properties);
                     byte[] gateway = hasDefault ? selectDefaultGateway(properties.getRoutes()) : new byte[4];
-                    for (LinkAddress a : nullSafeAddresses(properties.getLinkAddresses())) {
-                        if (a == null) continue;
-                        InetAddress addr = a.getAddress();
-                        if (addr == null || !(addr instanceof Inet4Address)) continue;
-                        byte[] addrBytes = addr.getAddress();
+                    for (LinkAddress a : properties.getLinkAddresses()) {
+                        if (!(a.getAddress() instanceof Inet4Address)) continue;
+                        byte[] addrBytes = a.getAddress().getAddress();
                         int ipInt = ((addrBytes[0] & 0xff) << 24) | ((addrBytes[1] & 0xff) << 16)
                                 | ((addrBytes[2] & 0xff) << 8) | (addrBytes[3] & 0xff);
                         if (ipInt == 0 || !writtenAddrs.add(ipInt)) continue;
@@ -424,16 +421,8 @@ final class NetworkLink extends ConnectivityManager.NetworkCallback {
         }
     }
 
-    private static java.util.List<RouteInfo> nullSafeRoutes(java.util.List<RouteInfo> routes) {
-        return routes == null ? java.util.Collections.emptyList() : routes;
-    }
-
-    private static java.util.List<LinkAddress> nullSafeAddresses(java.util.List<LinkAddress> addresses) {
-        return addresses == null ? java.util.Collections.emptyList() : addresses;
-    }
-
     static boolean privateDnsActive(LinkProperties properties) {
-        return properties != null && Build.VERSION.SDK_INT >= 28
+        return Build.VERSION.SDK_INT >= 28
                 && (properties.getPrivateDnsServerName() != null || properties.isPrivateDnsActive());
     }
 }

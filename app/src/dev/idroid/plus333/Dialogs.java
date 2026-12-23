@@ -158,11 +158,9 @@ final class Dialogs {
 
             LinearLayout card = new LinearLayout(context);
             card.setOrientation(LinearLayout.VERTICAL);
-            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[] {context.getColor(R.color.glass_top), context.getColor(R.color.glass_bottom)});
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(ThemePrefs.card(context));
             bg.setCornerRadius(dp(24));
-            bg.setStroke(Math.max(1, dp(1)), context.getColor(R.color.glass_line));
-
             card.setBackground(bg);
             card.setClipToOutline(true);
 
@@ -407,23 +405,18 @@ final class Dialogs {
             messageView.setVisibility(value == null || value.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
-        private GradientDrawable rounded(int color) {
-            GradientDrawable shape = new GradientDrawable();
-            shape.setColor(color);
-            shape.setCornerRadius(dp(14));
-            return shape;
-        }
-
         private android.graphics.drawable.Drawable buttonBackground(int color) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(Color.TRANSPARENT);
             int rippleColor = (color & 0x00FFFFFF) | 0x26000000;
-            return new RippleDrawable(ColorStateList.valueOf(rippleColor),
-                    rounded(Color.TRANSPARENT), rounded(Color.WHITE));
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null);
         }
 
         private RippleDrawable ripple() {
             int rippleColor = (accent & 0x00FFFFFF) | 0x26000000;
-            return new RippleDrawable(ColorStateList.valueOf(rippleColor),
-                    rounded(Color.TRANSPARENT), rounded(Color.WHITE));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(Color.TRANSPARENT);
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, null);
         }
 
         private int dp(float v) {

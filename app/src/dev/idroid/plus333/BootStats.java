@@ -8,7 +8,7 @@ final class BootStats {
     long launched = -1, connected = -1, ready = -1, first = -1, last = -1;
     long sampled = -1, fps = -1;
     int displayHz;
-    boolean failed, gpu, serviceGpu, homeFallback;
+    boolean failed, gpu, serviceGpu;
     Process child;
 
     // A long boot is a reason to offer help, never to decide the guest has hung.
@@ -51,11 +51,11 @@ final class BootStats {
                 || "--vp9-decoder".equals(option) || "--av1-decoder".equals(option);
     }
 
-    // Value-less ikernel flags from kernel/main.cpp; every other option takes one value.
+    // Option widths from kernel/main.cpp: the number of argv entries an option and its
+    // values take. The input-device options (--keyboard, --mouse, --gamepad) take six values.
     static int optionWidth(String arg) {
         if ("--keyboard".equals(arg) || "--mouse".equals(arg) || "--gamepad".equals(arg)) return 7;
         if ("--direct-lookup".equals(arg) || "--carplay-bluetooth".equals(arg) || "--carplay".equals(arg)) return 1;
-
         return "--no-qos-nice".equals(arg) || "--sileo".equals(arg)
                 || "--tweaks".equals(arg) || decoderFlag(arg) || "--pacga-trap".equals(arg)
                 || "--home-cores".equals(arg) || "--adaptive-phase".equals(arg)
@@ -98,7 +98,8 @@ final class BootStats {
             }
             if ("--sileo".equals(option) || "--tweaks".equals(option)) continue;
             result.add(option);
-            if (optionWidth(option) == 2 && i < args.size()) result.add(args.get(i++));
+            int width = optionWidth(option);
+            for (int n = 1; n < width && i < args.size(); ++n) result.add(args.get(i++));
         }
         return result;
     }
@@ -149,8 +150,13 @@ final class BootStats {
             for (int i = 0; i < extra.size(); ) {
                 String option = extra.get(i++);
                 if (option == null || !option.startsWith("-")) break;
-                if (optionWidth(option) == 1) continue;
-                if (i >= extra.size()) break;
+                int width = optionWidth(option);
+                if (width == 1) continue;
+                if (i + width - 1 > extra.size()) break;
+                if (width > 2) {
+                    i += width - 1;
+                    continue;
+                }
                 String value = extra.get(i++);
                 if (!"--panel".equals(option)) continue;
                 int[] next = parsePanelSpec(value);
@@ -168,16 +174,18 @@ final class BootStats {
         return runningSpec != null && !runningSpec.equals(effectiveSpec);
     }
 
-    // ikernel takes option/value pairs up to the guest executable (kernel/main.cpp),
-    // except the value-less flags listed in optionWidth.
+    // ikernel takes options up to the guest executable (kernel/main.cpp), each taking the
+    // width optionWidth gives.
     static boolean requestsGpu(java.util.List<String> command) {
         boolean gpu = false;
-        for (int i = 1; i + 1 < command.size(); ) {
+        for (int i = 1; i < command.size(); ) {
             String option = command.get(i++);
             if (!option.startsWith("-")) break;
-            if (optionWidth(option) == 1) continue;
-            String value = command.get(i++);
-            if ("--gpu".equals(option)) gpu = !value.isEmpty();
+            int width = optionWidth(option);
+            if (width == 1) continue;
+            if (i + width - 1 > command.size()) break;
+            if (width == 2 && "--gpu".equals(option)) gpu = !command.get(i).isEmpty();
+            i += width - 1;
         }
         return gpu;
     }
@@ -243,16 +251,5 @@ final class BootStats {
 
     synchronized void home(long now) {
         if (ready < 0) ready = now;
-    }
-
-    /**
-     * Marks the boot ready only because the panel's own timeout has brought the guest up.
-     * This is a host-side fallback, not the guest's Home-ready file signal.
-     */
-    synchronized void fallbackHome(long now) {
-        if (ready < 0) {
-            ready = now;
-            homeFallback = true;
-        }
     }
 }

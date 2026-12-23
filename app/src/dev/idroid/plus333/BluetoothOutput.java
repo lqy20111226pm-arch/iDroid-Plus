@@ -5,6 +5,7 @@ package dev.idroid.plus333;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
+import android.bluetooth.EncryptionStatus;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
@@ -83,10 +84,10 @@ final class BluetoothOutput implements BluetoothSink.Output, Runnable {
         BluetoothAdapter adapter = BluetoothLink.adapter(context);
         if (adapter == null || adapter.getProfileConnectionState(BluetoothProfile.A2DP)
                 != BluetoothProfile.STATE_CONNECTED || !matches(port(context), device)
-                || device.getBondState() != BluetoothDevice.BOND_BONDED) return 0;
-        // The transport-specific encryption key size is not available on this compile SDK.
-        // A bonded A2DP route accepted by Android is treated as the active media link.
-        return 16;
+                || device.getBondStatus(BluetoothDevice.TRANSPORT_BREDR) == null) return 0;
+        EncryptionStatus status = device.getEncryptionStatus(BluetoothDevice.TRANSPORT_BREDR);
+        int bytes = status == null ? 0 : status.getKeySize();
+        return bytes >= 7 && bytes <= 16 ? bytes : 0;
     }
 
     @Override public void run() {

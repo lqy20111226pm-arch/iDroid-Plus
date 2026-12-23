@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.idroid.plus333;
 
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;

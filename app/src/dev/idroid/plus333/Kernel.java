@@ -31,10 +31,10 @@ final class Kernel {
      * iPhone 14's notch), "activities" (the island, shown with Live Activities) or "always"
      * (also its idle pill): --dynamic-island's mode.
      */
+    static final String DYNAMIC_ISLAND = "dynamic_island_mode";
     private static final String DEFAULT_PAD_SERIAL = "F2LXJ0NN0J31";
     private static final String DEFAULT_MAC_SERIAL = "C02MAC00IDRD";
     private static final String DEVICE_IDENTITY_PATH = "private/var/db/idroid/device-identity";
-    static final String DYNAMIC_ISLAND = "dynamic_island_mode";
     static final int MAX_SERIAL_LENGTH = 32;
     private static final String SERIAL_FIRST = "CDFGHJKMNP";
     private static final String SERIAL_CHARS = "0123456789ACDEFGHJKLMNPQRTUVWXYZ";
@@ -65,67 +65,6 @@ final class Kernel {
     /** The directory of the device the app is now (Device): files/ for the phone. */
     static File home(Context c) {
         return Device.current(c).home(c);
-    }
-
-    /** Whether a process is a system of this app's, whichever kernel it was started with. */
-    private static boolean isIkernel(String exe) {
-        return exe.endsWith("/libikernel.so") || exe.endsWith("/libikernel18.so");
-    }
-
-    /**
-     * The kernel a device's system is started with. An iOS 18 root gets the one built for 18
-     * (kernel/ios18.h): its frameworks are not the ones the 27 kernel answers for, and neither
-     * binary carries the other's addresses (an 18 shared cache's Metal words sit elsewhere),
-     * so the two are picked by the root itself, not by the model alone. The root's own
-     * SystemVersion says which it is; one without it, or with 27, is the kernel this app was
-     * read out of.
-     */
-    static String ikernel(Context c) {
-        File libs = new File(c.getApplicationInfo().nativeLibraryDir);
-        File eighteen = new File(libs, "libikernel18.so");
-        if (eighteen.isFile() && rootIsIOS18(c)) return eighteen.getPath();
-        return new File(libs, "libikernel.so").getPath();
-    }
-
-    private static boolean rootIsIOS18(Context c) {
-        File plist = new File(home(c), "root/System/Library/CoreServices/SystemVersion.plist");
-        try {
-            String text = new String(java.nio.file.Files.readAllBytes(plist.toPath()),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            int k = text.indexOf("ProductVersion");
-            if (k < 0) return false;
-            int open = text.indexOf("<string>", k);
-            if (open < 0) return false;
-            String v = text.substring(open + 8).trim();
-            return v.startsWith("18.");
-        } catch (java.io.IOException | RuntimeException e) {
-            return false;
-        }
-    }
-
-    /** Asks fwprep to clear the Setup Assistant claim so the next boot runs the activation screens. */
-    static synchronized boolean reopenSetup(Context c) throws IOException {
-        offline(c);
-        File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
-        if (!fwprep.isFile()) return false;
-        ProcessBuilder b = new ProcessBuilder(fwprep.getPath(), "reopen-setup",
-                "-root", new File(home(c), "root").getPath());
-        b.redirectErrorStream(true);
-        b.redirectOutput(new File(home(c), "fwprep-setup.log"));
-        Process p = b.start();
-        boolean exited;
-        try {
-            exited = BootWait.exited(p, 15);
-        } catch (InterruptedException e) {
-            p.destroyForcibly();
-            Thread.currentThread().interrupt();
-            return false;
-        }
-        if (!exited) {
-            p.destroyForcibly();
-            return false;
-        }
-        return p.exitValue() == 0;
     }
 
     /** Is the firmware's root file system in place (scripts/demo.sh puts it there)? */
@@ -225,12 +164,7 @@ final class Kernel {
         java.util.List<String> program = safe ? java.util.Collections.emptyList() : lines(new File(home, "ikernel.run"));
         if (device == Device.PHONE && program.isEmpty() && panelEnabled(extra, panelSocket))
             boot.watchPhone(Setup.firstBoot(c));
-        String libDir = c.getApplicationInfo() != null ? c.getApplicationInfo().nativeLibraryDir : null;
-        if (libDir == null || libDir.isEmpty()) {
-            return launchFailed(c, boot, "native library directory unavailable",
-                    new IllegalStateException("nativeLibraryDir missing"));
-        }
-        String ikernel = ikernel(c);
+        String ikernel = c.getApplicationInfo().nativeLibraryDir + "/libikernel.so";
         java.util.List<String> cmd = new java.util.ArrayList<>();
         cmd.add(ikernel);
         cmd.add("--root");
@@ -273,9 +207,8 @@ final class Kernel {
         String macPanelSpec = null;
         if (device == Device.PHONE) {
             android.content.SharedPreferences prefs = c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE);
-            int[] defaults = PhoneDisplay.defaults(c);
-            int quality = prefs.getInt(PhoneDisplay.SCALE, defaults[1]);
-            int points = prefs.getInt(PhoneDisplay.WIDTH, defaults[0]);
+            int quality = prefs.getInt(PhoneDisplay.SCALE, 3);
+            int points = prefs.getInt(PhoneDisplay.WIDTH, 390);
             try {
                 display = Device.phoneDisplay(c, points, quality).effective(extra);
                 // Drawn on the CPU, every pixel is the processor's to draw and the link's to
@@ -300,7 +233,11 @@ final class Kernel {
         // Guest file staging, fwprep helpers, and locale sync touch different paths from gpu-host
         // startup; overlap them on a worker thread and join before reading camera/Sileo state.
         Runnable guestPrep = () -> {
-            GuestFiles.install(c, root, camera, sileoSetting, islandFill);
+            // A safe boot leaves the Lock Screen off, so recovery is never behind a
+            // passcode the user may not be able to type.
+            boolean lockScreen = device == Device.PHONE && !safe
+                    && panelPrefs.getBoolean(LockScreen.LOCK_PREF, false);
+            GuestFiles.install(c, root, camera, sileoSetting, islandFill, lockScreen);
             syncAppliedSerial(home, bootSerial);
             if (device.ios()) Locales.apply(c, root);  // Android's languages, region, clock format
         };
@@ -613,7 +550,7 @@ final class Kernel {
             for (File f : all) {
                 try {
                     if (Os.stat(f.getPath()).st_uid == android.os.Process.myUid()
-                            && isIkernel(exePath(Os.readlink(f + "/exe")))) {
+                            && exePath(Os.readlink(f + "/exe")).endsWith("/libikernel.so")) {
                         alive = true;
                         break;
                     }
@@ -913,6 +850,7 @@ final class Kernel {
         }
         if (end == End.UNKNOWN) {
             if (child != null) closeVideo();  // leave unexpected exits to the boot watcher
+            BackgroundService.dropAudio();
             WifiLink.stop();
             return child != null ? status : -1;
         }
@@ -948,7 +886,7 @@ final class Kernel {
             try {
                 int pid = Integer.parseInt(f.getName());
                 if (Os.stat(f.getPath()).st_uid != selfUid) continue;
-                if (!isIkernel(exePath(Os.readlink(f + "/exe")))) continue;
+                if (!exePath(Os.readlink(f + "/exe")).endsWith("/libikernel.so")) continue;
                 long st = procStartTime(pid);
                 if (st >= 0 && st < bestStart) {
                     bestStart = st;
@@ -963,7 +901,7 @@ final class Kernel {
     private static boolean initialIkernelAlive(int pid, long startTime) {
         try {
             if (procStartTime(pid) != startTime) return false;
-            return isIkernel(exePath(Os.readlink("/proc/" + pid + "/exe")));
+            return exePath(Os.readlink("/proc/" + pid + "/exe")).endsWith("/libikernel.so");
         } catch (Exception ignored) {
             return false;
         }
@@ -1266,7 +1204,7 @@ final class Kernel {
             ++mine;
             try {
                 String exe = exePath(Os.readlink("/proc/" + pid + "/exe"));
-                if (isIkernel(exe)) {
+                if (exe.endsWith("/libikernel.so")) {
                     android.os.Process.killProcess(pid);
                 } else if (exe.endsWith("/" + Gpu.HOST)) {
                     hosts.add(pid);

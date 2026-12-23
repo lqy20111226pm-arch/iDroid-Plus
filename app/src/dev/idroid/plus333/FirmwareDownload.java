@@ -357,7 +357,7 @@ final class FirmwareDownload {
         }
         if (cdSize <= 0 || cdSize > (16 << 20)) throw new Failed("central directory of " + cdSize + " bytes", false);
         ByteBuffer cd = ByteBuffer.wrap(get(cdOffset, (int) cdSize)).order(ByteOrder.LITTLE_ENDIAN);
-        List<Member> all = new ArrayList<>();
+        List<Member> plan = new ArrayList<>();
         for (int p = 0; p + 46 <= cd.limit() && cd.getInt(p) == 0x02014b50; ) {
             Member m = new Member();
             m.method = cd.getShort(p + 10) & 0xffff;
@@ -379,30 +379,14 @@ final class FirmwareDownload {
                 }
                 e += 4 + len;
             }
-            all.add(m);
-            p += 46 + nameLen + extraLen + commentLen;
-        }
-        if (device.custom && device.members == null) {
-            // A phone the picker chose: no table of member names for it, so the archive itself
-            // says which ones iOS needs (the rule fwprep's install follows).
-            List<Member> picked = chooseByRule(all);
-            device.members = new String[picked.size()];
-            device.sizes = new long[picked.size()];
-            for (int i = 0; i < picked.size(); i++) {
-                device.members[i] = picked.get(i).name;
-                device.sizes[i] = picked.get(i).compressedSize;
-            }
-            if (context != null) Device.saveMembers(context);
-        }
-        List<Member> plan = new ArrayList<>();
-        for (Member m : all)
             for (int i = 0; i < device.members.length; i++)
                 if (device.members[i].equals(m.name) && (onlyMember == null || onlyMember.equals(m.name))) {
                     if (m.compressedSize != device.sizes[i] || (m.method != 0 && m.method != 8))
                         throw new Failed(m.name + " is not as expected", false);
                     plan.add(m);
                 }
-
+            p += 46 + nameLen + extraLen + commentLen;
+        }
         int expected = onlyMember == null ? device.members.length : 1;
         if (plan.size() != expected) throw new Failed("the archive lacks members iDroid needs", false);
         // The smallest first: what goes wrong with the archive shows in seconds, not after gigabytes.
@@ -414,42 +398,6 @@ final class FirmwareDownload {
         }
         return plan;
     }
-
-    private static List<Member> chooseByRule(List<Member> all) throws IOException {
-        Member tree = null, app = null;
-        List<Member> images = new ArrayList<>();
-        for (Member m : all) {
-            if (m.name.startsWith("Firmware/all_flash/DeviceTree.") && m.name.endsWith(".im4p")) {
-                if (tree != null) throw new Failed("the archive has two device trees", false);
-                tree = m;
-            } else if (m.name.indexOf('/') < 0 && m.name.endsWith(".dmg")) {
-                // The App cryptex: plain, small, and the one GuestFiles backfills when a root
-                // was installed without it.
-                if (app == null || m.size < app.size) app = m;
-            } else if (m.name.indexOf('/') < 0 && m.name.endsWith(".dmg.aea")) {
-                images.add(m);
-            }
-        }
-        if (tree == null) throw new Failed("the archive has no device tree", false);
-        if (images.isEmpty()) throw new Failed("the archive has no system image", false);
-        if (tree.method != 0 && tree.method != 8) throw new Failed("the device tree is stored oddly", false);
-        images.sort((x, y) -> Long.compare(y.size, x.size));
-        Member system = images.get(0);
-        if (system.size < 1073741824L || (system.method != 0 && system.method != 8))
-            throw new Failed("the archive's largest image is not a system image", false);
-        List<Member> plan = new ArrayList<>();
-        plan.add(tree);
-        if (app != null) plan.add(app);
-        if (images.size() > 1 && images.get(1).size > 536870912L) plan.add(images.get(1));
-        plan.add(system);
-        StringBuilder names = new StringBuilder();
-        for (Member m : plan) names.append(m.name.substring(m.name.lastIndexOf('/') + 1)).append(' ');
-        Log.i(TAG, "firmware: " + names);
-        return plan;
-
-    }
-
-    // ---- the members ----
 
     static FirmwareDownload forMember(Device device, int connectTimeoutMs, int readTimeoutMs, long deadlineNanos) {
         return new FirmwareDownload(device, connectTimeoutMs, readTimeoutMs, deadlineNanos);
@@ -583,6 +531,8 @@ final class FirmwareDownload {
             }
         }
     }
+
+    // ---- the members ----
 
     void fetch(Member m) throws IOException {
         if (m.method == 8 && m.size > (256L << 20))

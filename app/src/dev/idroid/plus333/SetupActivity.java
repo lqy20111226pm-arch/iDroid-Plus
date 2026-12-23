@@ -41,9 +41,8 @@ public final class SetupActivity extends Activity {
 
     /** An extra: the guide starts at the firmware step (a device whose system Settings deleted). */
     static final String FIRMWARE_STEP = "dev.idroid.plus333.setup.FIRMWARE";
-    /** Opens at the GPU step: a boot was refused there being no GPU to draw it (Kernel.gpuRequired). */
+    /** Opens at the GPU step after a host startup failure (Kernel.gpuRequired). */
     static final String GPU_STEP = "dev.idroid.plus333.setup.GPU";
-
 
     private Ui ui;
     private int WHITE, GREY, GREEN, BLUE, AMBER, RED, CARD;  // the palette (Ui), under the names the code reads
@@ -227,7 +226,7 @@ public final class SetupActivity extends Activity {
         stepLabel.setText(n <= 0 ? "" : getString(R.string.setup_step, n, of));
         stepLabel.setVisibility(n <= 0 ? View.GONE : View.VISIBLE);  // the welcome step has none: no empty line
         back.setVisibility(n <= 0 ? View.INVISIBLE : View.VISIBLE);
-        back.setEnabled(!DownloadService.running());
+        back.setEnabled(!shownCleaning && !DownloadService.running());
         next.setText(R.string.next);
         next.setEnabled(!shownCleaning);
         next.setOnClickListener(v -> {
@@ -238,6 +237,7 @@ public final class SetupActivity extends Activity {
         if (shownCleaning) {
             title.setText(words(getText(R.string.firmware_title)));
             text(body, getText(R.string.staging_working), 16, WHITE);
+            ui.progress(body, dp(12)).setIndeterminate(true);
         } else switch (step) {
             case WELCOME: welcome(); break;
             case DEVICE: device(); break;
@@ -277,7 +277,7 @@ public final class SetupActivity extends Activity {
         row.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(CARD);
-        bg.setCornerRadius(dp(24));
+        bg.setCornerRadius(dp(12));
         if (chosen) bg.setStroke(dp(2), GREEN);
         row.setBackground(bg);
         LinearLayout words = new LinearLayout(this);
@@ -529,18 +529,6 @@ public final class SetupActivity extends Activity {
         }.run();
     }
 
-    private void chooseRenderMode() {
-        Gpu.RenderMode current = Gpu.RenderMode.current(this);
-        Gpu.RenderMode[] modes = Gpu.RenderMode.values();
-        String[] labels = new String[modes.length];
-        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
-        ui.choose(getString(R.string.settings_graphics_mode), labels, current.ordinal(), which -> {
-            modes[which].save(this);
-            if (!probing) gpu = null;
-            render();
-        });
-    }
-
     /** Asks the GPU for its answer, as the GPU step does, where it has not been asked for this device. */
     private void askGpu() {
         if (gpuFor != Device.current(this) && !probing) gpu = null;
@@ -574,7 +562,7 @@ public final class SetupActivity extends Activity {
                 item(R.string.gpu_title, getString(R.string.gpu_required_android), RED);
                 sayWhatChanged();
                 offerCancelDownload();
-                flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseRenderMode()));
+                offerCpu();
                 next.setEnabled(false);
             }
             return;
@@ -598,12 +586,16 @@ public final class SetupActivity extends Activity {
         int what = gpu.message(Device.current(this), allowed);
         int color = blocked ? RED : gpu == Gpu.Probe.YES || gpu == Gpu.Probe.APPS ? GREEN
                 : gpu == Gpu.Probe.EXPERIMENTAL ? BLUE : AMBER;
-        item(R.string.gpu_title, getString(what), color);
-        flat(button(body, getString(R.string.settings_graphics_mode), v -> chooseRenderMode()));
-        if (gpu == Gpu.Probe.NO_HOST || gpu == Gpu.Probe.REFUSED) {
-            if (blocked) text(body, getString(R.string.gpu_required_report), 14, GREY);
-            else if (Device.current(this) == Device.PHONE) text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
-
+        item(R.string.gpu_title, getString(what), color,
+                gpu == Gpu.Probe.EXPERIMENTAL ? Ui.Verdict.INFO
+                        : color == GREEN ? Ui.Verdict.OK
+                        : color == RED ? Ui.Verdict.ERROR : Ui.Verdict.WARN);
+        boolean unsupported = blocked && gpu != Gpu.Probe.FAILED;
+        if (unsupported) sayWhatChanged();
+        if (gpu == Gpu.Probe.NO_HOST || gpu == Gpu.Probe.REFUSED || gpu == Gpu.Probe.FAILED) {
+            if (unsupported) text(body, getString(R.string.gpu_required_report), 14, GREY);
+            else if (allowed && Device.current(this) == Device.PHONE)
+                text(body, getString(R.string.gpu_camera_unavailable), 14, GREY);
             String detail = Gpu.probeDetail(this, gpu);
             text(body, detail, 14, GREY);
             Button copy = button(body, getString(R.string.gpu_copy), null);
@@ -626,9 +618,16 @@ public final class SetupActivity extends Activity {
         }
         if (blocked) {
             offerCancelDownload();
-            flat(button(body, getString(R.string.gpu_cpu_anyway), v -> chooseRenderMode()));
-            next.setEnabled(false);
-
+            offerCpu();
+            if (unsupported) next.setEnabled(false);
+        } else if (bootRefused() && Kernel.hasFirmware(this)) {
+            next.setText(words(getText(R.string.first_boot_start)));
+            next.setOnClickListener(v -> {
+                startActivity(new Intent(this, MainActivity.class));
+                finish();
+            });
+            // The check runs without a display. Keep a way out if full boots keep failing.
+            if (!allowed) offerCpu();
         }
     }
 
@@ -738,7 +737,7 @@ public final class SetupActivity extends Activity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.staging_clean, (dialog, which) -> {
                     if (device == Device.current(this) && hasStaging()) DownloadService.clean(this, device);
-                    else render();
+                    render();  // show the pending request immediately, before the service starts
                 }).show());
     }
 

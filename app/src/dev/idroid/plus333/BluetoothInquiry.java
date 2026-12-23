@@ -50,6 +50,12 @@ final class BluetoothInquiry extends BroadcastReceiver {
         BluetoothManager manager = context.getSystemService(BluetoothManager.class);
         if (manager == null || !manager.getConnectedDevices(BluetoothProfile.GATT).isEmpty()
                 || !manager.getConnectedDevices(BluetoothProfile.GATT_SERVER).isEmpty()) return false;
+        if (Build.VERSION.SDK_INT >= 37) {
+            for (BluetoothDevice device : adapter.getBondedDevices()) {
+                if (device.isConnected(BluetoothDevice.TRANSPORT_BREDR)
+                        || device.isConnected(BluetoothDevice.TRANSPORT_LE)) return false;
+            }
+        }
         return !adapter.isDiscovering();
     }
 
@@ -158,8 +164,11 @@ final class BluetoothInquiry extends BroadcastReceiver {
             BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
             if (device == null) return;
             if (BluetoothDevice.ACTION_FOUND.equals(action)) {
-                // The compile SDK exposes only the remote's supported transports.
-                int type = device.getType();
+                // API 36.1+ reports the transport of this sighting.
+                // Older versions only expose the remote's supported transports.
+                int type = intent.getIntExtra(BluetoothDevice.EXTRA_DISCOVERY_RESULT_TYPE,
+                        BluetoothDevice.DEVICE_TYPE_UNKNOWN);
+                if (type == BluetoothDevice.DEVICE_TYPE_UNKNOWN) type = device.getType();
                 if (type != BluetoothDevice.DEVICE_TYPE_CLASSIC && type != BluetoothDevice.DEVICE_TYPE_DUAL) return;
                 // Unlike LE advertising, Classic Inquiry has no RSSI-unknown value.
                 int signal = intent.getShortExtra(BluetoothDevice.EXTRA_RSSI, Short.MIN_VALUE);

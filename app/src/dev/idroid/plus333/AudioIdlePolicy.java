@@ -2,7 +2,6 @@
 
 package dev.idroid.plus333;
 
-
 /**
  * Adaptive silence-hold policy for {@link AudioLink}.
  *
