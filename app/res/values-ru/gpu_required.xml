@@ -17,4 +17,11 @@
     <string name="settings_cpu_rendering">Разрешить рендеринг на CPU в запасном режиме (без поддержки)</string>
     <string name="settings_cpu_rendering_detail">Если рендеринг на GPU недоступен, iOS может запуститься с рендерингом на CPU. Он работает медленно и может вызывать ошибки отображения.</string>
     <string name="settings_cpu_rendering_lighter">При рендеринге на CPU iPhone использует масштаб 2× и включает «Понижение прозрачности». Изменения вступят в силу при следующем запуске iPhone.</string>
+    <string name="settings_graphics_cpu">Резерв CPU</string>
+    <string name="settings_graphics_cpu_detail">Использует существующий резерв композиции окон на CPU. Самый медленный; некоторые экраны и приложения могут рисоваться неправильно.</string>
+    <string name="settings_graphics_hardware">Аппаратный GPU</string>
+    <string name="settings_graphics_hardware_detail">Использует Vulkan GPU устройства. Самый быстрый там, где драйвер может рисовать для iOS.</string>
+    <string name="settings_graphics_mode">Графический режим</string>
+    <string name="settings_graphics_software">Программный GPU</string>
+    <string name="settings_graphics_software_detail">Запускает встроенный программный драйвер Vulkan на процессоре. Медленнее аппаратного GPU, но сохраняет путь графических команд для неподдерживаемых устройств.</string>
 </resources>

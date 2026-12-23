@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">Cho phép dùng CPU dự phòng (không được hỗ trợ)</string>
     <string name="settings_cpu_rendering_detail">Nếu không thể kết xuất bằng GPU, iOS có thể khởi động bằng CPU. Kết xuất bằng CPU chậm và có thể gây lỗi hiển thị.</string>
     <string name="settings_cpu_rendering_lighter">Khi kết xuất bằng CPU, iPhone dùng tỷ lệ 2× và bật Giảm độ trong suốt. Thay đổi có hiệu lực vào lần khởi động iPhone tiếp theo.</string>
+    <string name="settings_graphics_cpu">Dự phòng CPU</string>
+    <string name="settings_graphics_cpu_detail">Dùng dự phòng ghép nối cửa sổ có sẵn của CPU. Chậm nhất; một số màn hình và ứng dụng có thể vẽ sai.</string>
+    <string name="settings_graphics_hardware">GPU phần cứng</string>
+    <string name="settings_graphics_hardware_detail">Dùng GPU Vulkan của thiết bị. Nhanh nhất khi trình điều khiển có thể vẽ cho iOS.</string>
+    <string name="settings_graphics_mode">Chế độ đồ họa</string>
+    <string name="settings_graphics_software">GPU phần mềm</string>
+    <string name="settings_graphics_software_detail">Chạy trình điều khiển Vulkan phần mềm đi kèm trên bộ xử lý. Chậm hơn GPU phần cứng, nhưng giữ đường lệnh đồ họa cho thiết bị không được hỗ trợ.</string>
 </resources>

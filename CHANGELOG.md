@@ -1,5 +1,29 @@
 # 更新日志
 
+## 1.60.1.12.22.03 code 48 — 2026-12-23
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.60.1.12.22.03`
+- versionCode：`48`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 多语言补齐：`ar`、`b+zh+Hant`、`de`、`es`、`fr`、`in`、`ja`、`ko`、`ru`、`tr`、`vi`、`zh` 共 12 个语言目录相对默认英文的缺失字符串全部补齐；新建各语言缺失的 `setup_assistant.xml`；同一 key 跨语言语义对齐，占位符编号与类型原样保留，专有名词不译。
+- 合规措辞：关于页主体与固件归属统一为「所选访客操作系统」与「固件归其所有者、按其许可使用，本应用不打包固件、不隶属于任何平台厂商」口径；软件 GPU 兼容条目继续说明回退路径由处理器执行、帧率慢于可用硬件 GPU，不承诺硬件级流畅度，无绝对化或夸大表述。
+- 代码基线：沿用 code47 已合并的 `upstream/main` 与 OpenDroid 移植改动，本轮不改内核、图形驱动与安装链路；App 侧 Java 与全部测试 Java 编译零 error，翻译资源经 `check-translations.py` 校验各语言 720/720 齐全。
+- 未闭环：访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，未在本版断言修复。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0 与 build-tools 35.0.0，NDK r29，Go 1.23.0；APK 经 zipalign 4 字节对齐与 debug keystore 签名。
+- badging：`package=dev.idroid.plus333 versionCode=48 versionName=1.60.1.12.22.03`，原生代码 `arm64-v8a`。
+- Release APK：`idroid-1.60.1.12.22.03-code48.apk`，大小 79,713,934 字节，SHA-256 `6ac3a834453e393f50bef8fef4b90175128999477b6e6abd79bc00b42f90118a`。
+- 源码归档：`iDroid-Plus-source-1.60.1.12.22.03-code48.zip`，大小 6,417,650 字节，SHA-256 `56802d86629b8bba733af70a2aed7ece0168e94871ea9dc0db8c8aad63aff5fd`。
+
 ## 1.60.1.12.22 code 47 — 2026-12-22
 
 ### 版本信息

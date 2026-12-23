@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">CPU als Ersatz zulassen (nicht unterstützt)</string>
     <string name="settings_cpu_rendering_detail">Wenn die GPU nicht rendern kann, darf iOS mit CPU-Rendering starten. Das ist langsam und kann zu Darstellungsfehlern führen.</string>
     <string name="settings_cpu_rendering_lighter">Beim CPU-Rendering verwendet das iPhone die Skalierung 2× und aktiviert „Transparenz reduzieren“. Änderungen gelten ab dem nächsten iPhone-Start.</string>
+    <string name="settings_graphics_cpu">CPU-Fallback</string>
+    <string name="settings_graphics_cpu_detail">Nutzt den vorhandenen CPU-Fenster-Compositing-Fallback. Am langsamsten; manche Bildschirme und Apps können falsch gezeichnet werden.</string>
+    <string name="settings_graphics_hardware">Hardware-GPU</string>
+    <string name="settings_graphics_hardware_detail">Nutzt die Vulkan-GPU des Geräts. Am schnellsten, wo der Treiber für iOS zeichnen kann.</string>
+    <string name="settings_graphics_mode">Grafikmodus</string>
+    <string name="settings_graphics_software">Software-GPU</string>
+    <string name="settings_graphics_software_detail">Führt einen gebündelten Software-Vulkan-Treiber auf dem Prozessor aus. Langsamer als die Hardware-GPU, erhält aber den Grafikbefehlspfad für nicht unterstützte Geräte.</string>
 </resources>

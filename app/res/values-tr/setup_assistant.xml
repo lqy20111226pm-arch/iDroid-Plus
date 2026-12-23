@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Etkinleştirme ekranlarını yeniden çalıştır</string>
+    <string name="settings_assistant_confirm">%1$s, Setup Assistant\'a yeniden başlatılsın mı?</string>
+    <string name="settings_assistant_detail">Bir sonraki açılışta Setup Assistant; uygulamalar ve dosyalar kalır</string>
+    <string name="settings_assistant_done">Setup Assistant bir sonraki açılışta çalıştırılacak.</string>
+    <string name="settings_assistant_failed">Setup Assistant yeniden açılamadı.</string>
+    <string name="settings_assistant_keep">Uygulamalarınız ve dosyalarınız korunacak.</string>
+</resources>

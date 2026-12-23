@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Запустить экраны активации снова</string>
+    <string name="settings_assistant_confirm">Перезапустить %1$s в Setup Assistant?</string>
+    <string name="settings_assistant_detail">Setup Assistant при следующем запуске; приложения и файлы сохраняются</string>
+    <string name="settings_assistant_done">Setup Assistant запустится при следующем включении.</string>
+    <string name="settings_assistant_failed">Не удалось снова открыть Setup Assistant.</string>
+    <string name="settings_assistant_keep">Ваши приложения и файлы будут сохранены.</string>
+</resources>

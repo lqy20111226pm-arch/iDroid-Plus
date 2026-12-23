@@ -12,4 +12,20 @@
     </plurals>
     <string name="send_to_android_channel">iOS からのファイル</string>
     <string name="send_to_android_received">iOS から受信しました（Download/iOS）</string>
+    <string name="files_mac_downloads">Mac のダウンロード</string>
+    <string name="files_mac_downloads_summary">Finder のダウンロードフォルダ</string>
+    <string name="mac_dmg">DMG から App を抽出</string>
+    <string name="mac_dmg_busy">ディスクイメージを抽出中です。完了してから再試行してください。</string>
+    <string name="mac_dmg_detail">Mac のダウンロードでディスクイメージを選びます。App はイメージの隣の新しいフォルダに入ります。</string>
+    <string name="mac_dmg_done">Finder で ダウンロード › %1$s を開き、App をダブルクリックして起動します。</string>
+    <string name="mac_dmg_exists">ダウンロードには既に「%1$s」があります。ディスクイメージの名前を変更するか、既存の項目を移動してから再試行してください。</string>
+    <string name="mac_dmg_failed">App を抽出できませんでした。ダウンロードが完了し、ディスクイメージが壊れていないか確認してください。</string>
+    <string name="mac_dmg_no_apps">このディスクイメージの最上位に .app フォルダがありません。パッケージインストーラーは対応していません。</string>
+    <string name="mac_dmg_none">Mac のダウンロードに .dmg ファイルを保存するか、Android のファイル内の Mac のダウンロードにコピーしてください。</string>
+    <string name="mac_dmg_pick">抽出するイメージを選びます。App は Finder で移動または開くまでダウンロードに残ります。</string>
+    <string name="mac_dmg_space">App を抽出するストレージが不足しています。Android で空き容量を確保して再試行してください。</string>
+    <string name="mac_dmg_unsupported">このイメージまたはそのファイルの一部は対応していません。最上位に App バンドルがある、暗号化されていない HFS+ または APFS のディスクイメージを選んでください。</string>
+    <string name="mac_dmg_working">%1$s から App を抽出中…</string>
+    <string name="mac_downloads_detail">Android のファイルでダウンロードを開き、Android と Finder の間でファイルを移動します</string>
+    <string name="mac_downloads_help">macOS のセットアップ後、Android のファイルで場所リストを開き、Mac のダウンロードを選びます。</string>
 </resources>

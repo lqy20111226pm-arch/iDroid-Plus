@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">تشغيل شاشات التفعيل مرة أخرى</string>
+    <string name="settings_assistant_confirm">إعادة تشغيل %1$s في Setup Assistant؟</string>
+    <string name="settings_assistant_detail">Setup Assistant عند الإقلاع التالي؛ تبقى التطبيقات والملفات</string>
+    <string name="settings_assistant_done">سيتم تشغيل Setup Assistant عند الإقلاع التالي.</string>
+    <string name="settings_assistant_failed">تعذّر إعادة فتح Setup Assistant.</string>
+    <string name="settings_assistant_keep">سيتم الاحتفاظ بتطبيقاتك وملفاتك.</string>
+</resources>

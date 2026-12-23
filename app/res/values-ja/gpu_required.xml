@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">代替の CPU レンダリングを許可（サポート対象外）</string>
     <string name="settings_cpu_rendering_detail">GPU で描画できない場合に、CPU での描画を許可して iOS を起動します。CPU での描画は遅く、表示が乱れることがあります。</string>
     <string name="settings_cpu_rendering_lighter">CPU で描画する場合、iPhone の表示倍率は 2× になり、「透明度を下げる」がオンになります。変更は次回の iPhone 起動時に反映されます。</string>
+    <string name="settings_graphics_cpu">CPU フォールバック</string>
+    <string name="settings_graphics_cpu_detail">既存の CPU によるウィンドウ合成フォールバックを使用します。最も遅く、一部の画面や App が正しく描画されないことがあります。</string>
+    <string name="settings_graphics_hardware">ハードウェア GPU</string>
+    <string name="settings_graphics_hardware_detail">デバイスの Vulkan GPU を使用します。ドライバーが iOS のために描画できる場合に最速です。</string>
+    <string name="settings_graphics_mode">グラフィックモード</string>
+    <string name="settings_graphics_software">ソフトウェア GPU</string>
+    <string name="settings_graphics_software_detail">プロセッサーで内蔵のソフトウェア Vulkan ドライバーを実行します。ハードウェア GPU より遅いですが、非対応デバイスのグラフィックコマンド経路を保持します。</string>
 </resources>

@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">Izinkan fallback CPU (tidak didukung)</string>
     <string name="settings_cpu_rendering_detail">Jika rendering GPU tidak tersedia, iOS dapat dimulai menggunakan CPU. Rendering CPU lambat dan dapat menimbulkan masalah tampilan.</string>
     <string name="settings_cpu_rendering_lighter">Saat CPU merender layar iPhone, iOS menggunakan resolusi 2× dan mengaktifkan Kurangi Transparansi. Perubahan berlaku saat iPhone dimulai lagi.</string>
+    <string name="settings_graphics_cpu">Cadangan CPU</string>
+    <string name="settings_graphics_cpu_detail">Gunakan cadangan komposisi jendela CPU yang ada. Paling lambat; beberapa layar dan aplikasi bisa menggambar salah.</string>
+    <string name="settings_graphics_hardware">GPU perangkat keras</string>
+    <string name="settings_graphics_hardware_detail">Gunakan GPU Vulkan perangkat. Tercepat saat driver dapat menggambar untuk iOS.</string>
+    <string name="settings_graphics_mode">Mode grafis</string>
+    <string name="settings_graphics_software">GPU perangkat lunak</string>
+    <string name="settings_graphics_software_detail">Menjalankan driver Vulkan perangkat lunak bawaan pada prosesor. Lebih lambat dari GPU perangkat keras, tetapi tetap menjaga jalur perintah grafis untuk perangkat yang tidak didukung.</string>
 </resources>

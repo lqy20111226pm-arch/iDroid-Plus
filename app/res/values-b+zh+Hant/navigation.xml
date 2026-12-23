@@ -22,4 +22,7 @@
     <string name="nav_back">返回</string>
     <string name="nav_switcher">多工</string>
     <string name="nav_output">Android 媒體輸出</string>
+    <string name="nav_pin">鎖定螢幕（封鎖安卓手勢）</string>
+    <string name="nav_pin_unavailable">請先在安卓安全性設定中開啟應用固定</string>
+    <string name="nav_unpin">解除螢幕鎖定</string>
 </resources>

@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">Permitir la CPU como alternativa (sin soporte)</string>
     <string name="settings_cpu_rendering_detail">Si la GPU no puede renderizar, iOS puede arrancar usando la CPU. El renderizado por CPU es lento y puede causar errores de visualización.</string>
     <string name="settings_cpu_rendering_lighter">Al renderizar con la CPU, el iPhone usa una escala de 2× y activa «Reducir transparencia». Los cambios se aplican al iniciar el iPhone de nuevo.</string>
+    <string name="settings_graphics_cpu">Reserva de CPU</string>
+    <string name="settings_graphics_cpu_detail">Usa la reserva existente de composición de ventanas por CPU. La más lenta; algunas pantallas y apps pueden dibujarse incorrectamente.</string>
+    <string name="settings_graphics_hardware">GPU de hardware</string>
+    <string name="settings_graphics_hardware_detail">Usa la GPU Vulkan del dispositivo. La más rápida cuando el controlador puede dibujar para iOS.</string>
+    <string name="settings_graphics_mode">Modo de gráficos</string>
+    <string name="settings_graphics_software">GPU de software</string>
+    <string name="settings_graphics_software_detail">Ejecuta un controlador Vulkan de software incluido en el procesador. Más lenta que la GPU de hardware, pero mantiene la ruta de comandos gráficos para dispositivos no compatibles.</string>
 </resources>

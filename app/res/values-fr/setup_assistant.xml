@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Relancer les écrans d’activation</string>
+    <string name="settings_assistant_confirm">Redémarrer %1$s dans le Setup Assistant ?</string>
+    <string name="settings_assistant_detail">Setup Assistant au prochain démarrage ; les apps et les fichiers sont conservés</string>
+    <string name="settings_assistant_done">Le Setup Assistant s’exécutera au prochain démarrage.</string>
+    <string name="settings_assistant_failed">Impossible de rouvrir le Setup Assistant.</string>
+    <string name="settings_assistant_keep">Vos apps et fichiers seront conservés.</string>
+</resources>

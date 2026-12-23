@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">Yedek olarak CPU kullanımına izin ver (desteklenmiyor)</string>
     <string name="settings_cpu_rendering_detail">GPU ile çizim yapılamazsa iOS, CPU ile başlatılabilir. CPU ile çizim yavaştır ve görüntü sorunlarına yol açabilir.</string>
     <string name="settings_cpu_rendering_lighter">CPU ile çizim yapıldığında iPhone 2× ölçek kullanır ve Saydamlığı Azalt seçeneğini açar. Değişiklik bir sonraki iPhone başlangıcında uygulanır.</string>
+    <string name="settings_graphics_cpu">CPU yedeği</string>
+    <string name="settings_graphics_cpu_detail">Mevcut CPU pencere birleştirme yedeğini kullanır. En yavaş; bazı ekranlar ve uygulamalar hatalı çizilebilir.</string>
+    <string name="settings_graphics_hardware">Donanım GPU</string>
+    <string name="settings_graphics_hardware_detail">Cihazın Vulkan GPU\'sunu kullanır. Sürücü iOS için çizebildiği yerde en hızlısıdır.</string>
+    <string name="settings_graphics_mode">Grafik modu</string>
+    <string name="settings_graphics_software">Yazılım GPU</string>
+    <string name="settings_graphics_software_detail">İşlemcide yerleşik bir yazılım Vulkan sürücüsü çalıştırır. Donanım GPU\'dan yavaştır ama desteklenmeyen cihazlar için grafik komut yolunu korur.</string>
 </resources>

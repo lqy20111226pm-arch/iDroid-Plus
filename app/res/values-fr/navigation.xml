@@ -22,4 +22,7 @@
     <string name="nav_back">Retour</string>
     <string name="nav_switcher">Sélecteur d’apps</string>
     <string name="nav_output">Sortie multimédia Android</string>
+    <string name="nav_pin">Épingler l’écran (bloquer les gestes Android)</string>
+    <string name="nav_pin_unavailable">Activez d’abord l’épinglage d’apps dans les paramètres de sécurité d’Android</string>
+    <string name="nav_unpin">Détacher l’écran</string>
 </resources>

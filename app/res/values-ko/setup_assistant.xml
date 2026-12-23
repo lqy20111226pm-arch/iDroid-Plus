@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">활성화 화면 다시 실행</string>
+    <string name="settings_assistant_confirm">%1$s을(를) Setup Assistant로 다시 시작할까요?</string>
+    <string name="settings_assistant_detail">다음 시작 시 Setup Assistant; 앱과 파일은 유지됩니다</string>
+    <string name="settings_assistant_done">다음 시작 시 Setup Assistant가 실행됩니다.</string>
+    <string name="settings_assistant_failed">Setup Assistant를 다시 열 수 없습니다.</string>
+    <string name="settings_assistant_keep">앱과 파일이 유지됩니다.</string>
+</resources>

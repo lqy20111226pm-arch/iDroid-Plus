@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Jalankan kembali layar aktivasi</string>
+    <string name="settings_assistant_confirm">Mulai ulang %1$s ke Setup Assistant?</string>
+    <string name="settings_assistant_detail">Setup Assistant pada boot berikutnya; aplikasi dan berkas tetap ada</string>
+    <string name="settings_assistant_done">Setup Assistant akan berjalan pada boot berikutnya.</string>
+    <string name="settings_assistant_failed">Tidak dapat membuka kembali Setup Assistant.</string>
+    <string name="settings_assistant_keep">Aplikasi dan berkas Anda akan dipertahankan.</string>
+</resources>

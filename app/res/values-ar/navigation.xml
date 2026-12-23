@@ -22,4 +22,7 @@
     <string name="nav_back">رجوع</string>
     <string name="nav_switcher">مبدّل التطبيقات</string>
     <string name="nav_output">مخرج الوسائط في Android</string>
+    <string name="nav_pin">تثبيت الشاشة (حجب إيماءات Android)</string>
+    <string name="nav_pin_unavailable">فعّل تثبيت التطبيقات في إعدادات أمان Android أولًا</string>
+    <string name="nav_unpin">إلغاء تثبيت الشاشة</string>
 </resources>

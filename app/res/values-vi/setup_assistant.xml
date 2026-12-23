@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Chạy lại các màn hình kích hoạt</string>
+    <string name="settings_assistant_confirm">Khởi động lại %1$s vào Setup Assistant?</string>
+    <string name="settings_assistant_detail">Setup Assistant ở lần khởi động tiếp theo; ứng dụng và tệp được giữ lại</string>
+    <string name="settings_assistant_done">Setup Assistant sẽ chạy ở lần khởi động tiếp theo.</string>
+    <string name="settings_assistant_failed">Không thể mở lại Setup Assistant.</string>
+    <string name="settings_assistant_keep">Ứng dụng và tệp của bạn sẽ được giữ lại.</string>
+</resources>

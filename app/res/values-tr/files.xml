@@ -13,4 +13,20 @@
     </plurals>
     <string name="send_to_android_channel">iOS\'tan dosyalar</string>
     <string name="send_to_android_received">iOS\'tan alındı (Download/iOS)</string>
+    <string name="files_mac_downloads">Mac İndirmeleri</string>
+    <string name="files_mac_downloads_summary">Finder içindeki İndirmeler klasörü</string>
+    <string name="mac_dmg">Uygulamaları bir DMG içinden çıkar</string>
+    <string name="mac_dmg_busy">Disk görüntüsü çıkarılıyor. Bitince tekrar deneyin.</string>
+    <string name="mac_dmg_detail">Mac İndirmeleri içinden bir disk görüntüsü seçin. Uygulamalar görüntünün yanındaki yeni bir klasöre gider.</string>
+    <string name="mac_dmg_done">Finder\'da İndirmeler › %1$s öğesini açın ve bir uygulamaya çift tıklayıp açın.</string>
+    <string name="mac_dmg_exists">İndirmeler zaten «%1$s» içeriyor. Disk görüntüsünü yeniden adlandırın ya da mevcut ögeyi taşıp tekrar deneyin.</string>
+    <string name="mac_dmg_failed">Uygulamalar çıkarılamadı. İndirmenin bittiğini ve disk görüntüsünün sağlam olduğunu kontrol edin.</string>
+    <string name="mac_dmg_no_apps">Bu disk görüntüsünün üst düzeyinde .app klasörü yok. Paket yükleyiciler desteklenmiyor.</string>
+    <string name="mac_dmg_none">Mac\'teki İndirmeler\'e bir .dmg dosyası kaydedin ya da Android Dosyalar\'daki Mac İndirmeleri\'ne kopyalayın.</string>
+    <string name="mac_dmg_pick">Çıkarılacak bir görüntü seçin. Uygulamalar, Finder\'da taşıyıp açana kadar İndirmeler\'de kalır.</string>
+    <string name="mac_dmg_space">Uygulamaları çıkarmak için yeterli depolama alanı yok. Android\'de alan açın ve tekrar deneyin.</string>
+    <string name="mac_dmg_unsupported">Bu görüntü ya da dosyalarından biri desteklenmiyor. Üst düzeyinde uygulama paketleri bulunan şifrelenmemiş bir HFS+ veya APFS disk görüntüsü seçin.</string>
+    <string name="mac_dmg_working">Uygulamalar %1$s içinden çıkarılıyor…</string>
+    <string name="mac_downloads_detail">Dosyaları Android ve Finder arasında taşımak için Android Dosyalar\'da İndirmeler\'i açın</string>
+    <string name="mac_downloads_help">Kurulumdan sonra macOS\'ta Android Dosyalar\'daki konum listesini açıp Mac İndirmeleri\'ni seçin.</string>
 </resources>

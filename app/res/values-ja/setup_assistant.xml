@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">アクティベーション画面を再実行</string>
+    <string name="settings_assistant_confirm">%1$s を Setup Assistant で再起動しますか？</string>
+    <string name="settings_assistant_detail">次回起動時に Setup Assistant。App とファイルは保持されます</string>
+    <string name="settings_assistant_done">次回起動時に Setup Assistant が実行されます。</string>
+    <string name="settings_assistant_failed">Setup Assistant を再び開けませんでした。</string>
+    <string name="settings_assistant_keep">App とファイルは保持されます。</string>
+</resources>

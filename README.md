@@ -77,7 +77,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.22`、versionCode `47`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 与第二上游 Awdndczs/OpenDroid 的多 iOS 版本功能，补 iOS 18 双内核分派、18.6.1 缓存补丁与设置向导重跑；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.60.1.12.22.03`、versionCode `48`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮补齐各语言界面译文并统一关于页合规措辞，上游代码基线沿用 code47；访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

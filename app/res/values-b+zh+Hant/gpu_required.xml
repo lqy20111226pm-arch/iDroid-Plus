@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering">允許改用 CPU 算繪（不受支援）</string>
     <string name="settings_cpu_rendering_detail">如果 GPU 無法算繪，允許 iOS 使用 CPU 啟動。CPU 算繪速度慢，可能出現顯示異常。</string>
     <string name="settings_cpu_rendering_lighter">使用 CPU 算繪時，iPhone 會以 2× 倍率顯示，並開啟「降低透明度」。變更在下次啟動 iPhone 時生效。</string>
+    <string name="settings_graphics_cpu">CPU 兜底</string>
+    <string name="settings_graphics_cpu_detail">使用現有 CPU 視窗合成兜底。速度最慢，部分介面和應用可能顯示異常。</string>
+    <string name="settings_graphics_hardware">硬體 GPU</string>
+    <string name="settings_graphics_hardware_detail">使用裝置的 Vulkan GPU。驅動能為 iOS 繪製時速度最快。</string>
+    <string name="settings_graphics_mode">圖形模式</string>
+    <string name="settings_graphics_software">軟體 GPU</string>
+    <string name="settings_graphics_software_detail">用處理器執行內建軟體 Vulkan 驅動。速度低於硬體 GPU，但能為不相容裝置保留圖形命令鏈路。</string>
 </resources>

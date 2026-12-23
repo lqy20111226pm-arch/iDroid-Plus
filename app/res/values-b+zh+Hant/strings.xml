@@ -414,4 +414,27 @@
     <string name="staging_failed">仍有部分暫存檔案未刪除。請再試一次。</string>
     <string name="staging_title">要清除 %1$s 未完成的安裝嗎？</string>
     <string name="staging_working">正在清除暫存安裝檔案…</string>
+    <string name="app_name">iDroid Plus 333</string>
+    <string name="home_key">主畫面鍵</string>
+    <string name="homeview_zoom_guest">將雙指手勢交給 HomeView</string>
+    <string name="homeview_zoom_panel">用雙指縮放 HomeView 螢幕</string>
+    <string name="phantom_step_skip">已顯示則跳過</string>
+    <string name="settings_bottom_room">為安卓底部手勢留出空間</string>
+    <string name="settings_bottom_room_off">畫面鋪滿到底部邊緣；安卓的主頁上滑手勢可能在那裡接管滑動</string>
+    <string name="settings_bottom_room_on">底部留出一條黑邊給安卓，同時隱藏其導覽列；從 iOS 底部邊緣上滑即可避開安卓主頁手勢</string>
+    <string name="settings_color_style">動態取色（Monet）</string>
+    <string name="settings_color_style_detail">關閉時使用預設綠色主題，開啟後跟隨桌布取色</string>
+    <string name="settings_iphone_model">修改機型和版本</string>
+    <string name="settings_iphone_model_detail">iPhone X 到 18 全系列，任意韌體</string>
+    <string name="settings_iphone_no_firmware">  · 無韌體</string>
+    <string name="settings_iphone_switch">已切到 %1$s</string>
+    <string name="settings_pin_screen">鎖定螢幕以封鎖安卓手勢</string>
+    <string name="settings_pin_screen_off">安卓系統手勢在頂部和底部邊緣保持可用</string>
+    <string name="settings_pin_screen_on">開啟時請求安卓螢幕固定，封鎖安卓主頁、最近工作和通知列下拉滑動</string>
+    <string name="settings_right_edge_home">右邊緣返回手勢回到主頁</string>
+    <string name="settings_right_edge_home_off">右邊緣滑動不納入安卓返回手勢，轉發給 iOS 處理</string>
+    <string name="settings_right_edge_home_on">從安卓右邊緣向內滑動時，按下 iOS 主頁鍵，而不是進入 iOS 介面</string>
+    <string name="settings_software_compat">軟體 GPU 相容</string>
+    <string name="settings_software_compat_detail">適用於所有裝置。優先直接使用真實 GPU 硬體加速，中間經過內建圖形呼叫轉移層；其後依序為 Mesa 驅動與 SwiftShader 軟體 Vulkan 相容兜底，CPU 視窗合成排在最後。軟體兜底路徑由處理器執行，反應速度和幀率比可用的硬體 GPU 慢，不承諾硬體級流暢度。</string>
+    <string name="update_downloading">正在下載更新…</string>
 </resources>

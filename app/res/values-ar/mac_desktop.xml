@@ -110,4 +110,17 @@
     <string name="mac_desktop_restart_body_unknown">يعمل macOS بالفعل من جلسة سابقة. هل تريد إعادة تشغيله الآن لتسري الدقة %1$s؟</string>
     <string name="mac_desktop_restart_now">إعادة التشغيل والبدء</string>
     <string name="mac_desktop_open_without_restart">فتح الجلسة الحالية</string>
+    <string name="mac_command_key">مفتاح Command واختصارات Mac</string>
+    <string name="mac_shortcut_find">بحث</string>
+    <string name="mac_shortcut_full_screen">ملء الشاشة</string>
+    <string name="mac_shortcut_redo">إعادة</string>
+    <string name="mac_shortcut_save">حفظ</string>
+    <string name="mac_shortcut_undo">تراجع</string>
+    <string name="mac_unicode_input">اكتب بطريقة الإدخال في Android. استخدم Unicode Hex Input مؤقتًا على Mac.</string>
+    <string name="mac_unicode_modifier">لم يُرسَل شيء. حرّر مفاتيح التعديل قبل إدخال النص.</string>
+    <string name="mac_unicode_retry">لم يُرسَل النص. انتظر اكتمال الكتابة ثم حاول مرة أخرى بما يصل إلى 256 حرفًا في كل مرة.</string>
+    <string name="mac_unicode_unavailable">إدخال Unicode غير متاح. سجّل الدخول إلى Mac ثم حاول مرة أخرى.</string>
+    <string name="mac_unicode_unsupported">لم يُرسَل شيء. يحتوي هذا النص على أحرف غير مدعومة. استخدم الحافظة لنسخه إلى Mac.</string>
+    <string name="settings_mac_mouse">اللمس كفأرة</string>
+    <string name="settings_mac_mouse_detail">في وضع اللمس كفأرة، انقر للضغط أو اسحب للإفلات. انقر بإصبعين للنقر الأيمن أو اسحبهما للتمرير. اضغط مطولًا على زر المؤشر في شريط المفاتيح لاختيار وضع.</string>
 </resources>

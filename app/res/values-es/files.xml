@@ -13,4 +13,20 @@
     </plurals>
     <string name="send_to_android_channel">Archivos de iOS</string>
     <string name="send_to_android_received">Recibido de iOS (Download/iOS)</string>
+    <string name="files_mac_downloads">Descargas del Mac</string>
+    <string name="files_mac_downloads_summary">La carpeta Descargas en Finder</string>
+    <string name="mac_dmg">Extraer apps de un DMG</string>
+    <string name="mac_dmg_busy">Se está extrayendo una imagen de disco. Inténtalo cuando termine.</string>
+    <string name="mac_dmg_detail">Elige una imagen de disco en Descargas del Mac. Las apps se guardan en una carpeta nueva junto a la imagen.</string>
+    <string name="mac_dmg_done">Abre Descargas › %1$s en Finder y haz doble clic en una app para abrirla.</string>
+    <string name="mac_dmg_exists">Descargas ya contiene «%1$s». Renombra la imagen de disco o mueve el elemento existente e inténtalo de nuevo.</string>
+    <string name="mac_dmg_failed">No se pudieron extraer las apps. Comprueba que la descarga terminó y que la imagen de disco está intacta.</string>
+    <string name="mac_dmg_no_apps">No hay carpetas .app en el nivel superior de esta imagen de disco. No se admiten instaladores de paquete.</string>
+    <string name="mac_dmg_none">Guarda un archivo .dmg en Descargas del Mac, o cópialo a Descargas del Mac en Archivos de Android.</string>
+    <string name="mac_dmg_pick">Elige una imagen para extraer. Las apps permanecen en Descargas hasta que las mueves o abres en Finder.</string>
+    <string name="mac_dmg_space">No hay almacenamiento suficiente para extraer las apps. Libera espacio en Android e inténtalo de nuevo.</string>
+    <string name="mac_dmg_unsupported">Esta imagen o uno de sus archivos no es compatible. Elige una imagen de disco HFS+ o APFS sin cifrar con paquetes de apps en el nivel superior.</string>
+    <string name="mac_dmg_working">Extrayendo apps de %1$s…</string>
+    <string name="mac_downloads_detail">Abre Descargas en Archivos de Android para mover archivos entre Android y Finder</string>
+    <string name="mac_downloads_help">Después de configurar macOS, abre la lista de ubicaciones en Archivos de Android y elige Descargas del Mac.</string>
 </resources>

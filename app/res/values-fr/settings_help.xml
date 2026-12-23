@@ -7,4 +7,6 @@
     <string name="settings_refresh_help">Auto suit la fréquence de rafraîchissement autorisée par Android. Une limite de 60 Hz ou 30 Hz peut économiser la batterie mais rendre les mouvements moins fluides. Les changements prennent effet au prochain démarrage de l’invité.</string>
     <string name="settings_turnip_help">Ce réglage s’applique uniquement quand iDroid utilise le pilote graphique Turnip. Si tu vois des points noirs ou des graphismes déformés, choisis Sûr (sans UBWC) et redémarre l’invité.</string>
     <string name="settings_logs_help">Appuie sur Partager les journaux pour créer un fichier ZIP sur cet appareil et choisir où le partager. Le fichier peut contenir des détails de l’appareil, des noms de fichiers et des rapports de plantage. Vérifie s’il contient des informations personnelles avant de le publier. Le ZIP peut inclure les 64 derniers Kio du journal de démarrage précédent.</string>
+    <string name="rebuild_icons">Reconstruire les icônes des apps</string>
+    <string name="rebuild_icons_detail">Pour les icônes vides ou incorrectes. Au prochain démarrage complet sur GPU, le système vide son cache d’icônes et redessine les icônes une fois sur la CPU. Prévoyez plusieurs minutes. Les apps et leurs données sont conservées.</string>
 </resources>

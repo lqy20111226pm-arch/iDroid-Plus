@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">Aktivierungsbildschirme erneut ausführen</string>
+    <string name="settings_assistant_confirm">%1$s in den Setup Assistant neu starten?</string>
+    <string name="settings_assistant_detail">Setup Assistant beim nächsten Start; Apps und Dateien bleiben erhalten</string>
+    <string name="settings_assistant_done">Der Setup Assistant wird beim nächsten Start ausgeführt.</string>
+    <string name="settings_assistant_failed">Der Setup Assistant konnte nicht erneut geöffnet werden.</string>
+    <string name="settings_assistant_keep">Deine Apps und Dateien bleiben erhalten.</string>
+</resources>

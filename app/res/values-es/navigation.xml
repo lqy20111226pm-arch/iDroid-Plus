@@ -22,4 +22,7 @@
     <string name="nav_back">Atrás</string>
     <string name="nav_switcher">Selector de apps</string>
     <string name="nav_output">Salida multimedia de Android</string>
+    <string name="nav_pin">Fijar pantalla (bloquear gestos de Android)</string>
+    <string name="nav_pin_unavailable">Activa primero la fijación de apps en la configuración de seguridad de Android</string>
+    <string name="nav_unpin">Desfijar pantalla</string>
 </resources>

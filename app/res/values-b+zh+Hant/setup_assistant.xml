@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="settings_assistant">重新走啟用引導</string>
+    <string name="settings_assistant_confirm">把 %1$s 重啟到啟用引導？</string>
+    <string name="settings_assistant_detail">下次啟動進 Setup Assistant，應用和檔案都保留</string>
+    <string name="settings_assistant_done">下次啟動會進啟用引導。</string>
+    <string name="settings_assistant_failed">無法重新開啟啟用引導。</string>
+    <string name="settings_assistant_keep">應用和檔案都會保留。</string>
+</resources>

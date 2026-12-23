@@ -104,4 +104,17 @@
     <string name="mac_desktop_restart_body_unknown">macOS уже запущена из предыдущего сеанса. Перезапустить её сейчас, чтобы %1$s вступил в силу?</string>
     <string name="mac_desktop_restart_now">Перезапустить и запустить</string>
     <string name="mac_desktop_open_without_restart">Открыть текущий сеанс</string>
+    <string name="mac_command_key">Клавиша Command и сочетания Mac</string>
+    <string name="mac_shortcut_find">Найти</string>
+    <string name="mac_shortcut_full_screen">Полный экран</string>
+    <string name="mac_shortcut_redo">Повторить</string>
+    <string name="mac_shortcut_save">Сохранить</string>
+    <string name="mac_shortcut_undo">Отменить</string>
+    <string name="mac_unicode_input">Вводите методом ввода Android. Временно используйте Unicode Hex Input на Mac.</string>
+    <string name="mac_unicode_modifier">Ничего не отправлено. Отпустите клавиши-модификаторы перед вводом текста.</string>
+    <string name="mac_unicode_retry">Текст не отправлен. Дождитесь завершения ввода, затем повторите попытку не более чем по 256 символов за раз.</string>
+    <string name="mac_unicode_unavailable">Ввод Unicode недоступен. Войдите в Mac и повторите попытку.</string>
+    <string name="mac_unicode_unsupported">Ничего не отправлено. Этот текст содержит неподдерживаемые символы. Используйте буфер обмена, чтобы скопировать его на Mac.</string>
+    <string name="settings_mac_mouse">Касание как мышь</string>
+    <string name="settings_mac_mouse_detail">В режиме «Касание как мышь» нажатие — клик, сдвиг — перетаскивание. Двумя пальцами нажмите для правого клика или проведите ими для прокрутки. Удерживайте кнопку указателя на панели клавиш, чтобы выбрать режим.</string>
 </resources>

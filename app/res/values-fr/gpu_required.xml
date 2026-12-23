@@ -16,4 +16,11 @@
     <string name="settings_cpu_rendering_lighter">Pour épargner le processeur, l’iPhone est dessiné en 2× et Réduire la transparence d’iOS est activé. S’applique au prochain démarrage de l’iPhone.</string>
     <string name="gpu_start_failed">Le rendu par GPU n’a pas pu démarrer pour iOS. Vos apps et données installées sont conservées.</string>
     <string name="gpu_check_failed">La vérification du GPU n’a pas pu se terminer. Réessaie de vérifier.</string>
+    <string name="settings_graphics_cpu">Replis CPU</string>
+    <string name="settings_graphics_cpu_detail">Utilise le repli existant de composition des fenêtres par CPU. Le plus lent ; certains écrans et apps peuvent s’afficher incorrectement.</string>
+    <string name="settings_graphics_hardware">GPU matériel</string>
+    <string name="settings_graphics_hardware_detail">Utilise le GPU Vulkan de l’appareil. Le plus rapide lorsque le pilote peut dessiner pour iOS.</string>
+    <string name="settings_graphics_mode">Mode graphique</string>
+    <string name="settings_graphics_software">GPU logiciel</string>
+    <string name="settings_graphics_software_detail">Exécute un pilote Vulkan logiciel fourni sur le processeur. Plus lent que le GPU matériel, mais conserve le tracé des commandes graphiques pour les appareils non pris en charge.</string>
 </resources>

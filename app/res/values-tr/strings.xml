@@ -417,4 +417,25 @@
     <string name="settings_priv_status_shizuku_root">Etkin (Shizuku Root)</string>
     <string name="settings_priv_status_shizuku_adb">Etkin (Shizuku ADB)</string>
     <string name="settings_priv_status_waiting">%1$s · Bağlanmak veya modu değiştirmek için dokunun</string>
+    <string name="app_name">iDroid Plus 333</string>
+    <string name="home_key">Ana Sayfa</string>
+    <string name="homeview_zoom_guest">İki parmak hareketlerini HomeView\'e gönder</string>
+    <string name="homeview_zoom_panel">HomeView ekranını yakınlaştırmak için iki parmağı kullanın</string>
+    <string name="phantom_step_skip">Zaten görünüyorsa atla</string>
+    <string name="settings_color_style">Dinamik renk</string>
+    <string name="settings_color_style_detail">Varsayılan yeşil yerine duvar kağıdı renklerini (Monet) kullanın</string>
+    <string name="settings_iphone_model">Model ve iOS sürümü</string>
+    <string name="settings_iphone_model_detail">iPhone X\'ten 18 serisine, herhangi bir yazılım</string>
+    <string name="settings_iphone_no_firmware">  · yazılım yok</string>
+    <string name="settings_iphone_switch">Şu anda %1$s</string>
+    <string name="settings_mac_resolution">Ekran çözünürlüğü</string>
+    <string name="settings_mac_resolution_auto_detail">Otomatik (%1$s)</string>
+    <string name="settings_mac_resolution_desktop_override">Bilgisayardaki Masaüstü tarafından geçersiz kılındı</string>
+    <string name="settings_right_edge_home">Sağ kenar geri hareketi Ana Sayfa\'ya gider</string>
+    <string name="settings_right_edge_home_off">Sağ kenar kaydırmaları Android Geri\'sinin dışında tutulup iOS\'a iletilir</string>
+    <string name="settings_right_edge_home_on">Android\'in sağ kenarından içe kaydırmak iOS Ana Sayfa\'ya basar, iOS\'a ulaşmak yerine</string>
+    <string name="settings_software_compat">Yazılım GPU uyumluluğu</string>
+    <string name="settings_software_compat_detail">Her cihazda kullanılabilir. Gerçek GPU donanım hızlandırmasını, arada yerleşik grafik çeviri katmanıyla doğrudan kullanır; yerleşik Mesa sürücüleri ve SwiftShader yazılım Vulkan uyumluluk yedekleri olarak gelir, CPU pencere birleştirme son sırada kalır. Yazılım yedeği işlemcide çalıştığı için tepki ve kare hızı çalışan bir donanım GPU\'dan daha yavaştır; donanım düzeyinde akıcılık vaat etmez.</string>
+    <string name="status_failed_phantom">Büyük olasılıkla Android\'in 32 alt süreç sınırıyla durduruldu. Geliştirici seçeneklerinden ya da ADB ile kaldırın.</string>
+    <string name="update_downloading">Güncelleme indiriliyor…</string>
 </resources>
