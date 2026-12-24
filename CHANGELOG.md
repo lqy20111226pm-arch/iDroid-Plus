@@ -1,5 +1,34 @@
 # 更新日志
 
+## 1.63.026.12.25.01 code 51 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.63.026.12.25.01`
+- versionCode：`51`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：在 code50 基线之上并入 `upstream/main`（tiann/iDroid）104 个提交，目标提交 `b0020f93`；覆盖 Apple Watch 与 iPhone 双面板联动、Camera2 焦点与曝光补偿、后置摄像头缩放比例转发、S Pen 兼容、Mac 显示器横竖屏设置、CarPlay 蓝牙链路保留、剪贴板文件发送、鼠标输入归类、macOS 快捷键与输入方向、IPC 端口代际、本机 DNS 解析、信号与访客指针边界加固、sendfile、硬件特性 sysctl、视频编码器回退，以及罗马尼亚语、越南语、印尼语翻译补齐。
+- 冲突取舍：fork 专属的 HomeKey、CrashLog、GlesProbe、Ipsw、UpdateApkProvider、MacExternalDisplay、自定义机型与面板逻辑全部保留；上游 `dev.idroid.panel` 源码、类引用、测试、脚本与 socket 名称继续对齐到 `dev.idroid.plus333`。`MainActivity` 去掉 `final` 以保留上游 `WatchActivity` 子类；上游生命周期代际与锁屏退休链路本轮不移植，避免依赖未迁移的 `LockScreen` 状态机而引入回归。
+- GPU 适配：并入上游异步拷贝循环 32 位计数、VFX buffer 绑定与宿主 GPU 地址解析、Mali kbase scoreboard 掩码、全部 Qualcomm 驱动的原位读取 workaround、GPU 性能采样在启动超时与 PID 复用时的失败处理；fork 原有 Turnip 偏好列表 `SM6475`、`SM7150`、`SM7150-AB`、`SM7150-AC` 与 Android 12 以下守卫保留。驱动选择仍走系统驱动、Turnip、PanVK、软件 Vulkan 与 CPU 窗口合成的既有回退顺序，不替换高版本硬件渲染路径。
+- 资源合并：上游 companion、媒体控制、后台音频、右缘 Home 等新增字符串进入对应语言；fork 既有译法与占位符规则保留，重复字符串键已去除。兼容性口径保持 `minSdkVersion` 26、`targetSdkVersion` 37；root/LSPosed 模块、IPA 商店、对象池重构、设置门槛绕过等缺少真机验证的第三方改动本轮不引入。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；ikernel 双目标编译链接成功，App Java 与全部测试 Java 编译零 error。
+- 主机 Python 测试 119 个用例通过、15 个按环境跳过；翻译校验退出码 0；站点构建测试 18/18 通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=51 versionName=1.63.026.12.25.01`，原生 `arm64-v8a`；APK 经 zipalign 对齐与签名。
+- Release APK：`idroid-1.63.026.12.25.01-code51.apk`，大小 81,012,587 字节，SHA-256 `e50f3b0621e398991446558bd29f1d6dc4c36f8757d0a3de257a433c04e7a63e`。
+- 源码归档：`iDroid-Plus-source-1.63.026.12.25.01-code51.zip`，大小 7,703,332 字节，SHA-256 `351357914a6263c5014a9cc4f3296a5d71ae8adead8dca2cac3f0945327e987b`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。
+
 ## 1.62.02.2.12.24.03 code 50 — 2026-12-24
 
 ### 版本信息

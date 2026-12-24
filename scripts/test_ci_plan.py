@@ -46,7 +46,11 @@ class TestPlan(unittest.TestCase):
 
     def test_changed_sources_select_host_python_alongside_other_checks(self):
         for path, expected in (
+            ('app/jni/display.c', ('android',)),
+            ('app/src/dev/idroid/plus333/BluetoothHandoff.java', ('android',)),
+            ('app/src/dev/idroid/plus333/BootWait.java', ('android',)),
             ('app/src/dev/idroid/plus333/Gpu.java', ('android',)),
+            ('app/src/dev/idroid/plus333/LocalSocketInput.java', ('android',)),
             ('app/src/dev/idroid/plus333/NetworkLink.java', ('android',)),
             ('app/src/dev/idroid/plus333/PanelView.java', ('android',)),
             ('fw/isa_census.py', ()),

@@ -47,9 +47,13 @@ on:
     paths-ignore: ['site/**', '**/*.md', '.github/ISSUE_TEMPLATE/**', '.github/prompts/**']
   workflow_dispatch:
 
+# A newer push to a pull request or a ci/** branch ends its older run. A run on main goes to its
+# end: it is the one whose kept guest programs (guest-kept) every pull request reads, and ended
+# early, often still waiting for a Mac, it keeps none, so each pull request would wait for a Mac
+# to build the same ones. Pushes to main while one runs wait, the newest only.
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -130,8 +134,11 @@ jobs:
             esac
             # Host Python fixtures also exercise sources that need another job above.
             case "$f" in
+              app/jni/display.c|\
               app/src/dev/idroid/plus333/BluetoothInquiry.java|app/src/dev/idroid/plus333/BluetoothDiscovery.java|\
+              app/src/dev/idroid/plus333/BluetoothHandoff.java|app/src/dev/idroid/plus333/BootWait.java|\
               app/src/dev/idroid/plus333/CarPlay.java|app/src/dev/idroid/plus333/CarPlayRoute.java|\
+              app/src/dev/idroid/plus333/LocalSocketInput.java|\
               app/src/dev/idroid/plus333/Gpu.java|app/src/dev/idroid/plus333/NetworkLink.java|app/src/dev/idroid/plus333/PanelView.java|\
               app/src/dev/idroid/plus333/WifiLink.java|fw/isa_census.py|gpu/host/*|guest/dns/idroid-dns.c|kernel/*|\
               tests/host/queuewaiterstest.cpp|tests/host/surfacewritestest.cpp)
@@ -189,13 +196,13 @@ jobs:
             app/src/dev/idroid/plus333/PhoneDisplay.java tests/android/PhoneDisplayTest.java \
             app/src/dev/idroid/plus333/AudioCatchUp.java tests/android/AudioCatchUpTest.java \
             app/src/dev/idroid/plus333/RealPath.java \
-            app/src/dev/idroid/plus333/SileoBootstrap.java app/src/dev/idroid/plus333/SileoDownload.java \
-
+            app/src/dev/idroid/plus333/SileoBootstrap.java app/src/dev/idroid/plus333/SileoDownload.java app/src/dev/idroid/plus333/Pin.java tests/host/PinTest.java \
             tests/host/SileoBootstrapTest.java \
             app/src/dev/idroid/plus333/PosterCache.java tests/android/PosterCacheTest.java \
             app/src/dev/idroid/plus333/IconCache.java tests/android/IconCacheTest.java \
             app/src/dev/idroid/plus333/MacDesktop.java tests/android/MacDesktopTest.java \
             app/src/dev/idroid/plus333/ScrollPacing.java tests/android/ScrollPacingTest.java \
+            app/src/dev/idroid/plus333/PenState.java tests/android/PenStateTest.java \
             app/src/dev/idroid/plus333/MacKeyMap.java tests/android/MacKeyMapTest.java \
             tests/host/MacKeyMapCharTest.java \
             app/src/dev/idroid/plus333/ExternalTrackpad.java tests/android/ExternalTrackpadTest.java \
@@ -229,7 +236,9 @@ jobs:
             app/src/dev/idroid/plus333/BootWait.java tests/android/BootWaitTest.java \
             app/src/dev/idroid/plus333/BootStats.java tests/android/BootStatsTest.java \
             app/src/dev/idroid/plus333/CameraSelection.java tests/android/CameraSelectionTest.java \
+            app/src/dev/idroid/plus333/CameraLensGeometry.java tests/android/CameraLensGeometryTest.java \
             app/src/dev/idroid/plus333/CameraYuv.java tests/android/CameraYuvTest.java \
+            app/src/dev/idroid/plus333/CameraMetering.java tests/android/CameraMeteringTest.java \
             app/src/dev/idroid/plus333/ExitSummary.java tests/android/ExitSummaryTest.java \
             app/src/dev/idroid/plus333/HapticDetector.java tests/android/HapticDetectorTest.java \
             app/src/dev/idroid/plus333/RichTapWorker.java tests/android/RichTapWorkerTest.java \
@@ -249,9 +258,10 @@ jobs:
                      InstallJobsTest MotionAxesTest BundleAssetsTest FirmwareRangeTest PanelOutboxTest PanelOutputTest \
                      VolumeKeysTest RimTouchTest OrientationLockSyncTest IosFileTreeTest SendToAndroidStateTest FirmwareStagingTest \
                      AppCrashesTest \
-                     CameraSelectionTest \
-                     BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
-                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest; do
+                     CameraSelectionTest CameraLensGeometryTest \
+                     PenStateTest \
+                     BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest CameraMeteringTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
+                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest PinTest; do
             java -cp build/host/java-classes "dev.idroid.plus333.$cls"
           done
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"

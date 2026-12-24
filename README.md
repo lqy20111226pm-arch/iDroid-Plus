@@ -77,7 +77,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.62.02.2.12.24.03`、versionCode `50`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 SIM 状态栏显示提交，采用纯回退式兼容改动：旧内核先探测 `MAP_FIXED_NOREPLACE`，不支持时检查 `/proc/self/maps` 后回退 `MAP_FIXED`，无 PAuth 设备内核门槛放宽到 4.14，并补充骁龙 730 系列 Turnip 自动选择；高版本 Android 与原有渲染、网络、输入路径保持不变。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.63.026.12.25.01`、versionCode `51`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 104 个提交，纳入双面板联动、Camera2 焦点曝光与缩放转发、S Pen 兼容、横竖屏设置、IPC/DNS/信号边界加固和 GPU 回退修复，fork 的 Turnip SoC 偏好与系统驱动、Turnip、PanVK、软件 Vulkan、CPU 合成回退链保留；高版本 Android 与原有渲染、网络、输入路径不替换。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |
@@ -118,6 +118,15 @@ movement, a mouse button press or scrolling. Typing alone does not capture the p
 For the iPhone system pointer, enable **Settings → Accessibility → Touch → AssistiveTouch**
 in iOS. **Pointer Style** controls automatic hiding. **Always Show Menu** controls the
 floating menu button.
+
+### Stylus
+
+An Android stylus such as the S Pen is an Apple Pencil on the iPad, with pressure, tilt,
+hovering and the eraser. A click of the pen's button is the Pencil's double-tap (in Notes,
+for example, it switches to the eraser and back). The iPhone and the Mac take no Apple Pencil,
+so there the pen is a mouse: hovering moves the pointer, the tip taps (the Mac's left
+button), and a click of the pen's button, or the tip with the button held, is a right click. The iPhone shows its
+pointer only with AssistiveTouch on, as for a mouse.
 
 ### Game controllers
 

@@ -1086,6 +1086,17 @@ public final class SettingsActivity extends Activity {
                     R.drawable.ic_ui_home_display, indigo);
         }
         if (current == Device.MAC) {
+            indexSetting(R.string.settings_mac_orientation,
+                    "display orientation portrait landscape vertical horizontal " +
+                            searchTranslations(R.string.settings_mac_orientation_portrait,
+                                    R.string.settings_mac_orientation_landscape),
+                    Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
+            String orientationTitle = getString(R.string.settings_mac_orientation);
+            for (Device.MacOrientation orientation : Device.MacOrientation.values()) {
+                indexOption(getString(orientation.label), Page.DISPLAY, orientationTitle,
+                        "display orientation " + searchTranslations(orientation.label),
+                        R.drawable.ic_ui_home_display, indigo);
+            }
             indexSetting(R.string.settings_mac_resolution,
                     "display resolution scale dpi 1920 1600 1440 1280 gpu 分辨率 缩放 显示",
                     Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
@@ -1159,7 +1170,15 @@ public final class SettingsActivity extends Activity {
                 indexSetting(R.string.nav_button,
                         "quick button floating ball 快捷按钮 悬浮球", Page.CONTROLS,
                         R.drawable.ic_ui_home_controls, purple);
+                if (Device.WATCH.installed(this))
+                    indexSetting(R.string.companion_alarms,
+                            "watchOS Apple Watch alarms 手表 闹钟", Page.CONTROLS,
+                            R.drawable.ic_ui_home_controls, purple);
                 if (MainActivity.hasPip(this)) {
+                    if (Device.WATCH.installed(this))
+                        indexSetting(R.string.companion_auto_float,
+                                "watchOS automatic floating Apple Watch 自动 手表 浮窗", Page.CONTROLS,
+                                R.drawable.ic_ui_home_controls, purple);
                     indexSetting(R.string.settings_pip,
                             "picture in picture floating window 画中画 小窗 悬浮窗", Page.CONTROLS,
                             R.drawable.ic_ui_home_controls, purple);
@@ -1639,9 +1658,20 @@ public final class SettingsActivity extends Activity {
         LinearLayout rate = group(null);
         if (current == Device.MAC) {
             boolean desktopOverride = MacDesktopPrefs.load(this).enabled;
+            Device.MacOrientation macOrientation = Device.MacOrientation.current(this);
+            boolean portrait = macOrientation == Device.MacOrientation.PORTRAIT;
+            TextView orientDetailView = ui.row(rate, getString(R.string.settings_mac_orientation),
+                    desktopOverride ? getString(R.string.settings_mac_resolution_desktop_override)
+                            : getString(macOrientation.label),
+                    desktopOverride ? null : v -> chooseMacOrientation(macOrientation));
+            if (desktopOverride && orientDetailView != null) {
+                LinearLayout rowView = (LinearLayout) orientDetailView.getParent().getParent();
+                rowView.setAlpha(0.55f);
+                if (rowView.getChildCount() > 1) rowView.getChildAt(1).setVisibility(View.GONE);
+            }
             Device.MacResolutionCap cap = Device.MacResolutionCap.current(this);
             int[] dm = Device.macLocalDisplayMetrics(this);
-            int[] geom = MacDesktop.resolveLocalGeometry(cap.maxWidth, dm[0], dm[1], dm[2]);
+            int[] geom = MacDesktop.resolveLocalGeometry(cap.maxWidth, dm[0], dm[1], dm[2], portrait);
             String dims = geom[0] + "\u00d7" + geom[1];
             String detail = desktopOverride
                     ? getString(R.string.settings_mac_resolution_desktop_override)
@@ -1649,7 +1679,7 @@ public final class SettingsActivity extends Activity {
                             ? getString(R.string.settings_mac_resolution_auto_detail, dims) : dims;
             TextView detailView = ui.row(rate, getString(R.string.settings_mac_resolution), detail,
                     R.string.settings_mac_resolution_help,
-                    desktopOverride ? null : v -> chooseMacResolution(cap, dm));
+                    desktopOverride ? null : v -> chooseMacResolution(cap, dm, portrait));
             if (desktopOverride && detailView != null) {
                 LinearLayout rowView = (LinearLayout) detailView.getParent().getParent();
                 rowView.setAlpha(0.55f);
@@ -1715,8 +1745,21 @@ public final class SettingsActivity extends Activity {
                     prefs.getBoolean(QuickButton.ENABLED, false),
                     (button, checked) -> prefs.edit().putBoolean(QuickButton.ENABLED, checked).apply());
         }
+        if (current == Device.PHONE && Device.WATCH.installed(this)) {
+            android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
+            ui.switchRow(g, getString(R.string.companion_alarms),
+                    getString(R.string.companion_alarms_detail),
+                    prefs.getBoolean(NativeAlarms.ENABLED, false),
+                    (button, checked) -> prefs.edit().putBoolean(NativeAlarms.ENABLED, checked).apply());
+        }
         if (current == Device.PHONE && MainActivity.hasPip(this)) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
+            if (Device.WATCH.installed(this)) {
+                ui.switchRow(g, getString(R.string.companion_auto_float),
+                        getString(R.string.companion_auto_float_detail),
+                        prefs.getBoolean(WatchActivity.AUTO_FLOAT, false),
+                        (button, checked) -> prefs.edit().putBoolean(WatchActivity.AUTO_FLOAT, checked).apply());
+            }
             boolean on = prefs.getBoolean(MainActivity.PIP, false);
             ui.switchRow(g, getString(R.string.settings_pip),
                     getString(on ? R.string.settings_pip_on : R.string.settings_pip_off, current.words(current.kind)), on,
@@ -2130,14 +2173,24 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    private void chooseMacResolution(Device.MacResolutionCap current, int[] dm) {
+    private void chooseMacOrientation(Device.MacOrientation current) {
+        Device.MacOrientation[] orientations = Device.MacOrientation.values();
+        String[] labels = new String[orientations.length];
+        for (int i = 0; i < orientations.length; i++) labels[i] = getString(orientations[i].label);
+        ui.choose(getString(R.string.settings_mac_orientation), labels, current.ordinal(), which -> {
+            orientations[which].save(this);
+            render();
+        });
+    }
+
+    private void chooseMacResolution(Device.MacResolutionCap current, int[] dm, boolean portrait) {
         Device.MacResolutionCap[] all = Device.MacResolutionCap.values();
         int[] allCaps = new int[all.length];
         for (int i = 0; i < all.length; i++) allCaps[i] = all[i].maxWidth;
         int[] choiceCaps = MacDesktop.localResolutionChoiceCaps(allCaps, dm[0], dm[1], dm[2]);
         String[] labels = new String[choiceCaps.length];
         for (int i = 0; i < choiceCaps.length; i++) {
-            int[] g = MacDesktop.resolveLocalGeometry(choiceCaps[i], dm[0], dm[1], dm[2]);
+            int[] g = MacDesktop.resolveLocalGeometry(choiceCaps[i], dm[0], dm[1], dm[2], portrait);
             String dims = g[0] + "\u00d7" + g[1];
             labels[i] = choiceCaps[i] == 0
                     ? getString(R.string.settings_mac_resolution_auto_detail, dims) : dims;
@@ -2345,7 +2398,7 @@ public final class SettingsActivity extends Activity {
         shuttingDown = true;
         LocationLink.stop(this);
         new Thread(() -> {
-            Kernel.shutdownAll();
+            Kernel.shutdownAll(this);
             runOnUiThread(() -> {
                 MainActivity.closeTask();
                 if (!isFinishing() && !isDestroyed()) finishAndRemoveTask();
@@ -2369,7 +2422,8 @@ public final class SettingsActivity extends Activity {
         }
         Dialogs.builder(this)
                 .setTitle(getString(R.string.settings_device_switch, d.name))
-                .setMessage(getString(R.string.settings_device_switch_detail, Device.current(this).name))
+                .setMessage(Kernel.companionRunning(this) ? getString(R.string.companion_switch)
+                        : getString(R.string.settings_device_switch_detail, Device.current(this).name))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     final android.content.Context app = getApplicationContext();
