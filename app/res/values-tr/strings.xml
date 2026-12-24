@@ -55,7 +55,7 @@
     <string name="gpu_camera_unavailable">iPhone kamerası GPU hızlandırma gerektirir ve kullanılamayacak.</string>
     <string name="gpu_apps_device">GPU uygulamaları çizebilir; ekran işlemcide birleştirilir.</string>
     <string name="gpu_no_host">Uygulamanın bu derlemesinde GPU desteği yok: iOS işlemci üzerinde çizecek.</string>
-    <string name="gpu_old_android">Donanım işleme Android 11 veya üzerini gerektirir. iOS\'u CPU çizecek.</string>
+    <string name="gpu_old_android">Donanım işleme Android 10 veya üzerini gerektirir. iOS\'u CPU çizecek.</string>
     <string name="gpu_refused">GPU, iOS için çizemiyor: iOS işlemci üzerinde çizecek (daha yavaş).</string>
     <string name="gpu_detail_missing">GPU denetim ayrıntısı kaydedilmedi.</string>
     <string name="gpu_copy">Kopyala</string>

@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">Fotoaparát iPhonu vyžaduje akceleraci GPU a nebude k dispozici.</string>
     <string name="gpu_apps_device">GPU dokáže vykreslovat aplikace; obrazovka se skládá na procesoru.</string>
     <string name="gpu_no_host">Toto sestavení aplikace nepodporuje GPU: iOS se bude vykreslovat na procesoru.</string>
-    <string name="gpu_old_android">Hardwarové vykreslování vyžaduje Android 11 nebo novější. iOS se bude vykreslovat na CPU.</string>
+    <string name="gpu_old_android">Hardwarové vykreslování vyžaduje Android 10 nebo novější. iOS se bude vykreslovat na CPU.</string>
     <string name="gpu_refused">GPU nedokáže vykreslovat pro iOS: iOS se bude vykreslovat na procesoru (pomalejší).</string>
     <string name="gpu_detail_missing">Podrobnosti o testu GPU nebyly zaznamenány.</string>
     <string name="gpu_copy">Kopírovat</string>

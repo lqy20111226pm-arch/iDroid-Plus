@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">No se pudo iniciar el renderizado por GPU para iOS. Se conservan las apps instaladas y los datos.</string>
     <string name="gpu_check_failed">No se pudo completar la comprobación de la GPU. Vuelve a intentarlo.</string>
     <string name="gpu_required_before">Las versiones anteriores dibujaban iOS con el procesador en este dispositivo sin preguntar. Ahora lo decides tú, al final de esta página. Lo que está instalado se conserva.</string>
-    <string name="gpu_required_android">El renderizado por hardware necesita Android 11 o posterior: este dispositivo no es compatible.</string>
+    <string name="gpu_required_android">El renderizado por hardware necesita Android 10 o posterior: este dispositivo no es compatible.</string>
     <string name="gpu_required_build">Esta compilación de la app no admite GPU.</string>
     <string name="gpu_required_report">Para informar sobre la GPU de este dispositivo, copia los datos de abajo.</string>
     <string name="gpu_cpu_anyway">Usar el renderizado por CPU de todos modos</string>

@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">iPhone कैमरे को GPU त्वरण की आवश्यकता होती है और यह अनुपलब्ध रहेगा।</string>
     <string name="gpu_apps_device">GPU ऐप्स को ड्रॉ कर सकता है; स्क्रीन प्रोसेसर पर संयोजित होती है।</string>
     <string name="gpu_no_host">ऐप के इस बिल्ड में GPU समर्थन नहीं है: iOS प्रोसेसर पर ड्रॉ करेगा।</string>
-    <string name="gpu_old_android">हार्डवेयर रेंडरिंग के लिए Android 11 या उसके बाद का संस्करण चाहिए। iOS CPU पर ड्रॉ करेगा।</string>
+    <string name="gpu_old_android">हार्डवेयर रेंडरिंग के लिए Android 10 या उसके बाद का संस्करण चाहिए। iOS CPU पर ड्रॉ करेगा।</string>
     <string name="gpu_refused">GPU iOS के लिए ड्रॉ नहीं कर सकता: iOS प्रोसेसर पर ड्रॉ करेगा (धीमा)।</string>
     <string name="gpu_detail_missing">GPU जांच का विवरण रिकॉर्ड नहीं किया गया।</string>
     <string name="gpu_copy">कॉपी करें</string>

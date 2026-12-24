@@ -55,7 +55,7 @@
     <string name="gpu_camera_unavailable">Camera iPhone cần tăng tốc GPU nên sẽ không khả dụng.</string>
     <string name="gpu_apps_device">GPU có thể vẽ ứng dụng; màn hình được ghép trên CPU.</string>
     <string name="gpu_no_host">Bản dựng ứng dụng này không có hỗ trợ GPU: iOS sẽ vẽ bằng CPU.</string>
-    <string name="gpu_old_android">Kết xuất phần cứng cần Android 11 trở lên. iOS sẽ vẽ bằng CPU.</string>
+    <string name="gpu_old_android">Kết xuất phần cứng cần Android 10 trở lên. iOS sẽ vẽ bằng CPU.</string>
     <string name="gpu_refused">GPU không thể vẽ cho iOS: iOS sẽ vẽ bằng CPU (chậm hơn).</string>
     <string name="gpu_detail_missing">Chưa ghi nhận chi tiết kiểm tra GPU.</string>
     <string name="gpu_copy">Sao chép</string>

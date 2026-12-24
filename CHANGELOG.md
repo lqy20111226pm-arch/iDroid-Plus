@@ -1,5 +1,33 @@
 # 更新日志
 
+## 1.64.026.12.25.02 code 52 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.64.026.12.25.02`
+- versionCode：`52`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- Android 10 GPU 门槛修复：GPU 宿主能力判断由 API 30 放宽到 API 29；API 29 即 Android 10 设备不再在图形向导被硬性判为“需要 Android 11”。API 低于 30 的宿主进程启动时通过 `LD_PRELOAD` 预加载 `libhost-compat.so`，补入 `memfd_create`、`pthread_cond_clockwait` 等 Android 11 libc 符号；Android 9 及更早版本仍不满足 GPU 宿主门槛。设备 Vulkan 驱动无法完成探测时，继续走既有软件 Vulkan 或 CPU 渲染兜底，本版不承诺所有 Android 10 设备都可硬件 GPU 渲染。
+- 图形模式选择：设置页加入硬件 GPU、软件 GPU、CPU 兜底三种模式；软件模式选择打包的 SwiftShader Vulkan 兼容驱动，软件兼容开关保留兼容回退路径。驱动策略按已选模式过滤候选，原有系统驱动、Turnip、PanVK、软件 Vulkan 与 CPU 合成回退链不被替换。
+- 上游基线：本轮不新增上游合并，本地仍基于 code51 已并入的 `upstream/main` 提交 `b0020f93`；`minSdkVersion` 维持 26，`targetSdkVersion` 维持 37，高版本 Android 渲染、网络与输入路径不替换。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；App Java 编译零 error，APK 经 zipalign 对齐与签名。
+- APK badging：`package=dev.idroid.plus333 versionCode=52 versionName=1.64.026.12.25.02`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.64.026.12.25.02-code52.apk`，大小 81,012,587 字节，SHA-256 `e17f1368130272796e9f9c32fe0ea6be0b4d063f9b3e15124893256ff708bd71`。
+- 源码归档：`iDroid-Plus-source-1.64.026.12.25.02-code52.zip`，大小 7,811,717 字节，SHA-256 `689354301d142fce02c9a63d202d975b6f97ff4dba5e7edc8fcb4d190af08499`。
+- 校验备注：Python 仓库套件共运行 109 个用例，3 个失败集中在既有版本号回退路径测试，与本轮 GPU 门槛和图形模式改动无关；GPU patch 目录既有 orphan 清单警告仍为 code51 基线遗留，本轮未改动这些补丁。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。
+
 ## 1.63.026.12.25.01 code 51 — 2026-12-25
 
 ### 版本信息

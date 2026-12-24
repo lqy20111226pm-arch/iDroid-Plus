@@ -54,7 +54,7 @@
     <string name="gpu_camera_unavailable">iPhone ক্যামেরার জন্য GPU ত্বরণ প্রয়োজন এবং এটি অনুপলব্ধ থাকবে।</string>
     <string name="gpu_apps_device">GPU অ্যাপ রেন্ডার করতে পারে; স্ক্রিন প্রসেসরে একত্রিত হয়।</string>
     <string name="gpu_no_host">অ্যাপটির এই বিল্ডে কোনো GPU সমর্থন নেই: iOS প্রসেসরে রেন্ডার করবে।</string>
-    <string name="gpu_old_android">হার্ডওয়্যার রেন্ডারিংয়ের জন্য Android 11 বা তার পরবর্তী সংস্করণ প্রয়োজন। iOS CPU-তে রেন্ডার করবে।</string>
+    <string name="gpu_old_android">হার্ডওয়্যার রেন্ডারিংয়ের জন্য Android 10 বা তার পরবর্তী সংস্করণ প্রয়োজন। iOS CPU-তে রেন্ডার করবে।</string>
     <string name="gpu_refused">GPU টি iOS-এর জন্য রেন্ডার করতে পারে না: iOS প্রসেসরে রেন্ডার করবে (ধীরগতির)।</string>
     <string name="gpu_detail_missing">GPU প্রোব বিবরণ রেকর্ড করা হয়নি।</string>
     <string name="gpu_copy">কপি করুন</string>

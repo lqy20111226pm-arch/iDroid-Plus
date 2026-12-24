@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">Không thể khởi động tính năng kết xuất bằng GPU cho iOS. Các ứng dụng đã cài đặt và dữ liệu vẫn được giữ nguyên.</string>
     <string name="gpu_check_failed">Không thể hoàn tất quá trình kiểm tra GPU. Hãy kiểm tra lại.</string>
     <string name="gpu_required_before">Các phiên bản trước tự động chạy iOS bằng CPU mà không hỏi. Giờ bạn có thể tự chọn ở cuối trang này. Dữ liệu đã cài vẫn được giữ nguyên.</string>
-    <string name="gpu_required_android">Kết xuất phần cứng cần Android 11 trở lên: thiết bị này không được hỗ trợ.</string>
+    <string name="gpu_required_android">Kết xuất phần cứng cần Android 10 trở lên: thiết bị này không được hỗ trợ.</string>
     <string name="gpu_required_build">Bản dựng ứng dụng này không có hỗ trợ GPU.</string>
     <string name="gpu_required_report">Để báo cáo GPU của thiết bị này, hãy sao chép thông tin chi tiết bên dưới.</string>
     <string name="gpu_cpu_anyway">Vẫn dùng kết xuất CPU</string>

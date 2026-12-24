@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">Не вдалося запустити рендеринг GPU для iOS. Ваші встановлені застосунки та дані збережено.</string>
     <string name="gpu_check_failed">Не вдалося завершити перевірку GPU. Спробуйте перевірити ще раз.</string>
     <string name="gpu_required_before">Раніші версії відтворювали iOS на процесорі без запиту. Тепер це ваш вибір — унизу цієї сторінки. Усе встановлене збережено.</string>
-    <string name="gpu_required_android">Апаратний рендеринг потребує Android 11 або новішої версії: цей пристрій не підтримується.</string>
+    <string name="gpu_required_android">Апаратний рендеринг потребує Android 10 або новішої версії: цей пристрій не підтримується.</string>
     <string name="gpu_required_build">Ця збірка застосунку не має підтримки GPU.</string>
     <string name="gpu_required_report">Щоб повідомити про GPU цього пристрою, скопіюйте наведені нижче дані.</string>
     <string name="gpu_cpu_anyway">Усе одно використовувати рендеринг CPU</string>

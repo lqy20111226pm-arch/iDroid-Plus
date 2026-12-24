@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">Kamera iPhone memerlukan akselerasi GPU dan tidak akan tersedia.</string>
     <string name="gpu_apps_device">GPU dapat merender aplikasi; komposisi layar dilakukan oleh prosesor.</string>
     <string name="gpu_no_host">Build aplikasi ini tidak menyertakan dukungan GPU: iOS akan merender di prosesor.</string>
-    <string name="gpu_old_android">Rendering perangkat keras memerlukan Android 11 atau lebih baru. iOS akan merender di CPU.</string>
+    <string name="gpu_old_android">Rendering perangkat keras memerlukan Android 10 atau lebih baru. iOS akan merender di CPU.</string>
     <string name="gpu_refused">GPU tidak dapat merender untuk iOS: iOS akan merender di prosesor (lebih lambat).</string>
     <string name="gpu_detail_missing">Detail pemeriksaan GPU tidak tercatat.</string>
     <string name="gpu_copy">Salin</string>

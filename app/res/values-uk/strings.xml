@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">Камера iPhone потребує прискорення GPU і буде недоступна.</string>
     <string name="gpu_apps_device">GPU може відтворювати застосунки; зображення екрана збирається на процесорі.</string>
     <string name="gpu_no_host">Ця збірка застосунку не має підтримки GPU: iOS відтворюватиметься на процесорі.</string>
-    <string name="gpu_old_android">Апаратний рендеринг потребує Android 11 або новішої версії. iOS відтворюватиметься на CPU.</string>
+    <string name="gpu_old_android">Апаратний рендеринг потребує Android 10 або новішої версії. iOS відтворюватиметься на CPU.</string>
     <string name="gpu_refused">GPU не може виконувати рендеринг для iOS: iOS відтворюватиметься на процесорі (повільніше).</string>
     <string name="gpu_detail_missing">Відомості про перевірку GPU не записано.</string>
     <string name="gpu_copy">Копіювати</string>

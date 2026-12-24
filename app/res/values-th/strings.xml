@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">กล้อง iPhone ต้องใช้การเร่งความเร็ว GPU และจะไม่สามารถใช้งานได้</string>
     <string name="gpu_apps_device">GPU สามารถวาดแอปได้ ส่วนหน้าจอประกอบขึ้นบนโปรเซสเซอร์</string>
     <string name="gpu_no_host">แอปบิลด์นี้ไม่รองรับ GPU: iOS จะเรนเดอร์บนโปรเซสเซอร์</string>
-    <string name="gpu_old_android">การเรนเดอร์ด้วยฮาร์ดแวร์ต้องใช้ Android 11 ขึ้นไป iOS จะเรนเดอร์บน CPU</string>
+    <string name="gpu_old_android">การเรนเดอร์ด้วยฮาร์ดแวร์ต้องใช้ Android 10 ขึ้นไป iOS จะเรนเดอร์บน CPU</string>
     <string name="gpu_refused">GPU ไม่สามารถเรนเดอร์ให้ iOS ได้: iOS จะเรนเดอร์บนโปรเซสเซอร์ (ช้ากว่า)</string>
     <string name="gpu_detail_missing">ไม่ได้บันทึกรายละเอียดการตรวจสอบ GPU</string>
     <string name="gpu_copy">คัดลอก</string>

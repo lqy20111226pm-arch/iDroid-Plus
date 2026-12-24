@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">GPU rendering failed to start for iOS. Your installed apps and data are kept.</string>
     <string name="gpu_check_failed">The GPU check could not finish. Try checking again.</string>
     <string name="gpu_required_before">Earlier versions drew iOS on the processor here without asking. That is now for you to choose, at the bottom of this page. What is installed is kept.</string>
-    <string name="gpu_required_android">Hardware rendering needs Android 11 or later: this device is not supported.</string>
+    <string name="gpu_required_android">Hardware rendering needs Android 10 or later: this device is not supported.</string>
     <string name="gpu_required_build">This build of the app has no GPU support.</string>
     <string name="gpu_required_report">To report this device\'s GPU, copy the details below.</string>
     <string name="gpu_cpu_anyway">Use CPU rendering anyway</string>

@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">Kamera iPhone memerlukan pecutan GPU dan tidak akan tersedia.</string>
     <string name="gpu_apps_device">GPU boleh melukis aplikasi; skrin digabungkan pada pemproses.</string>
     <string name="gpu_no_host">Binaan aplikasi ini tiada sokongan GPU: iOS akan melukis pada pemproses.</string>
-    <string name="gpu_old_android">Pemaparan perkakasan memerlukan Android 11 atau lebih baharu. iOS akan melukis pada CPU.</string>
+    <string name="gpu_old_android">Pemaparan perkakasan memerlukan Android 10 atau lebih baharu. iOS akan melukis pada CPU.</string>
     <string name="gpu_refused">GPU tidak boleh melukis untuk iOS: iOS akan melukis pada pemproses (lebih perlahan).</string>
     <string name="gpu_detail_missing">Butiran prob GPU tidak direkodkan.</string>
     <string name="gpu_copy">Salin</string>

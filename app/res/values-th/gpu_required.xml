@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">เริ่มการเรนเดอร์ด้วย GPU สำหรับ iOS ไม่สำเร็จ แอปและข้อมูลที่ติดตั้งไว้จะยังคงอยู่</string>
     <string name="gpu_check_failed">ไม่สามารถตรวจสอบ GPU ให้เสร็จสิ้นได้ โปรดลองตรวจสอบอีกครั้ง</string>
     <string name="gpu_required_before">เวอร์ชันก่อนหน้าเรนเดอร์ iOS บนโปรเซสเซอร์โดยอัตโนมัติ ตอนนี้คุณสามารถเลือกได้เองที่ด้านล่างของหน้านี้ สิ่งที่ติดตั้งไว้จะยังคงอยู่</string>
-    <string name="gpu_required_android">การเรนเดอร์ด้วยฮาร์ดแวร์ต้องใช้ Android 11 ขึ้นไป: ไม่รองรับอุปกรณ์นี้</string>
+    <string name="gpu_required_android">การเรนเดอร์ด้วยฮาร์ดแวร์ต้องใช้ Android 10 ขึ้นไป: ไม่รองรับอุปกรณ์นี้</string>
     <string name="gpu_required_build">แอปบิลด์นี้ไม่รองรับ GPU</string>
     <string name="gpu_required_report">หากต้องการรายงาน GPU ของอุปกรณ์นี้ โปรดคัดลอกรายละเอียดด้านล่าง</string>
     <string name="gpu_cpu_anyway">ใช้การเรนเดอร์ด้วย CPU ต่อไป</string>

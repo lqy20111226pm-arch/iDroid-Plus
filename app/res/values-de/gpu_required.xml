@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">Das GPU-Rendering für iOS konnte nicht gestartet werden. Deine installierten Apps und Daten bleiben erhalten.</string>
     <string name="gpu_check_failed">Die GPU-Prüfung konnte nicht abgeschlossen werden. Versuche es erneut.</string>
     <string name="gpu_required_before">Frühere Versionen haben iOS hier auf dem Prozessor gezeichnet, ohne zu fragen. Das wählst du jetzt selbst, unten auf dieser Seite. Was installiert ist, bleibt erhalten.</string>
-    <string name="gpu_required_android">Hardware-Rendering erfordert Android 11 oder neuer: Dieses Gerät wird nicht unterstützt.</string>
+    <string name="gpu_required_android">Hardware-Rendering erfordert Android 10 oder neuer: Dieses Gerät wird nicht unterstützt.</string>
     <string name="gpu_required_build">Diese Version der App hat keine GPU-Unterstützung.</string>
     <string name="gpu_required_report">Um die GPU dieses Geräts zu melden, kopiere die Angaben unten.</string>
     <string name="gpu_cpu_anyway">Trotzdem CPU-Rendering verwenden</string>

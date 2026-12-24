@@ -52,7 +52,7 @@
     <string name="gpu_apps">GPU 可以繪製手錶的錶盤和應用；螢幕由處理器合成。</string>
     <string name="gpu_camera_unavailable">iPhone 相機需要 GPU 加速，當前無法使用。</string>
     <string name="gpu_no_host">這個版本的 App 不帶 GPU 支援：iOS 將用處理器繪製。</string>
-    <string name="gpu_old_android">硬體渲染需要 Android 11 或更新版本。iOS 將使用 CPU 繪製。</string>
+    <string name="gpu_old_android">硬體渲染需要 Android 10 或更新版本。iOS 將使用 CPU 繪製。</string>
     <string name="gpu_refused">GPU 無法為 iOS 繪製：iOS 將用處理器繪製（較慢）。</string>
     <string name="gpu_detail_missing">沒有記錄 GPU 檢測的詳情。</string>
     <string name="gpu_copy">複製</string>

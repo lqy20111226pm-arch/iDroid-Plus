@@ -46,7 +46,7 @@ if [ -z "$VERSION_CODE" ]; then
 fi
 # The zip of the APK's entries; without it nothing can be added to base.apk.
 command -v zip >/dev/null || { echo "build-apk.sh: no zip: it packs the APK (install zip, or zip.exe on Windows)"; exit 1; }
-rm -rf "$O" && mkdir -p "$O/classes" "$O/hidden-classes" "$O/dex" "$O/gen"
+rm -rf "$O" && mkdir -p "$O/classes" "$O/hidden-classes" "$O/dex" "$O/gen" "$O/lib/arm64-v8a"
 "$AAPT2" compile --dir app/res -o "$O/res.zip"
 "$AAPT2" link --debug-mode -o "$O/base.apk" -I "$JAR" --manifest app/AndroidManifest.xml --java "$O/gen" \
   -A app/assets --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$O/res.zip"

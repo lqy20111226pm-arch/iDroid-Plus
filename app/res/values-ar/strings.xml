@@ -55,7 +55,7 @@
     <string name="gpu_camera_unavailable">تحتاج كاميرا iPhone إلى تسريع معالج الرسوميات وستكون غير متاحة.</string>
     <string name="gpu_apps_device">يستطيع معالج الرسوميات رسم التطبيقات؛ وتُجمَّع الشاشة على المعالج المركزي.</string>
     <string name="gpu_no_host">هذا الإصدار من التطبيق لا يدعم معالج الرسوميات: سيرسم iOS على المعالج المركزي.</string>
-    <string name="gpu_old_android">يتطلب العرض بالعتاد Android 11 أو أحدث. سيرسم iOS على المعالج المركزي.</string>
+    <string name="gpu_old_android">يتطلب العرض بالعتاد Android 10 أو أحدث. سيرسم iOS على المعالج المركزي.</string>
     <string name="gpu_refused">معالج الرسوميات لا يستطيع الرسم لنظام iOS: سيرسم iOS على المعالج المركزي (أبطأ).</string>
     <string name="gpu_detail_missing">لم تُسجَّل تفاصيل فحص معالج الرسوميات.</string>
     <string name="gpu_copy">نسخ</string>

@@ -77,7 +77,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.63.026.12.25.01`、versionCode `51`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 104 个提交，纳入双面板联动、Camera2 焦点曝光与缩放转发、S Pen 兼容、横竖屏设置、IPC/DNS/信号边界加固和 GPU 回退修复，fork 的 Turnip SoC 偏好与系统驱动、Turnip、PanVK、软件 Vulkan、CPU 合成回退链保留；高版本 Android 与原有渲染、网络、输入路径不替换。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.64.026.12.25.02`、versionCode `52`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮将 GPU 宿主门槛放宽到 Android 10 API 29，并在 API 低于 30 的宿主进程预加载兼容库，图形设置加入硬件 GPU、软件 GPU 与 CPU 兜底选择。本地基线仍为 code51 已并入的上游提交 `b0020f93`，系统驱动、Turnip、PanVK、软件 Vulkan 与 CPU 合成回退链保留；Vulkan 硬件渲染仍取决于设备驱动，不兼容时继续走软件或 CPU 兜底。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

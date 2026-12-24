@@ -54,7 +54,7 @@
     <string name="gpu_camera_unavailable">Kailangan ng camera ng iPhone ng GPU acceleration at hindi ito magagamit.</string>
     <string name="gpu_apps_device">Kaya ng GPU na mag-draw ng mga app; binubuo ang screen sa processor.</string>
     <string name="gpu_no_host">Walang suporta sa GPU ang build na ito ng app: iguguhit ang iOS sa processor.</string>
-    <string name="gpu_old_android">Kailangan ng hardware rendering ng Android 11 o mas bago. Iguguhit ang iOS sa CPU.</string>
+    <string name="gpu_old_android">Kailangan ng hardware rendering ng Android 10 o mas bago. Iguguhit ang iOS sa CPU.</string>
     <string name="gpu_refused">Hindi kaya ng GPU na mag-draw para sa iOS: iguguhit ang iOS sa processor (mas mabagal).</string>
     <string name="gpu_detail_missing">Hindi naitala ang detalye ng pagsusuri sa GPU.</string>
     <string name="gpu_copy">Kopyahin</string>

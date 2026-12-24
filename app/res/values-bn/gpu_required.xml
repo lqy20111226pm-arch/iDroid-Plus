@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">iOS-এর জন্য GPU রেন্ডারিং শুরু করতে ব্যর্থ হয়েছে। আপনার ইনস্টল করা অ্যাপ ও ডেটা সংরক্ষিত আছে।</string>
     <string name="gpu_check_failed">GPU পরীক্ষা শেষ করা যায়নি। আবার পরীক্ষা করে দেখুন।</string>
     <string name="gpu_required_before">আগের সংস্করণগুলো জিজ্ঞাসা না করেই এখানে প্রসেসরে iOS রেন্ডার করত। এখন এটি আপনার পছন্দের ওপর নির্ভর করে, যা এই পৃষ্ঠার নিচে রয়েছে। ইনস্টল করা সবকিছু সংরক্ষিত আছে।</string>
-    <string name="gpu_required_android">হার্ডওয়্যার রেন্ডারিংয়ের জন্য Android 11 বা তার পরবর্তী সংস্করণ প্রয়োজন: এই ডিভাইসটি সমর্থিত নয়।</string>
+    <string name="gpu_required_android">হার্ডওয়্যার রেন্ডারিংয়ের জন্য Android 10 বা তার পরবর্তী সংস্করণ প্রয়োজন: এই ডিভাইসটি সমর্থিত নয়।</string>
     <string name="gpu_required_build">অ্যাপটির এই বিল্ডে কোনো GPU সমর্থন নেই।</string>
     <string name="gpu_required_report">এই ডিভাইসের GPU রিপোর্ট করতে নিচের বিবরণ কপি করুন।</string>
     <string name="gpu_cpu_anyway">তবুও CPU রেন্ডারিং ব্যবহার করুন</string>

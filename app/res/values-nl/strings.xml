@@ -54,7 +54,7 @@
     <string name="gpu_camera_unavailable">De iPhone-camera vereist GPU-versnelling en is niet beschikbaar.</string>
     <string name="gpu_apps_device">De GPU kan apps tekenen; het scherm wordt op de processor samengesteld.</string>
     <string name="gpu_no_host">Deze build van de app heeft geen GPU-ondersteuning: iOS tekent op de processor.</string>
-    <string name="gpu_old_android">Hardware-rendering vereist Android 11 of nieuwer. iOS tekent op de CPU.</string>
+    <string name="gpu_old_android">Hardware-rendering vereist Android 10 of nieuwer. iOS tekent op de CPU.</string>
     <string name="gpu_refused">De GPU kan niet voor iOS tekenen: iOS tekent op de processor (trager).</string>
     <string name="gpu_detail_missing">De GPU-controledetails zijn niet vastgelegd.</string>
     <string name="gpu_copy">Kopiëren</string>

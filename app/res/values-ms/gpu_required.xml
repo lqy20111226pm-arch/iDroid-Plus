@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">Pemaparan GPU gagal dimulakan untuk iOS. Aplikasi dan data yang dipasang tetap disimpan.</string>
     <string name="gpu_check_failed">Semakan GPU tidak dapat diselesaikan. Cuba semak semula.</string>
     <string name="gpu_required_before">Versi terdahulu melukis iOS pada pemproses di sini tanpa bertanya. Kini pilihan itu terpulang kepada anda, di bahagian bawah halaman ini. Apa yang telah dipasang tetap disimpan.</string>
-    <string name="gpu_required_android">Pemaparan perkakasan memerlukan Android 11 atau lebih baharu: peranti ini tidak disokong.</string>
+    <string name="gpu_required_android">Pemaparan perkakasan memerlukan Android 10 atau lebih baharu: peranti ini tidak disokong.</string>
     <string name="gpu_required_build">Binaan aplikasi ini tidak mempunyai sokongan GPU.</string>
     <string name="gpu_required_report">Untuk melaporkan GPU peranti ini, salin butiran di bawah.</string>
     <string name="gpu_cpu_anyway">Guna pemaparan CPU juga</string>

@@ -44,13 +44,26 @@ final class Gpu {
     private static final String MAC_BUNDLE = "assets/gpu-mac/reims-graphics.bundle/";
     /** The GPU's host, as the package carries it. */
     static final String HOST = "libgpuhost.so";
-    static final String[] PROGRAMS = {HOST, "libreims_vgpu_compile.so", "libidroidrelay.so"};
+
+    /** Compat library preloaded on Android 10 to supply the two Android 11 libc symbols. */
+    private static final String COMPAT_LIB = "libhost-compat.so";
+
+    static final String[] PROGRAMS = {HOST, "libreims_vgpu_compile.so", "libidroidrelay.so", COMPAT_LIB};
 
     private Gpu() { }
 
-    // The host and its Vulkan library need pthread_cond_clockwait and memfd_create.
+    /**
+     * The host and its Vulkan library were linked against Android 11's libc. On Android 10 the
+     * missing pthread_cond_clockwait and memfd_create symbols are supplied by the preloaded
+     * compat library, so the host runs from API 29 upward.
+     */
     static boolean supportsHost() {
-        return Build.VERSION.SDK_INT >= 30;
+        return Build.VERSION.SDK_INT >= 29;
+    }
+
+    /** Whether the system libc still needs the preloaded compat shim for the host. */
+    private static boolean needsCompatShim() {
+        return Build.VERSION.SDK_INT < 30;
     }
 
     /**
@@ -60,6 +73,7 @@ final class Gpu {
      */
     static final String TURNIP = "libvulkan_freedreno.so";
     static final String PANVK = "libvulkan_panfrost.so";
+    static final String SOFTWARE_VK = "libvk_swiftshader.so";
     private static final String SHIM = "libidroid_vulkan.so";
     /** Beside the root: the driver the last host that took a device had ("system", "turnip", "panvk"). */
     static final String DRIVER = "gpu-driver";
@@ -67,7 +81,8 @@ final class Gpu {
     enum Driver {
         SYSTEM("system", "the device's driver"),
         TURNIP("turnip", "Turnip"),
-        PANVK("panvk", "PanVK");
+        PANVK("panvk", "PanVK"),
+        SOFTWARE("software", "SwiftShader");
         final String id, label;
         Driver(String id, String label) { this.id = id; this.label = label; }
     }
@@ -143,6 +158,47 @@ final class Gpu {
         void save(Context c) {
             c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString(PREF, name()).apply();
         }
+    }
+
+    enum RenderMode {
+        HARDWARE(R.string.settings_graphics_hardware, R.string.settings_graphics_hardware_detail),
+        SOFTWARE(R.string.settings_graphics_software, R.string.settings_graphics_software_detail),
+        CPU(R.string.settings_graphics_cpu, R.string.settings_graphics_cpu_detail);
+
+        private static final String PREF = "gpu_render_mode";
+        final int label, detail;
+
+        RenderMode(int label, int detail) {
+            this.label = label;
+            this.detail = detail;
+        }
+
+        static RenderMode current(Context c) {
+            String saved = WatchSettings.string(c, PREF, null);
+            RenderMode fallback = softwareAvailable(c) ? SOFTWARE : HARDWARE;
+            if (saved == null) return cpuChosen(c) ? CPU : fallback;
+            try { return valueOf(saved); }
+            catch (IllegalArgumentException e) { return fallback; }
+        }
+
+        void save(Context c) {
+            c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString(PREF, name()).apply();
+            chooseCpu(c, this == CPU);
+        }
+    }
+
+    static boolean softwareAvailable(Context c) {
+        return new File(c.getApplicationInfo().nativeLibraryDir, SOFTWARE_VK).exists();
+    }
+
+    private static final String SOFTWARE_COMPAT_PREF = "gpu_software_compat";
+
+    static boolean softwareCompat(Context c) {
+        return WatchSettings.flag(c, SOFTWARE_COMPAT_PREF, true);
+    }
+
+    static void saveSoftwareCompat(Context c, boolean on) {
+        c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putBoolean(SOFTWARE_COMPAT_PREF, on).apply();
     }
 
     /** One boot or probe uses the same policy for its identity, order and commands. */
@@ -263,7 +319,7 @@ final class Gpu {
                 String socket = newSocket(false);
                 cmd.add(socket);
                 long from = log.length();
-                Process p = launch(cmd, dir, log, a.small);
+                Process p = launch(cmd, dir, log, a.small, new File(libs));
                 // It listens once it has its device: a moment where there is one.
                 if (listens(p, log, from, socket)) {
                     Probe probe = a.effectiveProbe(policy.device, policy.appsOnly, log, from);
@@ -382,7 +438,7 @@ final class Gpu {
                 String socket = newSocket(true);
                 Collections.addAll(cmd, "-v", socket);
                 long from = log.length();
-                Process p = launch(cmd, dir, log, a.small);
+                Process p = launch(cmd, dir, log, a.small, new File(libs));
                 boolean up = listens(p, log, from, socket);
                 if (!up && p.isAlive()) timedOut = true;
                 boolean ended = end(p);
@@ -527,6 +583,7 @@ final class Gpu {
         if (drv == Driver.SYSTEM) return true;
         File libs = new File(c.getApplicationInfo().nativeLibraryDir);
         if (!new File(libs, SHIM).exists()) return false;
+        if (drv == Driver.SOFTWARE) return new File(libs, SOFTWARE_VK).exists();
         String lib = drv == Driver.PANVK ? PANVK : TURNIP;
         return new File(libs, lib).exists();
     }
@@ -547,7 +604,7 @@ final class Gpu {
     }
 
     static boolean carriesBundledDriver(Context c) {
-        return hasDriver(c, Driver.TURNIP) || hasDriver(c, Driver.PANVK);
+        return hasDriver(c, Driver.TURNIP) || hasDriver(c, Driver.PANVK) || hasDriver(c, Driver.SOFTWARE);
     }
 
     /**
@@ -559,12 +616,18 @@ final class Gpu {
      */
     private static List<Driver> drivers(Context c, File home, DriverPolicy policy,
                                         List<String> saved, String currentStamp) {
+        RenderMode render = RenderMode.current(c);
+        if (render == RenderMode.CPU) return Collections.emptyList();
+        if (render == RenderMode.SOFTWARE && hasDriver(c, Driver.SOFTWARE))
+            return Collections.singletonList(Driver.SOFTWARE);
         List<Driver> available = new ArrayList<>();
         available.add(Driver.SYSTEM);
         if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
         DriverMode pref = policy.driver;
         if (includePanvk(hasDriver(c, Driver.PANVK), hasMaliKbase(), pref))
             available.add(Driver.PANVK);
+        if (softwareCompat(c) && hasDriver(c, Driver.SOFTWARE))
+            available.add(Driver.SOFTWARE);
         boolean preferTurnip = available.contains(Driver.TURNIP)
                 && preferTurnip(home, saved, currentStamp, policy.device, prefersTurnipSoc());
         return orderDrivers(available, pref, preferTurnip, saved, currentStamp);
@@ -643,6 +706,10 @@ final class Gpu {
                     "--env", "IDROID_VULKAN_DRIVER_NAME=" + PANVK,
                     "--env", "PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1",
                     "--env", "MESA_VK_ENABLE_SUBMIT_THREAD=1",
+                    "--driver", libs);
+        } else if (drv == Driver.SOFTWARE) {
+            Collections.addAll(o,
+                    "--env", "IDROID_VULKAN_DRIVER_NAME=" + SOFTWARE_VK,
                     "--driver", libs);
         } else {
             Collections.addAll(o, "--env", "IDROID_VULKAN_DRIVER_NAME=" + TURNIP);
@@ -724,13 +791,14 @@ final class Gpu {
     }
 
     /** The host started in `dir`, its output added to `log`, its caches (compiled pipelines) under HOME. */
-    private static Process launch(List<String> cmd, File dir, File log, boolean small) throws IOException {
+    private static Process launch(List<String> cmd, File dir, File log, boolean small, File libs) throws IOException {
         File mesaCache = new File(dir, ".cache/mesa");
         mesaCache.mkdirs();
         ProcessBuilder b = new ProcessBuilder(cmd)
                 .directory(dir)
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log));
+        if (needsCompatShim()) b.environment().put("LD_PRELOAD", new File(libs, COMPAT_LIB).getPath());
         if (WatchActivity.companion) b.environment().put("IDROID_COMPANION_DISPLAY", "1");
         b.environment().put("HOME", dir.getPath());
         b.environment().put("XDG_CACHE_HOME", new File(dir, ".cache").getPath());

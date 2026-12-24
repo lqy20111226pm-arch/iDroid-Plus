@@ -5,7 +5,7 @@
     <string name="gpu_start_failed">تعذّر بدء الرسم باستخدام معالج الرسوميات لنظام iOS. ستبقى التطبيقات المثبّتة والبيانات محفوظة.</string>
     <string name="gpu_check_failed">تعذّر إكمال فحص معالج الرسوميات. أعد الفحص.</string>
     <string name="gpu_required_before">كانت الإصدارات السابقة ترسم iOS على المعالج المركزي هنا دون سؤال. أصبح القرار الآن لك، في أسفل هذه الصفحة. يُحتفظ بما ثُبّت.</string>
-    <string name="gpu_required_android">يتطلب العرض بالعتاد Android 11 أو أحدث: هذا الجهاز غير مدعوم.</string>
+    <string name="gpu_required_android">يتطلب العرض بالعتاد Android 10 أو أحدث: هذا الجهاز غير مدعوم.</string>
     <string name="gpu_required_build">هذا الإصدار من التطبيق لا يدعم معالج الرسوميات.</string>
     <string name="gpu_required_report">للإبلاغ عن معالج الرسوميات في هذا الجهاز، انسخ التفاصيل أدناه.</string>
     <string name="gpu_cpu_anyway">استخدام العرض بالمعالج المركزي رغم ذلك</string>

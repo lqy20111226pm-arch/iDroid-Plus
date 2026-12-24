@@ -54,7 +54,7 @@
     <string name="gpu_camera_unavailable">La cámara del iPhone necesita aceleración por GPU y no estará disponible.</string>
     <string name="gpu_apps_device">La GPU puede dibujar las apps; la pantalla se compone en el procesador.</string>
     <string name="gpu_no_host">Esta compilación de la app no admite GPU: iOS dibujará con el procesador.</string>
-    <string name="gpu_old_android">El renderizado por hardware necesita Android 11 o posterior. iOS dibujará con la CPU.</string>
+    <string name="gpu_old_android">El renderizado por hardware necesita Android 10 o posterior. iOS dibujará con la CPU.</string>
     <string name="gpu_refused">La GPU no puede dibujar para iOS: iOS dibujará con el procesador (más lento).</string>
     <string name="gpu_detail_missing">No se registró el detalle de la prueba de la GPU.</string>
     <string name="gpu_copy">Copiar</string>

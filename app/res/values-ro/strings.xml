@@ -56,7 +56,7 @@
     <string name="gpu_camera_unavailable">Camera iPhone necesită accelerare GPU și nu va fi disponibilă.</string>
     <string name="gpu_apps_device">GPU-ul poate randa aplicațiile; ecranul este compus pe procesor.</string>
     <string name="gpu_no_host">Această versiune a aplicației nu are suport GPU: iOS va randa pe procesor.</string>
-    <string name="gpu_old_android">Randarea hardware necesită Android 11 sau o versiune ulterioară. iOS va randa pe CPU.</string>
+    <string name="gpu_old_android">Randarea hardware necesită Android 10 sau o versiune ulterioară. iOS va randa pe CPU.</string>
     <string name="gpu_refused">GPU-ul nu poate randa pentru iOS: iOS va randa pe procesor (mai lent).</string>
     <string name="gpu_detail_missing">Detaliul verificării GPU nu a fost înregistrat.</string>
     <string name="gpu_copy">Copiază</string>
