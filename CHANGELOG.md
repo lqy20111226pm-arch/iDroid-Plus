@@ -1,5 +1,32 @@
 # 更新日志
 
+## 1.64.026.12.25.05 code 55 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.64.026.12.25.05-code55`
+- versionCode：`55`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 关于页仓库链接：`UpdateSite.REPO` 由上游 `tiann/iDroid` 改为 `lqy20111226pm-arch/iDroid-Plus`；`UpdateCheck` 的 GitHub API、最新 Release 地址、订阅 feed、源码行和 Releases 行随之指向本分叉仓库。`SettingsActivity` 网站行不再显示 `idroid.run`，与源码行同样显示 `github.com/lqy20111226pm-arch/iDroid-Plus`。代码注释和补丁里的上游 issue、PR 归属引用按许可证与署名要求保留，不改成本分叉地址。
+- code53/code54 旧功能完整保留：锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、GPU 回退链、SIM/运营商/短信摘要、短信收发监听、拨号呼叫、2D 面容、锁屏状态桥接和受 Root 守卫的调优逻辑均未移除。
+- 安装兼容性复核：code53 与 code54 签名证书 SHA-256 相同，code55 沿用同一调试签名；APK 仅打包 `arm64-v8a`，`minSdkVersion` 26、`targetSdkVersion` 37，v2 与 v3 签名校验通过，zip 对齐校验通过。本轮未取得手机安装器拒绝文字、设备 Android 版本和 CPU ABI，因此不断言旧包安装失败已由代码修复；若 code55 仍被拦截，需要安装器提示原文和设备版本信息才能继续定位。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；App Java 与测试 Java 编译零 error，APK 经 zipalign 对齐与签名。
+- 主机 Python 单元测试 136 个用例通过，15 个按环境跳过；翻译完整性校验退出码 0；站点构建测试 23 个用例通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=55 versionName=1.64.026.12.25.05-code55`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.64.026.12.25.05-code55.apk`，大小 81,754,066 字节，SHA-256 `4ce791ed10508ceb5aae6ae2317e8d9ec0244bea4d464e4d2245f30aa6587d01`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。电话短信、拨号、面容和锁屏桥接需要相应 Android 权限、访客文件协议配合以及真机日志确认实际效果。
+
 ## 1.64.026.12.25.04 code 54 — 2026-12-25
 
 ### 版本信息
