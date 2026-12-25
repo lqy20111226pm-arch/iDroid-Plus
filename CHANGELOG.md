@@ -1,5 +1,37 @@
 # 更新日志
 
+## 1.64.026.12.25.04 code 54 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.64.026.12.25.04-code54`
+- versionCode：`54`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：并入 `upstream/main`（tiann/iDroid）`f2bb1400..d6c15bcd` 的 16 个提交，覆盖 `UpdateCheck` 边界读取与缓存写入加固、`mkfifoat` 系统调用、iOS 屏幕与挖孔适配、IOKit 事件退役与隐藏展示节流、巴西葡萄牙语、多语言翻译补齐、macOS 前台键盘独占、Companion 键确认保留、无电 SIM 状态抑制、IPA 预检边界与 NUL 加固、tvOS 虚拟 HDMI 音频、GPU/perf 启动命令失败状态、ADPF 会话关闭重置、站点 release JSON 本地化解码、fwprep 符号链接 NUL 加固与 ARM64 指令兼容测试。
+- fork 旧功能保留：`LockScreen`、`Pin`、`HostPrivilege`、`PrivilegeBinderProvider`、`PrivilegeRootServer`、`AndroidFolder`、`IosFiles`、`IosFileTree`、`GuestFiles`、`LocationLink`、`CellularLink`、`GestureShield`、`MacExternalDisplay`、`MainActivity`、`SettingsActivity`、`Gpu` 与既有图标资源、文件桥、设备选择、锁屏 PIN、手势盾、三档图形模式、软件兼容开关和系统驱动、Turnip、PanVK、软件 Vulkan、CPU 合成顺序均未移除。
+- Ultra 主机侧桥接：`TelecomBridge` 读取 SIM、运营商、网络类型、信号、本机号码与默认网络摘要，可发送短信、读取收件箱；`CommBridge` 监听访客短信请求、运营商信息、来电与短信到达文件，并注册短信广播和电话状态监听；`PhoneBridge` 校验号码后按 `CALL_PHONE` 权限选择直接呼叫或打开拨号盘。这些桥接运行在 Android 主机侧，访客对应文件协议与原生组件仍需真机日志验证。
+- 2D 面容与锁屏状态：`FaceLite` 使用 Camera1 前置摄像头、16×16 灰度向量、余弦相似度和 SharedPreferences 保存模板，不依赖 ML 包或 Google 服务。`UltraLockStore`、`UltraLockBridge` 与既有 `LockScreen`、`Pin` 分离，保存访客原生锁屏 PIN、salt/hash、启用状态、面容就绪和主机锁定状态；本版不替换现有主机锁屏与 PIN。
+- 受守卫的 Root 调优：`UltraPrefs`、`RootShell`、`UltraTuning` 在无 `su` 或未授权时只保存未授权状态，不修改 governor、进程优先级或系统动画；Root 可用时才生成刷新率、CPU/GPU governor、进程优先级脚本。未接入 FairPlay/DRM 商店同步、Xposed/LSPosed 隐私模块、AppleLink、UltraRelay 与机型伪装访客内核参数。
+- GPU 回退补强：`Gpu` 增加 `hostStartupFailed` 与 `cpuBootAllowed`；显式 CPU 选择和 `no-gpu` 文件保留 code52/code53 原行为，所有硬件、Mesa、SwiftShader host 尝试结束或拒绝设备后允许 CPU 合成。`Driver.SOFTWARE` 初始 Probe 改为服务加速模式，SwiftShader 失败后仍可继续落到 CPU 合成。Mali-G52 缺少 `VK_EXT_line_rasterization`、`bufferDeviceAddress`、`shaderInt64`、`runtimeDescriptorArray`、部分 descriptor binding 能力等 Vulkan 1.2 缺口仍属于设备驱动限制，本版不断言硬件或软件 Vulkan 已修复。
+- 冲突取舍：上游 `dev.idroid.panel` 路径继续对齐到本地 `dev.idroid.plus333`；`MainActivity` 保留 fork 专属 `MacExternalDisplay`，同时并入上游 `KeyboardCapture`；`build-apk.sh` 同时保留旧主机兼容库、中继库和上游键盘独占库；测试包名与工作流类名适配本地 fork 包名。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；App Java 与测试 Java 编译零 error，APK 经 zipalign 对齐与签名。
+- 主机 Python 单元测试 136 个用例通过，15 个按环境跳过；翻译完整性校验退出码 0；站点构建测试 23 个用例通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=54 versionName=1.64.026.12.25.04-code54`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.64.026.12.25.04-code54.apk`，大小 81,754,066 字节，SHA-256 `c143fc495eba9d5dcfb8228473fbe9fc750cf5e3cac91e883cc55c703c40bd65`。
+- 源码归档：`iDroid-Plus-source-1.64.026.12.25.04-code54.zip`，大小 8,172,220 字节，SHA-256 `3ad44840bc0d0a1d3c09221b0ec9bee3764b9ccfa2432b696685b71b8bbaa27dc8`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。电话短信、拨号、面容和锁屏桥接需要相应 Android 权限、访客文件协议配合以及真机日志确认实际效果。
+
 ## 1.64.026.12.25.03 code 53 — 2026-12-25
 
 ### 版本信息

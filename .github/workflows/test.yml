@@ -252,7 +252,8 @@ jobs:
             app/src/dev/idroid/plus333/RichTapWorker.java tests/android/RichTapWorkerTest.java \
             app/src/dev/idroid/plus333/NetworkReport.java tests/android/NetworkReportTest.java \
             app/src/dev/idroid/plus333/UpdateSite.java app/src/dev/idroid/plus333/UpdateFeed.java \
-            tests/android/UpdateSiteTest.java tests/android/UpdateFeedTest.java \
+            app/src/dev/idroid/plus333/UpdateVersion.java \
+            tests/android/UpdateSiteTest.java tests/android/UpdateFeedTest.java tests/host/UpdateVersionTest.java \
             app/src/dev/idroid/plus333/ThermalSnapshot.java tests/android/ThermalSnapshotTest.java \
             app/src/dev/idroid/plus333/NetworkSummary.java tests/host/NetworkSummaryTest.java \
             app/src/dev/idroid/plus333/PhantomGuide.java tests/android/PhantomGuideTest.java \
@@ -270,7 +271,7 @@ jobs:
                      CameraSelectionTest CameraLensGeometryTest \
                      PenStateTest \
                      BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest CameraMeteringTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
-                     UpdateSiteTest UpdateFeedTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest PinTest; do
+                     UpdateSiteTest UpdateFeedTest UpdateVersionTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest PinTest; do
             java -cp build/host/java-classes "dev.idroid.plus333.$cls"
           done
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"

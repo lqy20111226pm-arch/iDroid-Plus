@@ -97,9 +97,11 @@ cp build/android/ikernel "$O/lib/arm64-v8a/libikernel.so"
 # the GPU host, which Android 11's libc provides directly.
 "$CC" -O2 -Wall -Wextra -shared -fPIC -o "$O/lib/arm64-v8a/libhost-compat.so" app/jni/host-compat.c
 "$CC" -O2 -Wall -Wextra -fPIE -pie -o "$O/lib/arm64-v8a/libidroidrelay.so" tools/display-relay.c
+# The keyboard's taker (app/jni/keygrab.c), run as the shell user or root (KeyboardCapture.java).
+"$CC" -O2 -Wall -Wextra -fPIE -pie -o "$O/lib/arm64-v8a/libidroidkeygrab.so" app/jni/keygrab.c
 IKERNEL18_ENTRY=""; [ -f "$O/lib/arm64-v8a/libikernel18.so" ] && IKERNEL18_ENTRY="lib/arm64-v8a/libikernel18.so"
 (cd "$O" && zip -q base.apk lib/arm64-v8a/libikernel.so $IKERNEL18_ENTRY lib/arm64-v8a/libidroidpanel.so \
-  lib/arm64-v8a/libhost-compat.so lib/arm64-v8a/libidroidrelay.so)
+  lib/arm64-v8a/libhost-compat.so lib/arm64-v8a/libidroidrelay.so lib/arm64-v8a/libidroidkeygrab.so)
 # Hardware rendering, where it is built (scripts/build-gpu.sh; gpu/README.md): the GPU's
 # host, its library and the library's compile helper, programs named as libraries like
 # ikernel; and iOS's side, the Metal bundle, as assets the app puts into the root
