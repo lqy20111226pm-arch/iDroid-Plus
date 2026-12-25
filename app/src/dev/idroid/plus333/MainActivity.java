@@ -342,6 +342,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pinAttemptedThisVisit = savedInstanceState != null && savedInstanceState.getBoolean("pin_attempted");
         if (WatchActivity.companion && (!WatchActivity.available(this) || Setup.needed(this))) {
             finish();
             return;
@@ -386,6 +387,7 @@ public class MainActivity extends Activity {
         tv = device == Device.TV;
         watch = device == Device.WATCH;
         mac = device == Device.MAC;
+        phone = device == Device.PHONE;
         lastDensityDpi = getResources().getConfiguration().densityDpi;
         if (mac) {
             syncMacDisplay();
@@ -402,6 +404,8 @@ public class MainActivity extends Activity {
                     () -> { if (panel != null) panel.resyncOrientation(); });
         }
         panel = new PanelView(this);
+        if (phone) getSharedPreferences("panel", MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(lockPrefChanged);
         if (orientationLock != null) {
             panel.onOrientationResynced(orientationLock::onOrientationSettled);
             applyRequestedOrientation(orientationLock.initialRequestedOrientation());
@@ -676,6 +680,7 @@ public class MainActivity extends Activity {
                 return returnKey.handle(e, link) || super.dispatchKeyEvent(e);
             case KeyEvent.KEYCODE_VOLUME_UP:
             case KeyEvent.KEYCODE_VOLUME_DOWN:
+                if (GestureShield.handleKey(this, e)) return true;
                 if (watch) { usage = 0; break; }  // the Digital Crown, below
                 if (e.getRepeatCount() == 0 && (e.getAction() == KeyEvent.ACTION_DOWN || e.getAction() == KeyEvent.ACTION_UP))
                     volumeKeys.handle(e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP,
@@ -763,7 +768,7 @@ public class MainActivity extends Activity {
     static final String BOTTOM_ROOM = "bottom-gesture-room";
     static final String RIGHT_EDGE_HOME = "right-edge-home";
     static final String PIN_SCREEN = "pin-screen";
-    private boolean pinAttemptedThisResume;
+    private boolean pinAttemptedThisVisit;
 
     /**
      * Single shared policy for right-edge gesture handling and exclusion: only iPhone guests
@@ -778,6 +783,20 @@ public class MainActivity extends Activity {
     private boolean wantsScreenPin() {
         return Device.current(this) == Device.PHONE
                 && getSharedPreferences("panel", MODE_PRIVATE).getBoolean(PIN_SCREEN, false);
+    }
+
+    // Resume and window focus can arrive in either order. The second one
+    // requests pinning once, even if Android later returns from the lock screen.
+    private void maybePinScreen() {
+        if (!resumed || !hasWindowFocus() || pinAttemptedThisVisit || isFinishing()
+                || isInPictureInPictureMode() || !wantsScreenPin()) return;
+        pinAttemptedThisVisit = true;
+        if (isScreenPinned()) return;
+        try {
+            startLockTask();
+        } catch (IllegalStateException | SecurityException e) {
+            android.util.Log.w("iDroid", "auto startLockTask unavailable", e);
+        }
     }
 
     /** Whether Android Screen Pinning (Lock Task Mode) is currently active for this task. */
@@ -954,6 +973,69 @@ public class MainActivity extends Activity {
     /** Opt-in: normal AudioTrack path so system audio effects (Dolby, spatial) apply. */
     static final String AUDIO_EFFECTS = "audio-effects";
     private boolean resumed;
+    private boolean phone;
+    /**
+     * The panel is being entered: this activity is new, it was stopped, or Android's screen
+     * went off. The next resume wakes iOS to its Lock Screen where Settings asks for it;
+     * a pause alone, a dialog, a permission, is not an entry and does not set this.
+     */
+    private boolean lockEntryPending = true;
+    private boolean started;
+    private boolean lockReceiverRegistered;
+    private final android.content.BroadcastReceiver lockReceiver =
+            new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(android.content.Context context, android.content.Intent intent) {
+                    if (android.content.Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                        lockEntryPending = true;
+                        if (panel != null && lockScreen() && !isInPictureInPictureMode())
+                            panel.lockGuest();
+                    } else if (android.content.Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                        if (resumed && !isInPictureInPictureMode()) {
+                            lockEntryPending = false;
+                            if (lockScreen() && panel != null) panel.wakeGuest();
+                        } else if (!isInPictureInPictureMode()) lockEntryPending = true;
+                    }
+                }
+            };
+    /** Settings can flip the switch beside a started panel: follow it live. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener
+            lockPrefChanged = (prefs, key) -> {
+                if (!LockScreen.LOCK_PREF.equals(key)) return;
+                if (prefs.getBoolean(LockScreen.LOCK_PREF, false)) registerLockReceiver();
+                else {
+                    unregisterLockReceiver();
+                    if (panel != null) panel.cancelGuestLock();
+                }
+            };
+
+    /** Settings asks for iOS's own Lock Screen on leaving and returning. */
+    private boolean lockScreen() {
+        return phone && getSharedPreferences("panel", MODE_PRIVATE)
+                .getBoolean(LockScreen.LOCK_PREF, false);
+    }
+
+    /**
+     * Listens for Android's screen going off and the user coming back past its lock, while
+     * this activity is started and the Lock Screen is switched on.
+     */
+    private void registerLockReceiver() {
+        if (!phone || !started || lockReceiverRegistered) return;
+        if (!lockScreen()) return;
+        android.content.IntentFilter lock = new android.content.IntentFilter();
+        lock.addAction(android.content.Intent.ACTION_SCREEN_OFF);
+        lock.addAction(android.content.Intent.ACTION_USER_PRESENT);
+        if (Build.VERSION.SDK_INT >= 33)
+            registerReceiver(lockReceiver, lock, android.content.Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(lockReceiver, lock);
+        lockReceiverRegistered = true;
+    }
+
+    private void unregisterLockReceiver() {
+        if (!lockReceiverRegistered) return;
+        unregisterReceiver(lockReceiver);
+        lockReceiverRegistered = false;
+    }
 
     private int watchReadyBoot = -1;
 
@@ -1045,6 +1127,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        // Unpinning can pause the panel for device credentials and return straight
+        // here. Only rearm automatic pinning when the user actually leaves.
+        pinAttemptedThisVisit = false;
         if (Build.VERSION.SDK_INT >= 31 || panel == null || watch || isFinishing()
                 || isInPictureInPictureMode() || !hasPip(this) || !wantsPip()) return;
         try { enterPictureInPictureMode(pipParams()); }
@@ -1211,18 +1296,32 @@ public class MainActivity extends Activity {
         applyImmersiveMode();
         if (panel != null) panel.refreshGestureExclusion();
         syncPerformanceOverlay(isInPictureInPictureMode());
+        registerLockReceiver();
+        maybePinScreen();
+        if (lockEntryPending) {
+            lockEntryPending = false;
+            if (lockScreen() && !isInPictureInPictureMode()) {
+                android.app.KeyguardManager keyguard =
+                        getSystemService(android.app.KeyguardManager.class);
+                if (keyguard != null && keyguard.isKeyguardLocked())
+                    lockEntryPending = true;  // user-present wakes it, not this resume
+                else if (panel != null) panel.wakeGuest();
+            }
+        }
+        GestureShield.sync(this);
     }
 
     @Override
     protected void onSaveInstanceState(android.os.Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("pin_attempted", pinAttemptedThisVisit);
         out.putBoolean("pending_quick_actions", pendingQuickActions || recreatePendingQuickActions);
     }
 
     @Override
     protected void onPause() {
         resumed = false;
-        pinAttemptedThisResume = false;
+        GestureShield.onPause();
         bluetooth.focus(false);
         returnKey.cancel();
         inputFocus(false);
@@ -1243,9 +1342,7 @@ public class MainActivity extends Activity {
             else volumeHandler.removeCallbacks(this);
         }
         @Override void key(int usage, boolean down) { link.key(usage, down); }
-        @Override void pair(int first, boolean firstDown, int second, boolean secondDown) {
-            link.keyPair(PanelLink.PAGE_CONSUMER, first, firstDown, second, secondDown);
-        }
+        @Override void chord(int... changes) { link.consumerChord(changes); }
     };
 
     @Override
@@ -1264,14 +1361,7 @@ public class MainActivity extends Activity {
                 quickActions.show();
             } else floatWatchIfReady();
             applyImmersiveMode();
-            if (wantsScreenPin() && !pinAttemptedThisResume && !isScreenPinned() && !isInPictureInPictureMode()) {
-                pinAttemptedThisResume = true;
-                try {
-                    startLockTask();
-                } catch (IllegalStateException | SecurityException e) {
-                    android.util.Log.w("iDroid", "auto startLockTask unavailable", e);
-                }
-            }
+            maybePinScreen();
         } else {
             returnKey.cancel();
             volumeKeys.cancel();
@@ -1283,6 +1373,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        started = true;
+        registerLockReceiver();
 
         if (displayManager != null) {
             if (Build.VERSION.SDK_INT >= 36) registerDisplayListenerApi36();
@@ -1621,6 +1713,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        started = false;
+        lockEntryPending = true;
+        if (panel != null && lockScreen() && !isInPictureInPictureMode() && !isChangingConfigurations())
+            panel.lockGuest();
+        unregisterLockReceiver();
 
         bluetooth.stop();
         if (mic != null) { mic.focus(false); mic = null; }
@@ -1662,6 +1759,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (panel != null) panel.cancelGuestLock();
+        if (phone) getSharedPreferences("panel", MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(lockPrefChanged);
+        unregisterLockReceiver();
         if (visible == self) visible = null;
         self.clear();
         if (Kernel.onEnd == end) Kernel.onEnd = null;

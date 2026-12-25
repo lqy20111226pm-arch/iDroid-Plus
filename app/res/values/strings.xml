@@ -250,6 +250,10 @@
     <string name="settings_pin_screen">Pin screen to block Android gestures</string>
     <string name="settings_pin_screen_on">Requests Android Screen Pinning when opened, blocking Android Home, Recents, and notification shade swipes</string>
     <string name="settings_pin_screen_off">Android system gestures remain active at the top and bottom edges</string>
+    <string name="settings_gesture_shield">Edge gesture shield</string>
+    <string name="settings_gesture_shield_detail">Transparent side strips swallow Android back swipes while the panel is in front; volume up and down together toggles the strips.</string>
+    <string name="settings_gesture_shield_on">Edge gesture shield locked</string>
+    <string name="settings_gesture_shield_off">Edge gesture shield unlocked</string>
     <string name="location_access">Android location permission</string>
     <string name="location_allowed">Allowed. Each app also needs permission in the guest.</string>
     <string name="location_denied">Off. To use your location in Maps, open Permissions → Location and allow access while using iDroid.</string>

@@ -29,6 +29,10 @@
 
 旧版本 `cpu_rendering` 开关会自动迁移到新的 `gpu_render_mode` 偏好。旧值开启映射为 CPU 兜底，旧值关闭映射为软件 GPU；缺少 SwiftShader 库时才回退硬件驱动列表，不会伪装成已经成功进入软件渲染。
 
+### 边缘手势盾
+
+设置控制页可开启透明边缘条，在面板位于前台时拦截 Android 侧滑返回；音量上键与下键同时按下切换边缘条锁定。该功能只使用本地 SharedPreferences 和应用悬浮窗，不依赖 Root、Xposed 或第三方锁屏框架。
+
 ### 旧设备兼容回退
 
 本分叉版继续保留上游兼容层和补充回退：
@@ -77,7 +81,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.64.026.12.25.02`、versionCode `52`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮将 GPU 宿主门槛放宽到 Android 10 API 29，并在 API 低于 30 的宿主进程预加载兼容库，图形设置加入硬件 GPU、软件 GPU 与 CPU 兜底选择。本地基线仍为 code51 已并入的上游提交 `b0020f93`，系统驱动、Turnip、PanVK、软件 Vulkan 与 CPU 合成回退链保留；Vulkan 硬件渲染仍取决于设备驱动，不兼容时继续走软件或 CPU 兜底。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.64.026.12.25.03`、versionCode `53`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮并入上游提交 `f2bb1400` 的 87 个提交，并从 FruitFrame/iDroid-Ultra 只移植不依赖 Root 或 Xposed 的边缘手势盾。code52 的 Android 10 GPU 兼容层、硬件 GPU、软件 GPU、CPU 兜底、软件兼容开关、系统驱动、Turnip、PanVK 与软件 Vulkan 回退顺序继续保留；Vulkan 硬件渲染仍取决于设备驱动，不兼容时继续走软件或 CPU 兜底。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |

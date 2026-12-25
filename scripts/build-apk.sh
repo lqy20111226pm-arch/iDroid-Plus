@@ -76,11 +76,14 @@ DEXDUMP=
 for cand in "$BT/dexdump" "$BT/dexdump.exe"; do
   if [ -f "$cand" ]; then DEXDUMP="$cand"; break; fi
 done
-if [ -n "$DEXDUMP" ] && "$DEXDUMP" "$O/dex/classes.dex" | grep -qE "Class descriptor.*Landroid/(net/wifi/IWifiManager|bluetooth/IBluetoothManager|app/IActivityManager)"; then
-  echo "build-apk.sh: compile-only hidden-api stub leaked into classes.dex" >&2
-  exit 1
-fi
-(cd "$O/dex" && zip -q -j ../base.apk classes.dex)
+# D8 can split a large app across classes.dex, classes2.dex, ... (native since API 21).
+for dex in "$O"/dex/classes*.dex; do
+  if [ -n "$DEXDUMP" ] && "$DEXDUMP" "$dex" | grep -qE "Class descriptor.*Landroid/(net/wifi/IWifiManager|bluetooth/IBluetoothManager|app/IActivityManager)"; then
+    echo "build-apk.sh: compile-only hidden-api stub leaked into ${dex##*/}" >&2
+    exit 1
+  fi
+done
+(cd "$O/dex" && zip -q -j ../base.apk classes*.dex)
 mkdir -p "$O/lib/arm64-v8a"
 # The display link's two native pieces: the app's library and the relay a host of another user
 # runs as the app's (tools/display-relay.c), a program named as a library so that it is unpacked.

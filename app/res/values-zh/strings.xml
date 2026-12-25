@@ -248,6 +248,10 @@
     <string name="settings_pin_screen">锁定屏幕以屏蔽安卓手势</string>
     <string name="settings_pin_screen_on">打开时请求安卓屏幕固定，屏蔽安卓主页、最近任务和通知栏下拉滑动</string>
     <string name="settings_pin_screen_off">安卓系统手势在顶部和底部边缘保持可用</string>
+    <string name="settings_gesture_shield">边缘手势盾</string>
+    <string name="settings_gesture_shield_detail">面板在前台时，两侧透明条拦截安卓返回滑动；音量上键和下键同时按下可切换盾层。</string>
+    <string name="settings_gesture_shield_on">边缘手势盾已锁定</string>
+    <string name="settings_gesture_shield_off">边缘手势盾已解锁</string>
     <string name="location_access">Android 定位权限</string>
     <string name="location_allowed">已允许。还需在访客系统中为各应用授权。</string>
     <string name="location_denied">未允许。如需在地图中定位，请点按此处，进入“权限 → 位置信息”，允许仅在使用 iDroid 时访问。</string>
@@ -441,4 +445,7 @@
     <string name="settings_iphone_no_firmware"> · 无固件</string>
     <string name="settings_iphone_switch">已切到 %1$s</string>
     <string name="home_key">主屏幕键</string>
+    <string name="settings_mac_orientation">显示方向</string>
+    <string name="settings_mac_orientation_landscape">横屏</string>
+    <string name="settings_mac_orientation_portrait">竖屏</string>
 </resources>

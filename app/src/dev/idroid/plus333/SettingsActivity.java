@@ -1202,6 +1202,9 @@ public final class SettingsActivity extends Activity {
                 indexSetting(R.string.settings_pin_screen,
                         "pin screen lock task block gestures 固定屏幕 屏蔽手势", Page.CONTROLS,
                         R.drawable.ic_ui_home_controls, purple);
+                indexSetting(R.string.settings_gesture_shield,
+                        "edge gesture shield side strips back swipe 边缘 手势 盾 返回 滑动", Page.CONTROLS,
+                        R.drawable.ic_ui_home_controls, purple);
                 indexSetting(R.string.stop_on_remove,
                         "recent tasks swipe close 最近任务 划掉 关闭", Page.CONTROLS,
                         R.drawable.ic_ui_home_controls, purple);
@@ -1820,6 +1823,13 @@ public final class SettingsActivity extends Activity {
                     getString(pinScreen ? R.string.settings_pin_screen_on : R.string.settings_pin_screen_off),
                     pinScreen, (button, checked) -> {
                         prefs.edit().putBoolean(MainActivity.PIN_SCREEN, checked).apply();
+                        button.post(this::render);
+                    });
+            boolean gestureShield = GestureShield.enabled(this);
+            ui.switchRow(g, getString(R.string.settings_gesture_shield),
+                    getString(R.string.settings_gesture_shield_detail), gestureShield,
+                    (button, checked) -> {
+                        GestureShield.setEnabled(this, checked);
                         button.post(this::render);
                     });
         }

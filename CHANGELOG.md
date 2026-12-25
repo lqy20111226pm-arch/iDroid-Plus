@@ -1,5 +1,35 @@
 # 更新日志
 
+## 1.64.026.12.25.03 code 53 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.64.026.12.25.03`
+- versionCode：`53`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：并入 `upstream/main`（tiann/iDroid）87 个提交，目标提交 `f2bb1400`。覆盖 Bluetooth Classic 发现与 RSSI 保留、fwprep H.264 预设、IOSurface 空闲事务列表、`mach_port_mod_refs` 权限与计数校验、sendfile 头尾 iovec 访客内存校验、GPU 设备丢失后的命令缓冲收尾、渲染通道 begin/end 逐条记录、空闲命令队列缓冲回收、定位乱序与粗跳过滤及 CarPlay GPS+Fused 双提供方、CarPlay 低延迟 AVC mode 11、Bluetooth RFCOMM 拆除帧容错、高通驱动 `bufferDeviceAddressCaptureReplay` 禁用、BGRA10_XR 无序原位混合、shm fork 挂起修复、CarPlay OEM 触摸描述符与旋钮按钮摇杆、Mali r56p0 黑边、多输出 XR 混合矩阵键、预编译回放隔离、CarPlay TCP 端口绑定、BundleAssets 符号链接与 NUL 路径加固、面板按住命令、Watch/Mac 方向越南语与中文翻译、面板帧魔数尺寸音频头校验、XmlParser 边界深度闭合标签加固，以及主机与访客测试和固件准备链路加固。
+- fork 功能保留：`dev.idroid.plus333` 包名、HomeKey、CrashLog、GlesProbe、Ipsw、UpdateApkProvider、MacExternalDisplay、自定义设备选择、面板偏好、三档图形模式、软件兼容开关、CPU 兜底、系统驱动、Turnip、PanVK、软件 Vulkan 回退顺序、既有图标资源、Android 文件桥与锁屏/PIN 逻辑均保留。上游锁屏接收器生命周期并入 `MainActivity`，不替换现有 `LockScreen`、`Pin` 与 `PanelView` 锁屏接口。
+- 第三方 FruitFrame/iDroid-Ultra 评估：只移植低风险的 `GestureShield`。两条透明边缘条拦截 Android 返回滑动，音量上键与下键同时按下切换锁定；状态写入本地 `panel` SharedPreferences，不依赖 Root、Xposed 或第三方锁框架。`UltraRoot` 的 CPU/GPU 调频、`sched_boost`、renice 与 `oom_score_adj` 写入因系统状态风险未接入；`GalleryBridge` 因现有 `AndroidFolder`、`IosFiles`、`IosFileTree` 文件桥已覆盖而未重复接入；`FaceLite`、`LockStore`、`LockBridge`、`HostLockSync` 与现有锁屏/PIN 和摄像头耦合，未单独接入；`CommBridge`、`TelecomBridge`、`PhoneBridge` 需要电话短信权限与访客协议，未接入；`StoreAuto` FairPlay 解密重签与 `PrivacyXposed`、LSPosed 模块未接入。
+- GPU 运行库：补丁工作副本上的 reims-vgpu 主机库、shader 编译辅助程序与 `gpu-host` 已重建；编译输出仅含既有未使用代码警告。打包 SwiftShader 仍沿用历史预构建产物，与上一版口径一致。
+- 冲突取舍：上游 `dev.idroid.panel` 路径继续对齐到本地 `dev.idroid.plus333`；`iosurface.cpp` 保留 fork 富 Surface 诊断字段初始化，同时并入上游 `slots_used` 与事务计数字段；测试脚本的面板包路径已适配本地 fork 包名。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；ikernel 双目标编译链接成功，App Java 编译零 error，APK 经 zipalign 对齐与签名。
+- 主机 Python 单元测试 132 个用例通过，15 个按环境跳过；翻译完整性校验退出码 0；站点构建测试 23 个用例通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=53 versionName=1.64.026.12.25.03`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.64.026.12.25.03-code53.apk`，大小 81,643,371 字节，SHA-256 `139bd1cb6aab7feec03bf011eccae32e8b0f570767f5183b2c5d398c558a3d45`。
+- 源码归档：`iDroid-Plus-source-1.64.026.12.25.03-code53.zip`，大小 8,055,932 字节，SHA-256 `a781659d9f0e960fe5feb030e8d39fb964d44a08b0d83955d0c4855a5f2b2045`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。
+
 ## 1.64.026.12.25.02 code 52 — 2026-12-25
 
 ### 版本信息
