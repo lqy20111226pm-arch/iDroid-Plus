@@ -174,7 +174,7 @@
     <string name="share_failed">Tidak dapat memuat iDroid Assistant</string>
     <string name="ipa_no_picker">Pemilih file tidak tersedia.</string>
     <string name="ipa_invalid_selection">Tidak dapat membaca pilihan. Pilih file IPA lokal.</string>
-    <string name="ipa_target">Instal di iOS</string>
+    <string name="ipa_target">Instal IPA dengan iDroid</string>
     <string name="ipa_not_ipa">Pilih file IPA atau TIPA: %1$s</string>
     <string name="ipa_not_zip">%1$s bukan file IPA (bukan arsip ZIP).</string>
     <string name="ipa_no_payload">%1$s tidak berisi aplikasi (tidak ada folder Payload).</string>
@@ -442,6 +442,9 @@
     <string name="settings_iphone_model_detail">Dari iPhone X hingga seri 18, firmware apa pun</string>
     <string name="settings_iphone_no_firmware">  · tanpa firmware</string>
     <string name="settings_iphone_switch">Sekarang %1$s</string>
+    <string name="settings_mac_orientation">Orientasi layar</string>
+    <string name="settings_mac_orientation_landscape">Lanskap</string>
+    <string name="settings_mac_orientation_portrait">Potret</string>
     <string name="settings_software_compat">Kompatibilitas GPU perangkat lunak</string>
     <string name="settings_software_compat_detail">Tersedia di setiap perangkat. Memakai percepatan perangkat keras GPU nyata secara langsung dengan lapisan terjemahan grafis bawaan di antaranya; driver Mesa bawaan dan Vulkan perangkat lunak SwiftShader mengikuti sebagai cadangan kompatibilitas, dan komposisi jendela CPU tetap terakhir. Cadangan perangkat lunak berjalan pada prosesor, sehingga respons dan kecepatan bingkai lebih lambat daripada GPU perangkat keras yang berfungsi; ia tidak menjanjikan kehalahan setara perangkat keras.</string>
     <string name="update_downloading">Mengunduh pembaruan…</string>

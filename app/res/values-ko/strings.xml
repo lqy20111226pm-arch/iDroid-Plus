@@ -116,7 +116,7 @@
     <string name="notification_channel">펌웨어 내려받기</string>
     <string name="notification_title">iOS 펌웨어를 내려받는 중</string>
     <!-- Installing an IPA file shared to iDroid or opened with it (InstallActivity, Installer). -->
-    <string name="ipa_target">iOS에 설치</string>
+    <string name="ipa_target">iDroid로 IPA 설치</string>
     <string name="ipa_not_ipa">IPA 또는 TIPA 파일을 선택하세요: %1$s</string>
     <string name="ipa_not_zip">%1$s은(는) IPA 파일이 아닙니다(ZIP 압축 파일이 아님).</string>
     <string name="ipa_no_payload">%1$s에 앱이 없습니다(Payload 폴더 없음).</string>
@@ -435,12 +435,21 @@
     <string name="home_key">홈</string>
     <string name="homeview_zoom_guest">두 손가락 제스처를 HomeView로 보내기</string>
     <string name="homeview_zoom_panel">두 손가락으로 HomeView 화면 확대</string>
+    <string name="media_next">다음</string>
+    <string name="media_pause">일시 정지</string>
+    <string name="media_play">재생</string>
+    <string name="media_previous">이전</string>
+    <string name="settings_background_audio">백그라운드에서 재생</string>
+    <string name="settings_background_audio_detail">iDroid를 벗어나거나 화면을 잠가도 iOS가 계속 재생하며 알림과 헤드셋에서 제어할 수 있습니다.</string>
     <string name="settings_color_style">동적 색상</string>
     <string name="settings_color_style_detail">기본 녹색 대신 배경화면 색상(Monet) 사용</string>
     <string name="settings_iphone_model">모델 및 iOS 버전</string>
     <string name="settings_iphone_model_detail">iPhone X부터 18 시리즈까지, 모든 펌웨어</string>
     <string name="settings_iphone_no_firmware">  · 펌웨어 없음</string>
     <string name="settings_iphone_switch">현재 %1$s</string>
+    <string name="settings_mac_orientation">화면 방향</string>
+    <string name="settings_mac_orientation_landscape">가로</string>
+    <string name="settings_mac_orientation_portrait">세로</string>
     <string name="settings_software_compat">소프트웨어 GPU 호환성</string>
     <string name="settings_software_compat_detail">모든 기기에서 사용 가능합니다. 내장 그래픽 변환 계층을 사이에 두고 실제 GPU 하드웨어 가속을 직접 사용하며, 내장 Mesa 드라이버와 SwiftShader 소프트웨어 Vulkan이 호환 폴백으로 이어지고 CPU 윈도우 합성은 마지막입니다. 소프트웨어 폴백은 프로세서에서 실행되므로 응답과 프레임 속도가 정상 작동하는 하드웨어 GPU보다 느리며 하드웨어급 부드러움을 보장하지 않습니다.</string>
     <string name="update_downloading">업데이트 다운로드 중…</string>

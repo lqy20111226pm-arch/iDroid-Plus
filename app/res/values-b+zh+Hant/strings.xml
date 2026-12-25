@@ -162,7 +162,7 @@
     <string name="share_failed">無法載入 iDroid 助手</string>
     <string name="ipa_no_picker">無法開啟系統檔案選擇器</string>
     <string name="ipa_invalid_selection">無法讀取所選檔案，請重新選擇本地 IPA 檔案</string>
-    <string name="ipa_target">安裝到 iOS</string>
+    <string name="ipa_target">透過 iDroid 安裝 IPA</string>
     <string name="ipa_not_ipa">請選擇 IPA 或 TIPA 檔案：%1$s</string>
     <string name="ipa_not_zip">%1$s 不是 IPA 檔案（不是 ZIP 壓縮包）。</string>
     <string name="ipa_no_payload">%1$s 裡沒有 App（缺少 Payload 資料夾）。</string>
@@ -434,6 +434,9 @@
     <string name="settings_iphone_model_detail">iPhone X 到 18 全系列，任意韌體</string>
     <string name="settings_iphone_no_firmware">  · 無韌體</string>
     <string name="settings_iphone_switch">已切到 %1$s</string>
+    <string name="settings_mac_orientation">顯示方向</string>
+    <string name="settings_mac_orientation_landscape">橫向</string>
+    <string name="settings_mac_orientation_portrait">直向</string>
     <string name="settings_pin_screen">鎖定螢幕以封鎖安卓手勢</string>
     <string name="settings_pin_screen_off">安卓系統手勢在頂部和底部邊緣保持可用</string>
     <string name="settings_pin_screen_on">開啟時請求安卓螢幕固定，封鎖安卓主頁、最近工作和通知列下拉滑動</string>
