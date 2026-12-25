@@ -244,13 +244,13 @@ public final class MacDesktopTest {
         // Default 5-arg overload uses conservative AVC-only fallback
         cfg.videoCodec = MacDesktop.VideoCodec.H265;
         checkEq(MacDesktop.buildCommand(cfg, 1080, 2400, 420, 35),
-                "scrcpy --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --keyboard=uhid --mouse=uhid --video-bit-rate=24M --shortcut-mod=ralt --stay-awake",
+                "scrcpy --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --keyboard=uhid --mouse=uhid --video-bit-rate=40M --video-codec-options=color-range=1,color-standard=1,color-transfer=3 --shortcut-mod=ralt --stay-awake",
                 "macOS VIRTUAL_UHID");
 
         cfg.hostOs = MacDesktop.HostOs.WINDOWS;
         cfg.forwardAudio = false;
         checkEq(MacDesktop.buildCommand(cfg, 1080, 2400, 420, 35),
-                "scrcpy.exe --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --keyboard=uhid --mouse=uhid --video-bit-rate=24M --shortcut-mod=rctrl --stay-awake --no-audio",
+                "scrcpy.exe --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --keyboard=uhid --mouse=uhid --video-bit-rate=40M \"--video-codec-options=color-range=1,color-standard=1,color-transfer=3\" --shortcut-mod=rctrl --stay-awake --no-audio",
                 "Windows VIRTUAL_UHID no-audio");
 
         cfg.hostOs = MacDesktop.HostOs.LINUX;
@@ -269,7 +269,7 @@ public final class MacDesktopTest {
         cfg.mode = MacDesktop.Mode.VIRTUAL_SDK;
         cfg.forwardAudio = false;
         checkEq(MacDesktop.buildCommand(cfg, 1080, 2400, 420, 29),
-                "scrcpy --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --video-bit-rate=24M --shortcut-mod=rctrl --stay-awake",
+                "scrcpy --new-display=1920x1080/160 --start-app=dev.idroid.plus333 --no-vd-system-decorations --fullscreen --video-bit-rate=40M --video-codec-options=color-range=1,color-standard=1,color-transfer=3 --shortcut-mod=rctrl --stay-awake",
                 "Linux VIRTUAL_SDK API 29 omits --no-audio");
 
         cfg.mode = MacDesktop.Mode.MIRROR_SDK;

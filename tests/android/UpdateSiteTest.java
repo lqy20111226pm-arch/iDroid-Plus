@@ -53,11 +53,11 @@ public class UpdateSiteTest {
 
         // Addresses by the workflow's naming, each an APK that can be asked for.
         String site = "https://github.com/lqy20111226pm-arch/iDroid-Plus/releases/";
-        if (!UpdateSite.asset("v0.9").equals(site + "download/v0.9/idroid-0.9.apk"))
+        if (!UpdateSite.asset("v0.9").equals(site + "download/v0.9/iDroid-v0.9.apk"))
             throw new AssertionError(UpdateSite.asset("v0.9"));
-        if (!UpdateSite.asset(UpdateSite.BETA_TAG).equals(site + "download/beta/idroid-beta.apk"))
+        if (!UpdateSite.asset(UpdateSite.BETA_TAG).equals(site + "download/beta/iDroid-beta.apk"))
             throw new AssertionError(UpdateSite.asset(UpdateSite.BETA_TAG));
-        if (!UpdateSite.asset("a/b").equals(site + "download/a/b/idroid-a-b.apk")) throw new AssertionError();
+        if (!UpdateSite.asset("a/b").equals(site + "download/a/b/iDroid-a-b.apk")) throw new AssertionError();
         if (!UpdateSite.page("v0.9").equals(page + "v0.9") || !UpdateSite.isPage(page + "v0.9", "v0.9")
                 || UpdateSite.isPage(page + "v0.9", "v0.8") || UpdateSite.isPage(null, "v0.9"))
             throw new AssertionError();

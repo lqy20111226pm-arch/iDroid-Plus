@@ -1,5 +1,39 @@
 # 更新日志
 
+## 1.66.026.12.26.15 code 58 — 2026-12-26
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.66.026.12.26.15`
+- versionCode：`58`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：合并 `upstream/main`（tiann/iDroid）23 个提交；合并冲突按 plus333 包名与 fork 既有译文解决，code53 至 code57 的锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标和自定义设备选择全部保留，未被上游覆盖。code57 的 Vulkan 实例扩展枚举过滤与重试、CPU 兜底衔接保持不变。
+- 通用 Vulkan 能力分级（`gpu/host/vulkan_adapt.c`）：仅按驱动上报的 API 版本划分 1.0 / 1.1 / 1.2 / 1.3+ 档位，不出现 Mali-G52、Kirin810 或设备名分支；通过核心 1.0 查询探测图形队列族、内存类型数量与 `VK_KHR_swapchain` 交换链扩展，最小集信号缺失时记录警告；1.0 设备明确记录适配器不回填 1.1/1.2/1.3 核心，高级特性缺口依赖运行时既有可选降级或 CPU 合成兜底。最小可运行集是否满足仍由运行时门槛最终判定。
+- 运行时门槛模型复核（`work/src/metal2vulkan/crates/metal2vulkan-runtime/src/floor.rs`）：`REQUIRED` / `OPTIONAL` 模型保持不变。`bufferDeviceAddress`、`shaderInt64`、`runtimeDescriptorArray`、`descriptorBinding*` 系列、`bresenhamLines`（线光栅化）仍属硬性必需特性，缺失即 BelowFloor；`OPTIONAL` 特性继续由翻译器按设备是否上报选择两种既有形态。本轮未为上述必需特性新增未经真机验证的降级路径。
+- 设置界面保留：`SettingsActivity.java` 的 Java 自定义页面与导航结构原样保留，未采用上游任何整页布局替换；仅统一行内图标为一致的圆角线性描边风格——设备手机图标由实心改为描边，其余图标描边宽度归一为 2dp。共享矢量图同时作用于主机中心页，行为与功能不变。
+- 测试对齐修复：`MacDesktopTest` 三处陈旧的默认码率/色彩预期对齐源码现行默认（M40 + 全范围色彩选项）；`UpdateSiteTest` 发布包名对齐工作流的 `iDroid-` 前缀；移除 zh-Hant `navigation.xml` 中重复的 `nav_pin`、`nav_pin_unavailable`、`nav_unpin` 键。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go 1.23.0，Cargo 缓存离线复用。
+- 主机 Python 单元测试（`tests/host`）136 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；翻译用例 18 个通过，`check-translations.py` 退出码 0；Java 单元测试清单全部通过（含 `IconCacheTest`、`GpuCacheKeyTest`、`LockScreenTest`、`LocationProvidersTest`、`TouchSlotsTest`、`BluetoothSbcTest`、`BluetoothRfcommTest` 等），`HostPrivilegeTest`、`GpuDriverTest`、`TvRemoteTest` 通过。
+- 站点构建（`scripts/build-site.py`）在本机因沙箱网络无法访问 GitHub Releases API（HTTP 403）未跑完；属环境网络限制，非源码回归，联网 CI 环境复跑即可。
+- APK badging：`package=dev.idroid.plus333 versionCode=58 versionName=1.66.026.12.26.15`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.66.026.12.26.15-code58.apk`，大小 81,876,946 字节，SHA-256 `064468972209fbfd7304989f9d64ddc7979723c18fb67c6a6d49384d7afd7400`。
+- 源码归档：`iDroid-Plus-source-1.66.026.12.26.15-code58.zip`，大小 8,360,246 字节，SHA-256 `1311aa4cb2b108ad179856c061a2ae84e90fd294874b8abef9fb8340f52a009e`。
+
+### 未闭环
+
+- Vulkan 1.0 硬件：运行时核心路径本轮未做 1.0 基线适配与真机验证，1.0 设备能否满足最小集仍由运行时门槛判定；本版不声称 Vulkan 1.0 硬件已经可用。
+- 双 32 位地址拆分、固定槽位描述符等 shader 翻译降级本轮未能安全落地；CPU 合成兜底保留，相关缺口待后续轮次在真机日志与帧画面确认后闭环。
+- SwiftShader 软件 Vulkan 主机受同一套运行时必需特性约束；实例扩展过滤重试沿用 code57，未对软件后端做厂商特判。
+- 访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。电话短信、拨号、面容和锁屏桥接需要相应 Android 权限、访客文件协议配合以及真机日志确认实际效果。
+
 ## 1.65.026.12.25.01 code 57 — 2026-12-25
 
 ### 版本信息

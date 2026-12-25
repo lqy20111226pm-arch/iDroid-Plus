@@ -2243,6 +2243,17 @@ static int adaptable_api(uint32_t api) {
     return api >= VK_API_VERSION_1_1 && api < VK_API_VERSION_1_3;
 }
 
+// Generic API tier, derived only from the version the driver reports. No vendor or device-name
+// branch here: a 1.0 device is graded by the same minimum-set probe as a 1.1/1.2/1.3 device; the
+// adapter backfills 1.1/1.2 core only, and does not stand in for 1.1+ core on a 1.0 driver.
+static const char* api_tier(uint32_t api) {
+    uint32_t major = VK_API_VERSION_MAJOR(api), minor = VK_API_VERSION_MINOR(api);
+    if (major < 1 || (major == 1 && minor == 0)) return "1.0";
+    if (major == 1 && minor == 1) return "1.1";
+    if (major == 1 && minor == 2) return "1.2";
+    return "1.3+";
+}
+
 static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
     Physical* p = map_get(&physicals, H(pd));
     if (p) return p;
@@ -2255,6 +2266,35 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
     in->EnumerateDeviceExtensionProperties(pd, NULL, &p->next, NULL);
     p->exts = calloc(p->next + 1, sizeof *p->exts);
     in->EnumerateDeviceExtensionProperties(pd, NULL, &p->next, p->exts);
+    // Generic minimum-set probe, from core 1.0 queries only: a graphics+compute queue family,
+    // at least one memory type, and the presentation swapchain extension. These signals are
+    // reported as warnings here; the runtime floor keeps the final minimum-set gate. A missing
+    // advanced 1.1/1.2/1.3 feature is not refused at this layer: it routes to the runtime's
+    // existing optional lowering or to the CPU composition fallback.
+    uint32_t qcount = 0;
+    int graphics_queue = 0;
+    PFN_vkGetPhysicalDeviceQueueFamilyProperties qfp =
+        (PFN_vkGetPhysicalDeviceQueueFamilyProperties)in->gipa(in->handle, "vkGetPhysicalDeviceQueueFamilyProperties");
+    if (qfp) {
+        qfp(pd, &qcount, NULL);
+        if (qcount) {
+            VkQueueFamilyProperties* qs = calloc(qcount, sizeof *qs);
+            qfp(pd, &qcount, qs);
+            for (uint32_t i = 0; i < qcount; i++)
+                if (qs[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) graphics_queue = 1;
+            free(qs);
+        }
+    }
+    uint32_t mem_types = 0;
+    PFN_vkGetPhysicalDeviceMemoryProperties mprops =
+        (PFN_vkGetPhysicalDeviceMemoryProperties)in->gipa(in->handle, "vkGetPhysicalDeviceMemoryProperties");
+    if (mprops) {
+        VkPhysicalDeviceMemoryProperties mem;
+        mprops(pd, &mem);
+        mem_types = mem.memoryTypeCount;
+    }
+    int swapchain = has_ext(p, "VK_KHR_swapchain");
+
     p->adapted = enabled() && adaptable_api(p->api);
     if (p->adapted) __atomic_store_n(&in->has_adapted, 1, __ATOMIC_RELEASE);
     const int maleoon = enabled() && verified_maleoon_driver(&props);
@@ -2276,6 +2316,21 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
             "lowering active for %s driver 0x%x",
             props.deviceName, props.driverVersion);
     }
+    say("%s: Vulkan %u.%u.%u (%s tier), %u queue families, %u memory types, swapchain ext %s",
+        props.deviceName, VK_API_VERSION_MAJOR(p->api), VK_API_VERSION_MINOR(p->api),
+        VK_API_VERSION_PATCH(p->api), api_tier(p->api), qcount, mem_types, swapchain ? "present" : "absent");
+    if (!graphics_queue)
+        say("warning: %s reports no graphics queue family; minimum run set incomplete, runtime floor gates the device",
+            props.deviceName);
+    if (!mem_types)
+        say("warning: %s reports no memory types; minimum run set incomplete, runtime floor gates the device",
+            props.deviceName);
+    if (!swapchain)
+        say("warning: %s lacks VK_KHR_swapchain; presentation falls back to the existing generic/CPU path",
+            props.deviceName);
+    if (p->api < VK_API_VERSION_1_1)
+        say("warning: %s is a Vulkan 1.0 device: this adapter does not backfill 1.1/1.2/1.3 core; missing advanced features rely on runtime optional lowering or the CPU composition fallback, and the runtime floor decides whether the minimum set is met",
+            props.deviceName);
     if (p->adapted)
         say("%s: Vulkan %u.%u.%u, shown as 1.3", props.deviceName, VK_API_VERSION_MAJOR(p->api),
             VK_API_VERSION_MINOR(p->api), VK_API_VERSION_PATCH(p->api));
