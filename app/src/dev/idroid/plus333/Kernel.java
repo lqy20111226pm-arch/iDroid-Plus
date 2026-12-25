@@ -286,10 +286,11 @@ final class Kernel {
         }
         boolean cpuDisplay = gpu.isEmpty() || gpu.contains("--gpu-only");
         if (cpuDisplay && !safe && program.isEmpty() && !Gpu.cpuBootAllowed(c, home)
+                && !Gpu.softwareHostActive()
                 && !BootStats.requestsGpu(withProgram(extra))) {
             // No boot drawn on the CPU that was not chosen (Gpu.cpuAllowed): the app says why
-            // iOS did not start, and opens the guide's GPU step, where it can be. Not an
-            // exit to report: nothing was started.
+            // iOS did not start, and opens the guide's GPU step, where it can be. A started
+            // SwiftShader services host already supplies its fallback, so it keeps this gate open.
             synchronized (boot) { boot.failed = true; }
             gpuRequired = true;
             Log.e(TAG, "GPU host unavailable for " + device.system + " (see " + new File(home, "gpu-host.log") + ")");

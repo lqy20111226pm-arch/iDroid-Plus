@@ -68,6 +68,12 @@ public class GpuDriverTest {
             if (a.probe.cpuRendering()) throw new AssertionError(a.name() + " draws on the CPU");
         if (Gpu.attempts(Device.PHONE, bundled, true, false, true).size() != phone.size())
             throw new AssertionError("attempts with CPU drawing allowed");
+        List<Gpu.Attempt> software = Gpu.attempts(Device.PHONE,
+                Arrays.asList(Gpu.Driver.SOFTWARE), true, false, false);
+        if (software.size() != 3) throw new AssertionError("missing SwiftShader fallback attempts");
+        checkAttempt(software.get(0), Gpu.Driver.SOFTWARE, false, false, Gpu.Probe.SERVICES);
+        checkAttempt(software.get(1), Gpu.Driver.SYSTEM, true, true, Gpu.Probe.APPS);
+        checkAttempt(software.get(2), Gpu.Driver.SOFTWARE, true, false, Gpu.Probe.SERVICES);
         List<Gpu.Attempt> watch = Gpu.attempts(Device.WATCH, system, true, false);
         checkAttempt(watch.get(1), Gpu.Driver.SYSTEM, true, false, Gpu.Probe.APPS);
         checkAttempt(watch.get(2), Gpu.Driver.SYSTEM, true, true, Gpu.Probe.APPS);

@@ -1,5 +1,34 @@
 # 更新日志
 
+## 1.64.026.12.25.06 code 56 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.64.026.12.25.06-code56`
+- versionCode：`56`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- GPU 回退链：AUTO 且用户未预先选择 CPU 时，保留内置 SwiftShader 的 SERVICES 兜底尝试。旧过滤逻辑会移除所有 `cpuRendering` 尝试，导致系统 Mali 驱动被运行时门槛拒绝后，软件 Vulkan 主机没有机会启动。
+- 启动门槛：记录当前已启动的 SwiftShader SERVICES 主机；Kernel 不再把这个已启动的软件主机误判为未经选择的纯 CPU 启动。系统驱动、Turnip、PanVK、SwiftShader、CPU 合成的原有顺序，以及探测语义、分辨率选择、壁纸缓存和 GPU-only 服务列表保持不变。
+- code53 至 code55 的旧功能完整保留：锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信摘要、短信收发监听、拨号呼叫、2D 面容、锁屏状态桥接、受 Root 守卫的调优逻辑、图标和自定义设备选择均未移除。
+- 设备诊断口径：日志中的 HUAWEI BAH3-W09、Kirin 810、Mali-G52 Vulkan 1.1.97 仍低于 metal2vulkan/reims-vgpu 的运行时门槛，缺失项属于系统驱动能力缺口。本版不声称 Mali 硬件 Vulkan 已经可用；SwiftShader 主机仍受同一套运行时特性约束，所有 Vulkan 主机尝试失败后继续落到 CPU 合成路径。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go；App Java 与 GPU 驱动测试 Java 编译零 error，APK 经 zipalign 对齐与签名。
+- 主机 Python 单元测试 136 个用例通过，15 个按环境跳过；翻译完整性校验退出码 0；站点构建测试 23 个用例通过；`GpuDriverTest` 通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=56 versionName=1.64.026.12.25.06-code56`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.64.026.12.25.06-code56.apk`，大小 81,754,066 字节，SHA-256 `f8b204f3af5cc2506c1d72bfb8fb22a9e1ddf040021a88a3ef42851d221918b5`。
+- 源码归档：`iDroid-Plus-source-1.64.026.12.25.06-code56.zip`，大小 8,173,953 字节，SHA-256 `9be888e0cffc6ab855a12b8f15bd0f42faf5209b56a05479ebcae71c03009bb5`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。电话短信、拨号、面容和锁屏桥接需要相应 Android 权限、访客文件协议配合以及真机日志确认实际效果。
+
 ## 1.64.026.12.25.05 code 55 — 2026-12-25
 
 ### 版本信息

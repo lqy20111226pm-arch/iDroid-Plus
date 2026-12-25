@@ -250,8 +250,15 @@ final class Gpu {
     /** Set when every Vulkan host attempt ended or refused a device this boot. */
     private static volatile boolean hostStartupFailed;
 
+    /** Set when the started host is the bundled SwiftShader services-only fallback. */
+    private static volatile boolean softwareHostActive;
+
     static boolean lastHostStartupFailed() {
         return hostStartupFailed;
+    }
+
+    static boolean softwareHostActive() {
+        return softwareHostActive;
     }
 
     /**
@@ -301,6 +308,7 @@ final class Gpu {
             }
             invalidateStaleCache(c, dir, host, bundleDst);
             hostStartupFailed = false;
+            softwareHostActive = false;
             // Inspect the previous boot's log before clearing it (preferTurnip).
             List<Attempt> order = attempts(c, home, policy);
             log.delete();
@@ -356,8 +364,10 @@ final class Gpu {
                             Log.w(TAG, "cannot refresh wallpaper thumbnails", e);
                         }
                     }
-                    if (a.probe == Probe.SERVICES)
+                    if (a.probe == Probe.SERVICES) {
+                        softwareHostActive = a.driver == Driver.SOFTWARE;
                         return serviceOptions(home, socket, true, device == Device.PHONE && enableCamera);
+                    }
                     List<String> o = options(c, home, socket, device, a, enableCamera);
                     if (probe == Probe.APPS) Collections.addAll(o, "--gpu-not", "backboardd");
                     return o;
@@ -535,10 +545,14 @@ final class Gpu {
         return order;
     }
 
-    /** Without the attempts that leave iOS drawn on the CPU (a host for the wallpapers alone), unless allowed. */
+    /**
+     * Without the attempts that leave iOS drawn on the CPU (a host for the wallpapers alone),
+     * unless allowed. Keep the bundled SwiftShader attempt: its services-only host is the last
+     * software Vulkan fallback before the CPU composition path.
+     */
     static List<Attempt> attempts(Device device, List<Driver> drivers, boolean shim, boolean appsOnly, boolean cpu) {
         List<Attempt> order = attempts(device, drivers, shim, appsOnly);
-        if (!cpu) order.removeIf(a -> a.probe.cpuRendering());
+        if (!cpu) order.removeIf(a -> a.probe.cpuRendering() && a.driver != Driver.SOFTWARE);
         return order;
     }
 
