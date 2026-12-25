@@ -45,6 +45,12 @@
     <!-- The phone's signal, carrier and network type, for iOS's status bar (CellularLink): asked
          when the user turns it on. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <queries>
@@ -97,6 +103,13 @@
             android:label="@string/settings_title"
             android:theme="@style/Theme.Idroid"
             android:taskAffinity="dev.idroid.plus333.settings"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".UltraCenterActivity"
+            android:exported="false"
+            android:label="Ultra 主机桥接"
+            android:theme="@style/Theme.Idroid"
+            android:taskAffinity="dev.idroid.plus333.ultra"
             android:screenOrientation="portrait" />
         <activity
             android:name=".SetupActivity"

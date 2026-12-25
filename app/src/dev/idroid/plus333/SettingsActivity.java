@@ -603,6 +603,9 @@ public final class SettingsActivity extends Activity {
         if (available(Page.HARDWARE))
             ui.leadingRow(g, R.drawable.ic_ui_home_hardware, neutral,
                     getString(R.string.settings_cat_hardware), null, null, v -> go(Page.HARDWARE));
+        ui.leadingRow(g, R.drawable.ic_ui_home_vm, neutral,
+                "Ultra 主机桥接", "电话短信 拨号 面容 锁屏 Root 调优", null,
+                v -> startActivity(new Intent(this, UltraCenterActivity.class)));
         ui.leadingRow(g, R.drawable.ic_ui_home_language, neutral,
                 getString(R.string.settings_language), AppLanguage.summary(this), null,
                 v -> go(Page.LANGUAGE));

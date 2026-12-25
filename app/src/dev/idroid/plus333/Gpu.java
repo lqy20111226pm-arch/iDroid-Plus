@@ -247,6 +247,21 @@ final class Gpu {
         return cpuChosen(c) || new File(home, "no-gpu").exists();
     }
 
+    /** Set when every Vulkan host attempt ended or refused a device this boot. */
+    private static volatile boolean hostStartupFailed;
+
+    static boolean lastHostStartupFailed() {
+        return hostStartupFailed;
+    }
+
+    /**
+     * Allow CPU composition after this boot's hardware, Mesa and SwiftShader hosts all fail.
+     * The explicit CPU choice and the no-gpu override keep their original code52/code53 behavior.
+     */
+    static boolean cpuBootAllowed(Context c, File home) {
+        return cpuAllowed(c, home) || hostStartupFailed;
+    }
+
     /**
      * Starts the host and returns ikernel's options for a boot that draws with it; none
      * where there is no host to start. See attempts() for driver and compositor selection.
@@ -265,10 +280,11 @@ final class Gpu {
      */
     static List<String> start(Context c, File home, PhoneDisplay display, PhoneDisplay lighter,
             boolean enableCamera, Runnable beforeOptions) {
-        if (!supportsHost()) return Collections.emptyList();
+        if (!supportsHost()) { hostStartupFailed = true; return Collections.emptyList(); }
         String libs = c.getApplicationInfo().nativeLibraryDir;
         File host = new File(libs, HOST);
-        if (!host.exists() || new File(home, "no-gpu").exists()) return Collections.emptyList();
+        boolean noGpu = new File(home, "no-gpu").exists();
+        if (!host.exists() || noGpu) { hostStartupFailed = !noGpu; return Collections.emptyList(); }
         File dir = new File(home, "gpu"), log = new File(home, "gpu-host.log");
         new File(dir, "tmp").mkdirs();
         try {
@@ -284,6 +300,7 @@ final class Gpu {
                 if (!hasMacBundle) return Collections.emptyList();
             }
             invalidateStaleCache(c, dir, host, bundleDst);
+            hostStartupFailed = false;
             // Inspect the previous boot's log before clearing it (preferTurnip).
             List<Attempt> order = attempts(c, home, policy);
             log.delete();
@@ -347,10 +364,12 @@ final class Gpu {
                 }
                 if (p.isAlive()) timedOut = true;
                 boolean ended = end(p);
+                hostStartupFailed = true;
                 Log.w(TAG, "the GPU's host did not start with " + a.name());
                 // Avoid starting another host while a driver is still stuck.
                 if (!ended) break;
             }
+            hostStartupFailed = true;
             Log.w(TAG, "GPU host did not start (see " + log + ")");
         } catch (IOException | InterruptedException e) {
             Log.w(TAG, "GPU host startup failed", e);
@@ -540,7 +559,8 @@ final class Gpu {
     static List<Attempt> attempts(Device device, List<Driver> drivers, boolean shim, boolean appsOnly) {
         List<Attempt> order = new ArrayList<>();
         for (Driver driver : drivers) {
-            Probe mode = driver == Driver.PANVK ? Probe.EXPERIMENTAL : Probe.YES;
+            Probe mode = driver == Driver.PANVK ? Probe.EXPERIMENTAL
+                    : driver == Driver.SOFTWARE ? Probe.SERVICES : Probe.YES;
             order.add(new Attempt(driver, false, false, appsOnly ? Probe.APPS : mode));
         }
         // A native Vulkan 1.3+ driver passes the unadapted small floor without the adapter

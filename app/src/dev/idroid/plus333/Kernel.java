@@ -285,7 +285,7 @@ final class Kernel {
             cmd.add("0");
         }
         boolean cpuDisplay = gpu.isEmpty() || gpu.contains("--gpu-only");
-        if (cpuDisplay && !safe && program.isEmpty() && !Gpu.cpuAllowed(c, home)
+        if (cpuDisplay && !safe && program.isEmpty() && !Gpu.cpuBootAllowed(c, home)
                 && !BootStats.requestsGpu(withProgram(extra))) {
             // No boot drawn on the CPU that was not chosen (Gpu.cpuAllowed): the app says why
             // iOS did not start, and opens the guide's GPU step, where it can be. Not an
