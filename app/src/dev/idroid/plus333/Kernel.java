@@ -113,6 +113,7 @@ final class Kernel {
         // to run iOS where the GPU cannot draw for it.
         if (!Gpu.cpuAllowed(c, home(c))) {
             Gpu.Probe probe = Gpu.probe(c);
+            Gpu.noteProbe(probe);
             if (probe.cpuRendering())
                 throw new IOException(c.getString(!Gpu.supportsHost() ? R.string.gpu_required_android
                         : probe == Gpu.Probe.REFUSED ? R.string.gpu_required : probe.message(Device.PHONE, false)));

@@ -2770,6 +2770,64 @@ static void add_name(const char*** names, uint32_t* n, const char* name) {
     (*names)[(*n)++] = name;
 }
 
+// Enumerate the instance extensions the Vulkan loader/driver actually advertises, and collect
+// their names into `names`/`n`. Returns VK_SUCCESS (or the enumeration's own error), leaving
+// `names` untouched on failure. Used to filter the extension list the runtime asks for before
+// vkCreateInstance: a name the backend does not list makes vkCreateInstance fail with
+// VK_ERROR_EXTENSION_NOT_PRESENT (-7), which would abort the whole SwiftShader software host
+// attempt before it gets a chance to start.
+static VkResult enumerate_instance_extensions(PFN_vkGetInstanceProcAddr gipa,
+                                               const char*** names, uint32_t* n) {
+    if (!gipa) return VK_ERROR_INITIALIZATION_FAILED;
+    PFN_vkEnumerateInstanceExtensionProperties enumerate =
+        (PFN_vkEnumerateInstanceExtensionProperties)gipa(VK_NULL_HANDLE,
+                                                         "vkEnumerateInstanceExtensionProperties");
+    if (!enumerate) return VK_ERROR_EXTENSION_NOT_PRESENT;
+    uint32_t count = 0;
+    VkResult r = enumerate(NULL, &count, NULL);
+    if (r != VK_SUCCESS) return r;
+    if (count == 0) return VK_SUCCESS;
+    VkExtensionProperties* props = calloc(count, sizeof *props);
+    if (!props) return VK_ERROR_OUT_OF_HOST_MEMORY;
+    r = enumerate(NULL, &count, props);
+    if (r == VK_SUCCESS) {
+        for (uint32_t i = 0; i < count; i++)
+            add_name(names, n, props[i].extensionName);
+    }
+    free(props);
+    return r;
+}
+
+// True when `name` appears in the advertised instance-extension list `names`/`n`. Core 1.0
+// instance features (no extension name) are never filtered: a missing listed extension is the
+// only case vkCreateInstance rejects here.
+static int instance_extension_supported(const char** names, uint32_t n, const char* name) {
+    if (!name || !*name) return 1;
+    for (uint32_t i = 0; i < n; i++)
+        if (!strcmp(names[i], name)) return 1;
+    return 0;
+}
+
+// Copy the caller's instance create info, keeping only the extensions the backend advertises;
+// layers and application info pass through untouched. `filtered` receives the reduced name array,
+// freed by the caller alongside `copy`.
+static void filter_instance_extensions(const VkInstanceCreateInfo* info,
+                                      const char** advertised, uint32_t advertised_n,
+                                      VkInstanceCreateInfo* copy, const char*** filtered,
+                                      uint32_t* filtered_n) {
+    *copy = *info;
+    *filtered = NULL;
+    *filtered_n = 0;
+    if (!info->ppEnabledExtensionNames || info->enabledExtensionCount == 0) return;
+    for (uint32_t i = 0; i < info->enabledExtensionCount; i++) {
+        const char* name = info->ppEnabledExtensionNames[i];
+        if (instance_extension_supported(advertised, advertised_n, name))
+            add_name(filtered, filtered_n, name);
+    }
+    copy->enabledExtensionCount = *filtered_n;
+    copy->ppEnabledExtensionNames = *filtered;
+}
+
 static VkResult VKAPI_CALL CreateDevice(VkPhysicalDevice pd, const VkDeviceCreateInfo* info,
                                         const VkAllocationCallbacks* alloc, VkDevice* out) {
     Physical* p;
@@ -3003,7 +3061,27 @@ static void VKAPI_CALL DestroyInstance(VkInstance inst, const VkAllocationCallba
 static VkResult VKAPI_CALL CreateInstance(const VkInstanceCreateInfo* info,
                                           const VkAllocationCallbacks* a, VkInstance* out) {
     PFN_vkCreateInstance create = (PFN_vkCreateInstance)next_gipa(NULL, "vkCreateInstance");
-    VkResult r = create(info, a, out);
+    // Filter the requested instance extensions against what this backend (system loader, Mesa
+    // Turnip/PanVK, or the bundled SwiftShader) actually advertises. SwiftShader in particular
+    // rejects extension names it does not list with VK_ERROR_EXTENSION_NOT_PRESENT (-7) before
+    // it creates any physical device, which would skip the whole software Vulkan fallback. If
+    // the unfiltered call still fails, retry once with every unsupported extension removed.
+    const char** advertised = NULL;
+    uint32_t advertised_n = 0;
+    (void)enumerate_instance_extensions(next_gipa, &advertised, &advertised_n);
+    const char** filtered = NULL;
+    uint32_t filtered_n = 0;
+    VkInstanceCreateInfo filtered_info;
+    filter_instance_extensions(info, advertised, advertised_n, &filtered_info,
+                               &filtered, &filtered_n);
+    VkResult r = create(&filtered_info, a, out);
+    if (r == VK_ERROR_EXTENSION_NOT_PRESENT && filtered_n != info->enabledExtensionCount) {
+        say("vkCreateInstance: dropping %u unsupported instance extension(s) and retrying",
+            info->enabledExtensionCount - filtered_n);
+        r = create(&filtered_info, a, out);
+    }
+    free((void*)advertised);
+    free((void*)filtered);
     if (r != VK_SUCCESS) return r;
     Instance* in = calloc(1, sizeof *in);
     in->handle = *out;

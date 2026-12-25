@@ -266,7 +266,18 @@ final class Gpu {
      * The explicit CPU choice and the no-gpu override keep their original code52/code53 behavior.
      */
     static boolean cpuBootAllowed(Context c, File home) {
-        return cpuAllowed(c, home) || hostStartupFailed;
+        return cpuAllowed(c, home) || hostStartupFailed || lastProbeRefused();
+    }
+
+    /** Probe-only refusal (below runtime floor) leaves the boot open to CPU composition. */
+    private static volatile boolean probeRefused;
+
+    static boolean lastProbeRefused() {
+        return probeRefused;
+    }
+
+    static void noteProbe(Probe probe) {
+        probeRefused = probe == Probe.REFUSED || probe == Probe.NO_HOST;
     }
 
     /**
@@ -287,11 +298,11 @@ final class Gpu {
      */
     static List<String> start(Context c, File home, PhoneDisplay display, PhoneDisplay lighter,
             boolean enableCamera, Runnable beforeOptions) {
-        if (!supportsHost()) { hostStartupFailed = true; return Collections.emptyList(); }
+        if (!supportsHost()) { hostStartupFailed = true; probeRefused = true; return Collections.emptyList(); }
         String libs = c.getApplicationInfo().nativeLibraryDir;
         File host = new File(libs, HOST);
         boolean noGpu = new File(home, "no-gpu").exists();
-        if (!host.exists() || noGpu) { hostStartupFailed = !noGpu; return Collections.emptyList(); }
+        if (!host.exists() || noGpu) { hostStartupFailed = !noGpu; probeRefused = !noGpu; return Collections.emptyList(); }
         File dir = new File(home, "gpu"), log = new File(home, "gpu-host.log");
         new File(dir, "tmp").mkdirs();
         try {
@@ -380,6 +391,7 @@ final class Gpu {
                 if (!ended) break;
             }
             hostStartupFailed = true;
+            probeRefused = true;
             Log.w(TAG, "GPU host did not start (see " + log + ")");
         } catch (IOException | InterruptedException e) {
             Log.w(TAG, "GPU host startup failed", e);

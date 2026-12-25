@@ -1,5 +1,36 @@
 # 更新日志
 
+## 1.65.026.12.25.01 code 57 — 2026-12-25
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.65.026.12.25.01`
+- versionCode：`57`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 上游合并：合并 `upstream/main`（tiann/iDroid）11 个提交——内核沙箱文件存在性探测策略、Camera2 60 fps 视频采集与预览、kevent 线性 data_out 缓冲推进与定时器数学饱和、`VK_EXT_shader_tile_image` 无 feedback_loop 一致性支持、ABI 基线重复键拒绝、`kern.clockrate` 应答、接收权限环形引用与深递归消除、advisory 记录锁与定时命令 `bsdlocktest`、SileoDownload 符号链接/坏列表/句柄泄漏加固、`/proc/pid/stat` 解析与计数数学溢出与 UB 防护、线程 Mach voucher 与有效 persona 解析。
+- Vulkan 实例创建回退：`gpu/host/vulkan_adapt.c` 在 `vkCreateInstance` 前枚举后端实际广告的实例扩展，过滤掉后端不支持的实例扩展；若过滤后创建仍返回 `VK_ERROR_EXTENSION_NOT_PRESENT (-7)`，再以过滤后的扩展列表重试一次。实例层与应用信息原样透传；设备扩展过滤与既有运行时特性门槛保持不变。
+- CPU 兜底衔接：`app/src/dev/idroid/plus333/Gpu.java` 记录探针拒绝（`REFUSED`/`NO_HOST`）状态，`cpuBootAllowed` 在探针拒绝或主机启动失败时放行 CPU 合成；`Kernel.java` 在探针返回后记录结果。系统驱动 → Turnip/PanVK → SwiftShader 软件 Vulkan → CPU 合成的原有顺序不变；所有 Vulkan host 尝试被拒绝后不再停留在未处理的无图形设备状态，CPU 合成路径正常接管。
+- 图标缓存复查：`IconCache.java` 与 `IconCacheTest.java` 的缓存重建路径、符号链接/目录校验、`--gpu-not iconservicesagent` 注入时机经核查与测试覆盖一致，未发现有日志证据支持的代码缺陷；一次性修复启动、缓存索引与位图一起移出的原有语义保留不变。
+- code53 至 code56 的旧功能完整保留：锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信摘要、短信收发监听、拨号呼叫、2D 面容、锁屏状态桥接、受 Root 守卫的调优逻辑、图标和自定义设备选择均未移除。
+- 设备诊断口径：日志中的 HUAWEI BAH3-W09、Kirin 810、Mali-G52 Vulkan 1.1.97 仍低于 metal2vulkan/reims-vgpu 的运行时门槛，缺失项属于系统驱动能力缺口。本版未改动运行时门槛，不声称 Mali 硬件 Vulkan 已经可用；SwiftShader 主机仍受同一套运行时特性约束，所有 Vulkan 主机尝试失败后继续落到 CPU 合成路径。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go 1.23.0；App Java 与 GPU 驱动测试 Java 编译零 error，APK 经 zipalign 对齐与签名。
+- 主机 Python 单元测试（`tests/host`）136 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；`scripts` 目录 132 个用例中 3 个为 code56 基线既有的版本回退路径环境性失败（临时目录无 Git 历史，脚本回退默认版本名 1.20，与本轮改动无关）。翻译完整性校验退出码 0；`tests/android/test_translations.py` 18 个用例通过；站点构建测试 23 个用例通过；`GpuDriverTest`、`IconCacheTest` 通过；其余主机 Java 单元测试按 CI 清单运行，4 个 `app/tests` 配对测试与全部 `tests/android` 测试通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=57 versionName=1.65.026.12.25.01`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3。
+- Release APK：`idroid-1.65.026.12.25.01-code57.apk`，大小 81,803,218 字节，SHA-256 `3115054a9f4329c9cd54a7336fae34bd3d3ea53e8800900d566cb102eb8c6cbf`。
+- 源码归档：`iDroid-Plus-source-1.65.026.12.25.01-code57.zip`，大小 8,256,251 字节，SHA-256 `fe64437934e167d4252632fb336cbcc7fe6199cdd109a514002822d0986bc51d`。
+
+### 未闭环
+
+访客黑屏、紫屏、控制中心灰底、壁纸模糊缺失、弹窗按钮重叠、切换面板全黑、块纹摩尔纹、Home 指示条错位等真机画面问题仍需日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。电话短信、拨号、面容和锁屏桥接需要相应 Android 权限、访客文件协议配合以及真机日志确认实际效果。
+
 ## 1.64.026.12.25.06 code 56 — 2026-12-25
 
 ### 版本信息
