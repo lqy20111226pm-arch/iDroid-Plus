@@ -1,5 +1,41 @@
 # 更新日志
 
+## 1.66.026.12.26.066 code 66 — 2026-12-26
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`
+- versionName：`1.66.026.12.26.066`
+- versionCode：`66`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动（按二次分支改进建议承接 P0/P1 可落地项）
+
+- 通用能力报告补充（`gpu/host/vulkan_adapt.c`，`learn_physical`）：在既有 API 档位、图形队列族、内存类型、`VK_KHR_swapchain` 探测之上，新增外部内存扩展 `VK_KHR_external_memory`、RGBA8/BGRA8 常见格式支持计数与核心限制（最大 2D 纹理尺寸、色彩附件数、内存分配数）的通用探测，输出一行能力报告。全部来自核心 1.0 查询与驱动自报扩展列表，无 Mali-G52、Kirin810、GPU 品牌或设备名分支；高级扩展或特性缺失仍只记警告，由运行时既有可选降级或 CPU 合成兜底承接，最小集是否满足由运行时门槛最终判定。
+- 档位分类主机测试（`tests/host/vulkanadapttest.c`）：为 `api_tier` 的 1.0 / 1.1 / 1.2 / 1.3+ 分类补断言，覆盖 1.0 基线与 1.4 归入 1.3+ 的边界。
+- 生命周期与单帧诊断注释（`gpu/host/surface_writes.hpp`、`gpu/host/swap_images.hpp`、`gpu/host/frame_trace.hpp`）：补注 Allocate→Import→Render→Submit→Present→Release 各阶段所有权与等待责任，以及单帧以 surface id 与 present 序列标识、阶段时间戳定位异常环节的诊断口径；本轮仅注释，未改变运行行为。
+- 路线映射文档（`docs/compatibility-roadmap.md`）：把建议书 P0 基线治理、P1 GPU/显示/稳定性、P2 桥接与界面、P3 长期实验逐条映射到现有源码位置与状态；P2 文件/剪贴板/音频/相机/传感器/通知桥接与独立 OpenGL ES 后端仅记录为后续路线，本轮未实现。
+- 文档同步：`README.md`、`docs/compatibility.md`、`site/llms.txt`、`site/index.html` 的版本号与功能清单更新为 code66；code53 至 code58 的锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标和自定义设备选择全部保留。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，build-tools 35.0.0，NDK r29，Go 1.23.0，Cargo 缓存离线复用。
+- 主机 Python 单元测试（`tests/host`）136 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；翻译用例 18 个通过，`check-translations.py` 退出码 0；Java 单元测试清单 66 个类全部通过（含 `IconCacheTest`、`GpuCacheKeyTest`、`LockScreenTest`、`LocationProvidersTest`、`TouchSlotsTest`、`BluetoothSbcTest`、`BluetoothRfcommTest` 等），`HostPrivilegeTest`、`GpuDriverTest`、`TvRemoteTest` 通过。
+- 站点静态单元测试（`scripts/test_build_site.py`）23 个用例通过；完整站点构建 `scripts/build-site.py` 在本机仍被沙箱网络阻塞：请求 GitHub Releases API 返回 `urllib.error.HTTPError: HTTP Error 403: Forbidden`，属环境网络限制，非源码回归，需联网 CI 环境复跑。
+- APK badging：`package=dev.idroid.plus333 versionCode=66 versionName=1.66.026.12.26.066`，原生 `arm64-v8a`；签名校验通过 APK Signature Scheme v2 与 v3，v1 / v3.1 / v4 未启用。
+- Release APK：`idroid-1.66.026.12.26.066-code66.apk`，大小 81,876,946 字节，SHA-256 `9b4dec09b0762768bafc95502c077221bb15f441b2e7eabeffad6b3c567653da`。
+- 源码归档：`iDroid-Plus-source-1.66.026.12.26.066-code66.zip`，大小 8,369,139 字节，SHA-256 `a698ff12b13e69a8ca2fd144fe9b037b08c096811c878bb9e2bee58979c6e9e0`；归档不含 `build/`、`work/`、`.git/`、`release/`。
+
+### 未闭环
+
+- Vulkan 1.0 硬件：运行时核心路径本轮未做 1.0 基线适配与真机验证；本版不声称 1.0 硬件 Vulkan 已可用。
+- 双 32 位地址拆分、固定槽位描述符等 Shader 翻译降级本轮未安全落地；CPU 合成兜底保留。
+- P2 桥接（文件授权目录、剪贴板冲突、音频焦点与中断恢复、相机枚举切换、传感器单位坐标系、通知与网络状态）、P3 独立 OpenGL ES 后端、新合成器与调度功耗策略均未实现，仅见 `docs/compatibility-roadmap.md` 路线记录。
+- 色彩空间 / YUV 转换、启动状态机与安全模式、动态内存预算、图层 Z 序诊断、帧时间 P95/P99 与输入延迟指标未落地。
+- `vulkan_adapt.c` 的探测诊断改动尚未重建进预编译 `libidroid_vulkan.so`；当前 APK 打包的驱动沿用 code58 预编译基线，诊断日志随下一次 GPU 驱动重建进入产物，渲染行为不受影响。
+- 访客黑屏、紫屏、面板全黑、控制中心灰底、壁纸模糊层、弹窗占位、Home 指示条错位等画面问题仍待真机日志与帧画面复核，本版未断言修复。本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等二进制未构建，APK 中不包含这些组件，与历史版本口径一致。
+
 ## 1.66.026.12.26.15 code 58 — 2026-12-26
 
 ### 版本信息

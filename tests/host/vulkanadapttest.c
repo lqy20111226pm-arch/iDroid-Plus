@@ -476,6 +476,13 @@ int main(void) {
     assert(!adaptable_api(VK_API_VERSION_1_3));
     assert(!adaptable_api(VK_MAKE_API_VERSION(0, 1, 4, 305)));
     assert(!adaptable_api(VK_MAKE_API_VERSION(1, 1, 1, 0)));
+    // Generic tier classification derives only from the reported API version; the 1.0 baseline
+    // and 1.1/1.2/1.3+ bands are graded by the same minimum-set probe.
+    assert(strcmp(api_tier(VK_MAKE_API_VERSION(0, 1, 0, 0)), "1.0") == 0);
+    assert(strcmp(api_tier(VK_MAKE_API_VERSION(0, 1, 1, 213)), "1.1") == 0);
+    assert(strcmp(api_tier(VK_MAKE_API_VERSION(0, 1, 2, 198)), "1.2") == 0);
+    assert(strcmp(api_tier(VK_API_VERSION_1_3), "1.3+") == 0);
+    assert(strcmp(api_tier(VK_MAKE_API_VERSION(0, 1, 4, 305)), "1.3+") == 0);
     puts("Vulkan adapter: API version filter passed");
 
     VkPhysicalDeviceProperties ok_mali = {.vendorID = 0x13B5, .driverVersion = 38u << 22};

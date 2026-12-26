@@ -2,6 +2,12 @@
 
 // Opt-in display request ledger. CLOCK_MONOTONIC stamps; zero means an absent stage.
 // Construct only with --trace-frames: no clocks, allocations or logging otherwise.
+//
+// Per-frame diagnostic identity: one FrameTrace instance is one frame, keyed by surface id and
+// the present sequence (seqno); the Stage stamps below line the frame from Start through Ready,
+// Locked, Posted, Notified, Returned to End, so a missing or repeated frame can be located at
+// the command-submit, queue, buffer-import or Present stage instead of blamed on the driver.
+//
 #pragma once
 #include <cstdint>
 

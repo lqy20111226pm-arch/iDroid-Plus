@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// Image ownership follows the present lifecycle: the guest renders into a buffer, queues its
+// image for a present, the display records when that image was on screen, and the image is
+// released once its present is accounted for. The mapping below only identifies which present
+// an image belongs to; it does not allocate, import or release the buffer itself.
+//
 // Whose image is whose: the swap whose present made each image the window queues.
 //
 // The display tells the guest when each swap's picture was on the glass and sends each frame's

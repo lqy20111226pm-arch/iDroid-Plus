@@ -5,12 +5,15 @@ kernels than the upstream build targets. Every compatibility piece below has a
 portable fallback that degrades gracefully; nothing in this layer requires a newer
 device to keep working.
 
-Current fork target: version 1.51, versionCode 45. The packaged APK passed the
-static release checks listed below. Runtime mode persistence, SwiftShader device
-enumeration, home-ready polling, hardware-driver fallback and missing-library
-fallback still require a device-side check; this document does not claim those
-runtime behaviours have already been verified. A host-side Home-ready timeout
-fallback is recorded separately from the guest's real `home-ready` file signal.
+Current fork target: version 1.66.026.12.26.066, versionCode 66 (code66). The
+packaged APK passed the static release checks listed below. Runtime mode
+persistence, SwiftShader device enumeration, home-ready polling, hardware-driver
+fallback and missing-library fallback still require a device-side check; this
+document does not claim those runtime behaviours have already been verified. A
+host-side Home-ready timeout fallback is recorded separately from the guest's
+real `home-ready` file signal. The P0/P1 compatibility and diagnostics mapping
+for the second-round improvement proposal lives in
+[compatibility-roadmap.md](compatibility-roadmap.md).
 
 The EGL/GLES probe initializes and terminates the default EGL display only. It
 does not create a GL surface, context or framebuffer, an alternate render context,

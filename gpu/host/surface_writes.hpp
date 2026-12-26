@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+// Buffer/surface lifecycle covered here (Allocate -> Import -> Render -> Submit -> Present ->
+// Release): this class owns the per-queue write sequence a reader snapshots. Writes are recorded
+// under surface_lock_; a list node is removed before its block is erased, including on failed
+// creation. The host queue owns submission ordering; the reader owns its snapshot. Buffer
+// release waits for the completed write sequence, never for an in-flight fence held elsewhere.
+//
 #include <algorithm>
 #include <array>
 #include <cstdint>

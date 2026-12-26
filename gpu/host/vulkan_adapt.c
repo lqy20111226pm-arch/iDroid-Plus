@@ -2294,6 +2294,25 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
         mem_types = mem.memoryTypeCount;
     }
     int swapchain = has_ext(p, "VK_KHR_swapchain");
+    // Generic capability signals beyond the minimum set: external memory extension, the two
+    // common RGBA/BGRA 8-bit formats, and core limits. Sourced from core 1.0 queries and the
+    // driver's own extension list only; there is no vendor or device-name branch. These feed
+    // the capability report below. A missing advanced extension or feature is not refused here:
+    // the runtime routes it to an existing optional lowering or the CPU composition fallback,
+    // and the runtime floor keeps the final minimum-set gate.
+    int ext_memory = has_ext(p, "VK_KHR_external_memory");
+    uint32_t formats_supported = 0;
+    PFN_vkGetPhysicalDeviceFormatProperties fprops =
+        (PFN_vkGetPhysicalDeviceFormatProperties)in->gipa(in->handle, "vkGetPhysicalDeviceFormatProperties");
+    if (fprops) {
+        const VkFormat common_formats[] = {
+            VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_B8G8R8A8_UNORM};
+        for (size_t fi = 0; fi < sizeof common_formats / sizeof common_formats[0]; fi++) {
+            VkFormatProperties fp;
+            fprops(pd, common_formats[fi], &fp);
+            if (fp.linearTilingFeatures || fp.optimalTilingFeatures) formats_supported++;
+        }
+    }
 
     p->adapted = enabled() && adaptable_api(p->api);
     if (p->adapted) __atomic_store_n(&in->has_adapted, 1, __ATOMIC_RELEASE);
@@ -2319,6 +2338,11 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
     say("%s: Vulkan %u.%u.%u (%s tier), %u queue families, %u memory types, swapchain ext %s",
         props.deviceName, VK_API_VERSION_MAJOR(p->api), VK_API_VERSION_MINOR(p->api),
         VK_API_VERSION_PATCH(p->api), api_tier(p->api), qcount, mem_types, swapchain ? "present" : "absent");
+    say("capability report: tier=%s graphics-queue=%d memory-types=%u swapchain=%s external-memory=%s "
+        "common-formats=%u/2 max-2d=%u max-color-attachments=%u max-memory-allocations=%u",
+        api_tier(p->api), graphics_queue, mem_types, swapchain ? "present" : "absent",
+        ext_memory ? "present" : "absent", formats_supported, props.limits.maxImageDimension2D,
+        props.limits.maxColorAttachments, props.limits.maxMemoryAllocationCount);
     if (!graphics_queue)
         say("warning: %s reports no graphics queue family; minimum run set incomplete, runtime floor gates the device",
             props.deviceName);
