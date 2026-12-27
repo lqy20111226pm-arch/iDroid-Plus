@@ -524,6 +524,13 @@ final class Kernel {
         return carPlayBluetoothBoot == generation && started() && !ended();
     }
 
+    /** Reports on a boot that ended, unless a later one has begun meanwhile. */
+    static void report(int boot, Runnable report) {
+        synchronized (bootLock) {  // a boot cannot begin between the check and the report
+            if (boot == generation) report.run();
+        }
+    }
+
     /**
      * Whether the system this app process started has ended: its first process, the one that
      * runs launchd. False while it runs, and when this process did not start it (a system

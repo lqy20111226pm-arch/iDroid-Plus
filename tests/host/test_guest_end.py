@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-PANEL = ROOT / "app/src/dev/idroid/panel"
+PANEL = ROOT / "app/src/dev/idroid/plus333"
 
 
 def block(source, signature):
@@ -263,9 +263,16 @@ class GuestEndTest(unittest.TestCase):
                 path = root / "src" / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
+            extra = []
+            for n in ("BootStats.java", "BootWait.java"):
+                rewritten = root / "src" / "dev/idroid/panel" / n
+                rewritten.parent.mkdir(parents=True, exist_ok=True)
+                rewritten.write_text(
+                    (PANEL / n).read_text(encoding="utf-8").replace("dev.idroid.plus333", "dev.idroid.panel"),
+                    encoding="utf-8")
+                extra.append(str(rewritten))
             subprocess.run(["javac", "--release", "8", "-Xlint:-options", "-encoding", "UTF-8", "-d", str(root / "classes")]
-                           + [str(root / "src" / n) for n in files]
-                           + [str(PANEL / n) for n in ("BootStats.java", "BootWait.java")], check=True, timeout=60)
+                           + [str(root / "src" / n) for n in files] + extra, check=True, timeout=60)
             subprocess.run(["java", "-cp", str(root / "classes"), "dev.idroid.panel.Kernel", d], check=True, timeout=60)
 
 

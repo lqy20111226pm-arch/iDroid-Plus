@@ -91,7 +91,7 @@ STUBS.update({
         public final android.net.wifi.WifiManager wm = new android.net.wifi.WifiManager();
         public BroadcastReceiver receiver;
         public Context getApplicationContext() { return this; }
-        public String getPackageName() { return "dev.idroid.panel"; }
+        public String getPackageName() { return "dev.idroid.plus333"; }
         public android.content.ContentResolver getContentResolver() { return resolver; }
         public <T> T getSystemService(Class<T> type) {
             if (type.isInstance(location)) return type.cast(location);
@@ -663,7 +663,7 @@ class WifiLinkTest(unittest.TestCase):
             (runtime_stub / "LocationManager.java").write_text("package android.location; public class LocationManager {}\n")
             subprocess.run(["javac", "--release", "8", "-Xlint:-options", "-d", str(runtime_stub),
                             str(runtime_stub / "LocationManager.java")], check=True)
-            subprocess.run(["java", "-cp", f"{runtime_stub}:{tmp}", "dev.idroid.panel.WifiReplay", "legacy-location"],
+            subprocess.run(["java", "-cp", f"{runtime_stub}:{tmp}", "dev.idroid.plus333.WifiReplay", "legacy-location"],
                            check=True, timeout=20)
 
     def test_display_privacy(self):

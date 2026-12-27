@@ -201,6 +201,8 @@ public class MainActivity extends Activity {
     private MacControls macControls;
     private MacExternalDisplay macExternal;
     private KeyboardCapture keyCapture;  // macOS: the whole keyboard while in front
+    private Thread bootWatch;  // the boot's end, if this app process started it (watchBoot)
+    private int bootWatched = -1;  // the boot that watcher belongs to: a new boot gets its own
     private final ReturnKey returnKey = new ReturnKey();
     private final java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(this);
     private static java.lang.ref.WeakReference<MainActivity> visible;
@@ -381,7 +383,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(MainActivity.this::finishAndRemoveTask);
                     return;
                 }
-                if (mac) ExternalDisplay.setLaunchDisplayId(ExternalDisplay.activityDisplayId(MainActivity.this));
+                if (mac) MacExternalDisplay.setLaunchDisplayId(MacExternalDisplay.activityDisplayId(MainActivity.this));
                 android.content.Context app = getApplicationContext();
                 Kernel.boot(app);
                 runOnUiThread(() -> {
@@ -397,12 +399,6 @@ public class MainActivity extends Activity {
                         phantom ? getString(R.string.status_failed_phantom)
                                 : why != null ? why : getString(R.string.status_failed_detail));
             }
-            if (mac) MacExternalDisplay.setLaunchDisplayId(MacExternalDisplay.activityDisplayId(this));
-            android.content.Context app = getApplicationContext();
-            Kernel.boot(app);
-            runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) recreate();
-            });
         };
         Kernel.onEnd = end;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

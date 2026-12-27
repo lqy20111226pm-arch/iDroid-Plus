@@ -149,8 +149,8 @@ jobs:
             esac
             # The link numbers' registry and every source that declares one (test_link_numbers.py).
             case "$f" in
-              docs/contracts/numbers.toml|app/jni/*|app/src/dev/idroid/panel/*Link*.java|\
-              app/src/dev/idroid/panel/PanelOutbox.java|app/src/dev/idroid/panel/PanelOutput.java|\
+              docs/contracts/numbers.toml|app/jni/*|app/src/dev/idroid/plus333/*Link*.java|\
+              app/src/dev/idroid/plus333/PanelOutbox.java|app/src/dev/idroid/plus333/PanelOutput.java|\
               guest/audio/*|tools/*.c)
                 host_py=true ;;
             esac
@@ -292,9 +292,9 @@ jobs:
           mkdir -p build/host/airdrop-classes
           javac --release 8 -encoding UTF-8 -Xlint:-options -nowarn -d build/host/airdrop-classes \
             $(find tests/host/airdrop-stubs -name '*.java') \
-            app/src/dev/idroid/panel/AirDropProvider.java app/src/dev/idroid/panel/GuestAirDrop.java \
+            app/src/dev/idroid/plus333/AirDropProvider.java app/src/dev/idroid/plus333/GuestAirDrop.java \
             tests/host/AirDropProviderTest.java
-          java -cp build/host/airdrop-classes dev.idroid.panel.AirDropProviderTest
+          java -cp build/host/airdrop-classes dev.idroid.plus333.AirDropProviderTest
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
           mkdir -p build/host/hidden-classes
           javac --release 8 -encoding UTF-8 -Xlint:-options -cp "$ANDROID_JAR" -d build/host/hidden-classes \

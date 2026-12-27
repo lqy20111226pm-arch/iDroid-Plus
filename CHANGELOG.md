@@ -1,5 +1,40 @@
 # 更新日志
 
+## 1.67.026.12.27.067 code 67 — 2026-12-27
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`（保持不变）
+- versionName：`1.67.026.12.27.067`
+- versionCode：`67`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 合并上游 `tiann/iDroid` `main` 73 个提交（upstream 头 `fb7fa163`，merge-base `3b16fdf4`），基线为本轮 code66 提交 `2ea4972f`；合并提交 `f5965a46` 仅落在本地，未 push、未打发布标签、未创建 Release。
+- 冲突解析全部保留 fork 既有改动：`kernel/bsd_fd.cpp`、`kernel/path.cpp` 保留 fork `syscall_compat.h` 并并入上游新系统头；`kernel/proc.cpp` 保留上游 `is_ui_shell`、`interactive_main_thread`、`frame_thread_sent` 并去除重复 `ending()`；`kernel/gpu.cpp` 采用上游队列跟踪与共享池块映射，fork 的 OpenContext 失败诊断分支并入上游失败分支；`MainActivity.java` 保留 fork 启动池 `BOOT_POOL`/`executeBoot`、五分钟看门狗 `watchBoot` 与 `MacExternalDisplay` 启动显示 ID，并入上游电池弹窗 dismiss。
+- 跟随上游 Sileo → Irisin 重命名：`SileoBootstrap`/`SileoDownload` 改为 `PackageBootstrap`/`PackageDownload`，旧名文件移除；上游五个新类（`AirDropProvider`、`BatteryPrompt`、`CameraFlash`、`GuestAirDrop`、`WifiScanGate`）与两个 Package 类包声明统一为 `dev.idroid.plus333`；外部 URI authority `dev.idroid.panel.airdrop` 属清单声明的外部命名空间，按上游口径保留不改。
+- `tools/fwprep/main.go` 命令名跟随重命名为 `bootstrap`，fork 的 `reopen-setup` case 与缓存条目保留；`.github/workflows/test.yml` 路径清单与测试类名统一到 plus333。
+- 合并后修复编译与测试归属：`MainActivity.java` 清除 restart 分支残留的重复代码块，恢复 `bootWatch`/`bootWatched` 字段与 `Kernel.report(int, Runnable)`；主机 Java 测试类、AirDrop 桩包声明与导入、Python 主机测试（`test_guest_end.py`、`test_wifi_link.py`）中的包名路径统一到 plus333；`scripts/build-apk.sh` 无 Git 历史时的回退版本名对齐上游 `0.0-unknown`。
+- code53 至 code66 全部 fork 功能保留：锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标、自定义设备选择，以及 `CommBridge`、`CrashLog`、`FaceLite`、`GestureShield`、`GlesProbe`、`HomeKey`、`Ipsw`、`MacExternalDisplay`、`PhoneBridge`、`TelecomBridge`、`UltraCenterActivity`、`UltraLockBridge`、`UltraLockStore`、`UltraPrefs`、`UltraTuning`、`UpdateApkProvider` 等 fork 独有类。通用兼容路线不变，未按 Mali-G52、Kirin810 或设备名添加特判。
+
+### 构建与校验
+
+- 工具链：JDK 17（`/home/user/tooling/jdk17`），Android SDK Platform 37.0，NDK r29，Go 在 `/opt/go/bin`，Python 3.12.11；ikernel 经 NDK r29 重新构建为 `build/android/ikernel` 与 `ikernel18`。
+- 主机 Python 单元测试（`tests/host`）：161 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；`scripts/check-translations.py` 退出码 0；Java 主机单元测试 68 个测试类全部通过（含 `HostPrivilegeTest`、AirDrop 桩块）；站点静态测试 29 个通过；APK classpath、dexdump、版本三个构建校验脚本全部通过。
+- APK badging：`package=dev.idroid.plus333 versionCode=67 versionName=1.67.026.12.27.067`，原生 `arm64-v8a`，应用名 `iDroid Plus 333`；签名校验通过 APK Signature Scheme v2 与 v3，v1、v3.1、v4 未启用。
+- APK：`build/apk/idroid.apk`，大小 82,720,722 字节，SHA-256 `7539213c75919df96ecc7cef271c3b924d4cf6610711c731292b512286d5b96c`。
+- 源码归档：`iDroid-Plus-source-1.67.026.12.27.067-code67.zip`；归档排除 `build/`、`work/`、`.git/`、`release/`，产物不进入 Git 提交；归档字节数与 SHA-256 见本轮交付报告。
+- 主机 C++ 测试二进制为 arm64 交叉构建产物，本机为 x86_64 Linux，无法直接执行；`scripts/test-gpu.sh` 需要 adb 设备，本机无 adb 与连接设备，GPU 真机测试未运行，不计为通过。
+
+### 未闭环
+
+- 低端 Mali-G52 被运行时楼层拒绝后，SwiftShader 软件兜底仍报 `no graphics device (status 5)`：根因位于预编译 Rust 运行时的物理设备楼层判定，本机无设备可复现，运行时源码由 `gpu/sources.lock` 在构建期拉取、未纳入 Git 跟踪；本轮未放宽楼层，也未声称软件兜底已修复。status 5 同时可能来自运行时无可用物理设备或池主机内存被拒绝，两者在真机日志前无法区分。
+- Vulkan 1.0 硬件核心路径、双 32 位地址拆分、固定槽位描述符等 Shader 翻译降级本轮未安全落地；CPU 合成兜底保留。
+- P2 桥接（文件授权目录、剪贴板冲突、音频焦点与中断恢复、相机枚举切换、传感器单位坐标系、通知与网络状态）、P3 独立 OpenGL ES 后端、新合成器与调度功耗策略仍未实现，仅见 `docs/compatibility-roadmap.md` 路线记录。
+- 本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等固件侧二进制未构建，APK 不含这些组件，与历史版本口径一致。访客黑屏、紫屏、面板全黑、控制中心灰底、壁纸模糊层、弹窗占位、Home 指示条错位等画面问题仍待真机日志与帧画面复核，本版未断言修复。
+
 ## 1.66.026.12.26.066 code 66 — 2026-12-26
 
 ### 版本信息

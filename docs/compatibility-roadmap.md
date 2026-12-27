@@ -1,7 +1,7 @@
-# 兼容性与改进路线图 — code66
+# 兼容性与改进路线图 — code67
 
 本文件把《二次分支技术改进建议与实施方案》的条目映射到 iDroid Plus 333 的现有源码，
-标注本轮（code66）已承接、部分承接与未闭环范围。建议文档中的目录划分只是逻辑边界，
+标注本轮（code67，在 code66 基线上合并上游 main 73 个提交）已承接、部分承接与未闭环范围。建议文档中的目录划分只是逻辑边界，
 实施时优先复用现有模块，不为目录整洁大规模搬移代码。
 
 ## 通用分级原则（贯穿所有条目）
@@ -25,7 +25,7 @@
 
 | 建议条目 | 现有代码位置 | 状态 | 说明与开放范围 |
 | --- | --- | --- | --- |
-| 固定可复现基线、依赖版本与构建参数（建议 1.1） | `scripts/build-apk.sh`、`scripts/build-gpu.sh`、`scripts/test-host.sh` | 部分 | 工具链口径见 README 与 CHANGELOG：JDK 17、NDK r29、Go、Cargo；基线 APK、日志与 SHA-256 已在 code58/code66 发布记录中保存。开放：干净环境复现构建与基线分支自动化归档。 |
+| 固定可复现基线、依赖版本与构建参数（建议 1.1） | `scripts/build-apk.sh`、`scripts/build-gpu.sh`、`scripts/test-host.sh` | 部分 | 工具链口径见 README 与 CHANGELOG：JDK 17、NDK r29、Go、Cargo；基线 APK、日志与 SHA-256 已在 code58/code66/code67 发布记录中保存。开放：干净环境复现构建与基线分支自动化归档。 |
 | 分支与提交管理（建议 1.2） | 本地备份分支 `backup/pre-code58-merge`；合并提交与功能提交分开 | 已具备 | 上游同步在独立提交完成；开放：`feature/*`、`experimental/*` 分支流程制度化。 |
 | 独立应用标识、包名、签名与更新渠道（建议 1.3） | 包名 `dev.idroid.plus333`；`apksigner` v2/v3 校验；更新检查绑定本仓库 | 已具备 | 开放：签名密钥离线备份与轮换流程文档化；更新包安装前的 ABI、版本、包标识与摘要校验记录。 |
 | 统一 CPU/内核/系统调用能力探测（建议 2.1） | `kernel/pacga.cpp`、`kernel/vm.cpp`、`gpu/host/vulkan_adapt.c` | 部分 | CPU LSE/PAuth/PAC 探测在内核侧；Vulkan 档位、队列、内存、扩展、格式与限制探测在适配器侧。开放：支持 / 受限 / 未知 / 不支持四态结果的统一抽象层。 |
@@ -44,7 +44,7 @@
 | 色彩空间与 YUV 转换（建议 4.4） | 运行时 Rust 侧（`work/src/metal2vulkan/`） | 未实现 | 主机侧不读取像素；色域标记、YUV 矩阵与范围测试数据待运行时闭环。 |
 | Buffer、Fence 与资源生命周期（建议 4.5） | `gpu/host/surface_writes.hpp`、`gpu/host/swap_images.hpp`、`gpu/host/frame_trace.hpp` | 部分 | 本轮在头文件补注 Allocate→Import→Render→Submit→Present→Release 各阶段的所有权与等待责任：写入序列由队列排序、快照由读取方持有，缓冲释放等待完成序列。开放：跨进程导入有效性、Fence 未完成时复用缓冲的压力与句柄泄漏测试。 |
 | GPU 能力协商而非只看版本（建议 4.6） | `gpu/host/vulkan_adapt.c` 的 `learn_physical`；运行时 `work/src/metal2vulkan/crates/metal2vulkan-runtime/src/floor.rs` | 部分 | 本轮探测补充外部内存扩展、RGBA8/BGRA8 常见格式支持与核心限制（最大 2D 尺寸、色彩附件数、内存分配数），输出通用能力报告行；必要 / 可选 / 优化扩展分级由运行时 `REQUIRED` / `OPTIONAL` 模型承担。开放：初始化前后实际启用能力与探测报告的对照记录。 |
-| 驱动档案与软件回退（建议 4.7） | `app/src/dev/idroid/plus333/Gpu.java`；SwiftShader 直接加载路径；CPU 合成兜底 | 部分 | 硬件 Vulkan、软件 Vulkan、CPU 合成三档与缺失库回退已有；开放：按 GPU 型号、驱动版本、Android/内核组合维护结构化能力档案；界面显示实际运行后端与回退原因，而不仅是用户选择的模式。 |
+| 驱动档案与软件回退（建议 4.7） | `app/src/dev/idroid/plus333/Gpu.java`；SwiftShader 直接加载路径；CPU 合成兜底 | 部分 | 硬件 Vulkan、软件 Vulkan、CPU 合成三档与缺失库回退已有；开放：按 GPU 型号、驱动版本、Android/内核组合维护结构化能力档案；界面显示实际运行后端与回退原因，而不仅是用户选择的模式。未闭环：低于运行时楼层的 Mali-G52 被拒后，SwiftShader 兜底仍报 status 5，根因在预编译 Rust 运行时楼层判定，待真机日志区分“无可用物理设备”与“池主机内存被拒绝”。 |
 | 独立 OpenGL ES 后端（建议 4.8） | `GlesProbe` 探针 | 未实现（P3） | EGL/GLES 探针只报告可用属性，没有资源模型、Shader 转换、同步、图像格式与合成语义；探针不等于后端。 |
 | Surface 图层管理与图层诊断（建议 5.1、5.2） | `gpu/host/display_out.hpp`、`gpu/host/surface_writes.hpp` | 部分 | Buffer 与 Surface 对应关系、旧帧保留已有；开放：稳定 Surface ID、Z 序、裁剪矩形、Alpha 与 Present 时间的图层诊断记录。 |
 | 帧时间与延迟统计（建议 5.3） | `gpu/perf/present.py`、`gpu/perf/gaps.py` | 部分 | 现有帧间隙与 Present 采样；开放：1% Low、P95/P99 帧时间、输入到显示延迟与 GPU 排队时间指标。 |
