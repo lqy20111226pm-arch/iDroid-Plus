@@ -23,10 +23,10 @@
 ### 构建与校验
 
 - 工具链：JDK 17（`/home/user/tooling/jdk17`），Android SDK Platform 37.0，NDK r29，Go 在 `/opt/go/bin`，Python 3.12.11；ikernel 经 NDK r29 重新构建为 `build/android/ikernel` 与 `ikernel18`。
-- 主机 Python 单元测试（`tests/host`）：161 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；`scripts/check-translations.py` 退出码 0；Java 主机单元测试 68 个测试类全部通过（含 `HostPrivilegeTest`、AirDrop 桩块）；站点静态测试 29 个通过；APK classpath、dexdump、版本三个构建校验脚本全部通过。
+- 主机 Python 单元测试（`tests/host`）：161 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；`scripts/check-translations.py` 退出码 0；Java 主机单元测试 70 个测试类全部通过（含 `HostPrivilegeTest`、AirDrop 桩块）；站点静态测试 29 个通过；APK classpath、dexdump、版本三个构建校验脚本全部通过。
 - APK badging：`package=dev.idroid.plus333 versionCode=67 versionName=1.67.026.12.27.067`，原生 `arm64-v8a`，应用名 `iDroid Plus 333`；签名校验通过 APK Signature Scheme v2 与 v3，v1、v3.1、v4 未启用。
 - APK：`release/idroid-1.67.026.12.27.067-code67.apk`，大小 82,720,722 字节，SHA-256 `142ec2be1392d04d99bb37264f85be0869ca70066c6eb8d80624141963a1ba97`。
-- 源码归档：`iDroid-Plus-source-1.67.026.12.27.067-code67.zip`，大小 8,301,137 字节，SHA-256 `1b9122695b8074af7947890d87d2f707964f975b9c3a06bc0026ccee15a00312`；归档排除 `build/`、`work/`、`.git/`、`release/` 与 Python 缓存，产物不进入 Git 提交。
+- 源码归档：`release/iDroid-Plus-source-1.67.026.12.27.067-code67.zip`；归档排除 `build/`、`work/`、`.git/`、`release/` 与 Python 缓存，产物不进入 Git 提交；归档字节数与 SHA-256 以发布交付记录为准。
 - `vulkanadapttest` 随通用缺口探测改动经 NDK r29 clang 交叉编译为 arm64 静态产物；主机 C++ 测试二进制为 arm64 交叉构建产物，本机为 x86_64 Linux，无法直接执行；`scripts/test-gpu.sh` 需要 adb 设备，本机无 adb 与连接设备，GPU 真机测试未运行，不计为通过。
 
 ### 未闭环
