@@ -33,12 +33,15 @@ PREBUILT_TESTS="
   keygrabtest
   locktest
   logtest
+  memwarmtest
   objectlisttest
   pathtest
   proclifecycle
   procsignaltest
+  airdropenvtest
   procstatparsetest
   rcpc2test
+  readaheadtest
   scalertest
   scalertransfertest
   semtest
@@ -63,6 +66,7 @@ HOST_TESTS="
   fdtest
   proclifecycle
   procsignaltest
+  airdropenvtest
   waittest
   rlimittest
   socktest
@@ -71,7 +75,6 @@ HOST_TESTS="
   bsdproctest
   procstatparsetest
   xattrtest
-  pkgspawntest
   bundletest
   bluetoothtest
   bluetoothaudiotest
@@ -116,6 +119,8 @@ HOST_TESTS="
   vulkanadapttest
   vulkanshimtest
   gpuperftest
+  memwarmtest
+  readaheadtest
   cputopotest
   iosurfacetest
   surfaceexittest
@@ -167,6 +172,7 @@ HOST_TESTS="
   fseventsidtest
   vmfixedclaimtest
   qosnicetest
+  pthreadcanceltest
   stacklayouttest
 "
 
@@ -244,6 +250,7 @@ if [ -x "$CXX" ]; then
   link_test bsdlocktest    tests/host/bsdlocktest.cpp "$OBJ/bsd_lock.o" "$OBJ/darwin.o"
   link_test proclifecycle  -Wl,--wrap=waitid -Wl,--wrap=waitpid -Wl,--wrap=wait4 tests/host/proclifecycle.cpp "$OBJ/fileport.o" "$OBJ/kevent.o" "$OBJ/commpage.o" "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/darwin.o" "$OBJ/log.o" "$OBJ/sysv_sem.o" "$OBJ/sysv_shm.o"
   link_test procsignaltest -Wl,--wrap=kill tests/host/procsignaltest.cpp "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/darwin.o" "$OBJ/log.o"
+  link_test airdropenvtest tests/host/airdropenvtest.cpp "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/darwin.o" "$OBJ/commpage.o"
   link_test lockreusetest  tests/host/lockreusetest.cpp "$OBJ/counter.o"
   link_test waittest       tests/host/waittest.cpp "$OBJ/shm.o" "$OBJ/counter.o"
   link_test rlimittest     tests/host/rlimittest.cpp "$OBJ/rlimit.o"
@@ -266,7 +273,6 @@ if [ -x "$CXX" ]; then
   link_test netiftest      tests/host/netiftest.cpp kernel/bsd_if.cpp "$OBJ/device_id.o" "$OBJ/darwin.o"
   link_test stattest       tests/host/stattest.cpp "$OBJ/darwin.o" "$OBJ/path.o"
   link_test xattrtest      tests/host/xattrtest.cpp "$OBJ/darwin.o" "$OBJ/path.o"
-  link_test pkgspawntest  tests/host/pkgspawntest.cpp
   link_test bundletest     tests/host/bundletest.cpp "$OBJ/darwin.o" "$OBJ/path.o" "$OBJ/log.o"
   link_test fileporttest   -Wl,-z,separate-code tests/host/fileporttest.cpp "$OBJ/fileport.o" "$OBJ/ipc.o" "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/log.o"
   link_test audiolinktest  tests/host/audiolinktest.cpp "$OBJ/hostlink.o"
@@ -311,6 +317,8 @@ if [ -x "$CXX" ]; then
   spawn "$(dirname "$CXX")/clang" --target=aarch64-linux-android33 -std=gnu11 -O2 -static \
     tests/host/vulkanshimtest.c -o build/host/vulkanshimtest
   link_test gpuperftest    tests/host/gpuperftest.cpp
+  link_test memwarmtest    tests/host/memwarmtest.cpp
+  link_test readaheadtest  tests/host/readaheadtest.cpp
   link_test cputopotest    tests/host/cputopotest.cpp
   link_test iosurfacetest  tests/host/iosurfacetest.cpp "$OBJ/iosurface.o"
   link_test surfaceexittest -Wl,--wrap=waitid -Wl,--wrap=waitpid -Wl,--wrap=wait4 tests/host/surfaceexittest.cpp "$OBJ/iosurface.o" "$OBJ/fileport.o" "$OBJ/kevent.o" "$OBJ/commpage.o" "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/darwin.o" "$OBJ/log.o" "$OBJ/sysv_sem.o" "$OBJ/sysv_shm.o"
@@ -366,6 +374,7 @@ if [ -x "$CXX" ]; then
   link_test keventactivetest tests/host/keventactivetest.cpp
   link_test fseventsidtest -Wl,--wrap=sendto tests/host/fseventsidtest.cpp "$OBJ/fsevents.o" "$OBJ/shm.o" "$OBJ/counter.o" "$OBJ/darwin.o" "$OBJ/log.o"
   link_test qosnicetest    tests/host/qosnicetest.cpp
+  link_test pthreadcanceltest tests/host/pthreadcanceltest.cpp
   link_test stacklayouttest tests/host/stacklayouttest.cpp
   wait_pool
   rm -rf "$OBJ"
@@ -426,10 +435,6 @@ fi
 if [ "$TARGET" = local ] && [ ! -x build/host/xattrtest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
     tests/host/xattrtest.cpp kernel/darwin.cpp kernel/path.cpp -o build/host/xattrtest
-fi
-if [ "$TARGET" = local ] && [ ! -x build/host/pkgspawntest ]; then
-  "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
-    tests/host/pkgspawntest.cpp -o build/host/pkgspawntest
 fi
 if [ "$TARGET" = local ] && [ ! -x build/host/bundletest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
@@ -554,6 +559,14 @@ fi
 if [ "$TARGET" = local ] && [ ! -x build/host/gpuperftest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti -pthread \
     tests/host/gpuperftest.cpp -o build/host/gpuperftest
+fi
+if [ "$TARGET" = local ] && [ ! -x build/host/memwarmtest ]; then
+  "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti -pthread \
+    tests/host/memwarmtest.cpp -o build/host/memwarmtest
+fi
+if [ "$TARGET" = local ] && [ ! -x build/host/readaheadtest ]; then
+  "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
+    tests/host/readaheadtest.cpp -o build/host/readaheadtest
 fi
 if [ "$TARGET" = local ] && [ ! -x build/host/cputopotest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
@@ -768,6 +781,10 @@ fi
 if [ "$TARGET" = local ] && [ ! -x build/host/qosnicetest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
     tests/host/qosnicetest.cpp -o build/host/qosnicetest
+fi
+if [ "$TARGET" = local ] && [ ! -x build/host/pthreadcanceltest ]; then
+  "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti -pthread \
+    tests/host/pthreadcanceltest.cpp -o build/host/pthreadcanceltest
 fi
 if [ "$TARGET" = local ] && [ ! -x build/host/stacklayouttest ]; then
   "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti -pthread \

@@ -126,6 +126,12 @@
             android:authorities="dev.idroid.plus333.logs"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- What iOS's AirDrop shares, to Quick Share (GuestAirDrop). -->
+        <provider
+            android:name=".AirDropProvider"
+            android:authorities="dev.idroid.panel.airdrop"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <provider
             android:name=".PrivilegeBinderProvider"
             android:authorities="dev.idroid.plus333.privilege"

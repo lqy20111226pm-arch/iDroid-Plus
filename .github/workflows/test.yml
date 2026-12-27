@@ -139,11 +139,19 @@ jobs:
               app/src/dev/idroid/plus333/BluetoothInquiry.java|app/src/dev/idroid/plus333/BluetoothDiscovery.java|\
               app/src/dev/idroid/plus333/BluetoothRfcomm.java|\
               app/src/dev/idroid/plus333/BluetoothHandoff.java|app/src/dev/idroid/plus333/BootWait.java|\
+              app/src/dev/idroid/plus333/BootStats.java|app/src/dev/idroid/plus333/Kernel.java|\
               app/src/dev/idroid/plus333/CarPlay.java|app/src/dev/idroid/plus333/CarPlayRoute.java|\
               app/src/dev/idroid/plus333/LocalSocketInput.java|app/src/dev/idroid/plus333/LocationLink.java|\
               app/src/dev/idroid/plus333/Gpu.java|app/src/dev/idroid/plus333/NetworkLink.java|app/src/dev/idroid/plus333/PanelView.java|\
               app/src/dev/idroid/plus333/WifiLink.java|fw/isa_census.py|gpu/host/*|guest/dns/idroid-dns.c|kernel/*|\
               tests/host/queuewaiterstest.cpp|tests/host/surfacewritestest.cpp)
+                host_py=true ;;
+            esac
+            # The link numbers' registry and every source that declares one (test_link_numbers.py).
+            case "$f" in
+              docs/contracts/numbers.toml|app/jni/*|app/src/dev/idroid/panel/*Link*.java|\
+              app/src/dev/idroid/panel/PanelOutbox.java|app/src/dev/idroid/panel/PanelOutput.java|\
+              guest/audio/*|tools/*.c)
                 host_py=true ;;
             esac
             case "$f" in
@@ -202,8 +210,8 @@ jobs:
             app/src/dev/idroid/plus333/CountdownPair.java app/tests/CountdownPairTest.java \
             app/src/dev/idroid/plus333/StopwatchPair.java app/tests/StopwatchPairTest.java \
             app/src/dev/idroid/plus333/RealPath.java \
-            app/src/dev/idroid/plus333/SileoBootstrap.java app/src/dev/idroid/plus333/SileoDownload.java app/src/dev/idroid/plus333/Pin.java tests/host/PinTest.java \
-            tests/host/SileoBootstrapTest.java tests/android/SileoDownloadTest.java \
+            app/src/dev/idroid/plus333/PackageBootstrap.java app/src/dev/idroid/plus333/PackageDownload.java app/src/dev/idroid/plus333/Pin.java tests/host/PinTest.java \
+            tests/host/PackageBootstrapTest.java tests/android/PackageDownloadTest.java \
             app/src/dev/idroid/plus333/PosterCache.java tests/android/PosterCacheTest.java \
             app/src/dev/idroid/plus333/IconCache.java tests/android/IconCacheTest.java \
             app/src/dev/idroid/plus333/MacDesktop.java tests/android/MacDesktopTest.java \
@@ -230,12 +238,14 @@ jobs:
             app/src/dev/idroid/plus333/GamepadRumble.java tests/host/GamepadRumbleTest.java \
             app/src/dev/idroid/plus333/GamepadTouch.java tests/host/GamepadTouchTest.java \
             app/src/dev/idroid/plus333/MotionAxes.java tests/host/MotionAxesTest.java \
+            app/src/dev/idroid/plus333/LocationProviders.java tests/android/LocationProvidersTest.java \
             app/src/dev/idroid/plus333/BundleAssets.java tests/host/BundleAssetsTest.java \
             app/src/dev/idroid/plus333/FirmwareRange.java tests/host/FirmwareRangeTest.java \
             app/src/dev/idroid/plus333/PanelOutbox.java tests/host/PanelOutboxTest.java \
             app/src/dev/idroid/plus333/PanelOutput.java tests/host/PanelOutputTest.java \
             app/src/dev/idroid/plus333/VolumeKeys.java tests/android/VolumeKeysTest.java \
             app/src/dev/idroid/plus333/RimTouch.java tests/android/RimTouchTest.java \
+            app/src/dev/idroid/plus333/TouchSlots.java tests/android/TouchSlotsTest.java \
             app/src/dev/idroid/plus333/OrientationLockSyncState.java tests/host/OrientationLockSyncTest.java \
             app/src/dev/idroid/plus333/IosFileTree.java tests/host/IosFileTreeTest.java \
             app/src/dev/idroid/plus333/SendToAndroidState.java tests/host/SendToAndroidStateTest.java \
@@ -249,6 +259,7 @@ jobs:
             app/src/dev/idroid/plus333/CameraLensGeometry.java tests/android/CameraLensGeometryTest.java \
             app/src/dev/idroid/plus333/CameraYuv.java tests/android/CameraYuvTest.java \
             app/src/dev/idroid/plus333/CameraMetering.java tests/android/CameraMeteringTest.java \
+            app/src/dev/idroid/plus333/CameraFlash.java tests/android/CameraFlashTest.java \
             app/src/dev/idroid/plus333/ExitSummary.java tests/android/ExitSummaryTest.java \
             app/src/dev/idroid/plus333/HapticDetector.java tests/android/HapticDetectorTest.java \
             app/src/dev/idroid/plus333/RichTapWorker.java tests/android/RichTapWorkerTest.java \
@@ -259,9 +270,10 @@ jobs:
             app/src/dev/idroid/plus333/ThermalSnapshot.java tests/android/ThermalSnapshotTest.java \
             app/src/dev/idroid/plus333/NetworkSummary.java tests/host/NetworkSummaryTest.java \
             app/src/dev/idroid/plus333/PhantomGuide.java tests/android/PhantomGuideTest.java \
+            app/src/dev/idroid/plus333/BatteryPrompt.java tests/android/BatteryPromptTest.java \
             app/src/dev/idroid/plus333/LockScreen.java tests/android/LockScreenTest.java \
             app/src/dev/idroid/plus333/CellularMapping.java tests/android/CellularMappingTest.java
-          for cls in SileoBootstrapTest SileoDownloadTest PhoneDisplayTest AudioCatchUpTest PosterCacheTest IconCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
+          for cls in PackageBootstrapTest PackageDownloadTest PhoneDisplayTest AudioCatchUpTest PosterCacheTest IconCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
                      AudioIdlePolicyTest AlarmPairTest CountdownPairTest StopwatchPairTest \
                      ExternalTrackpadTest AvcProtocolTest BluetoothDiscoveryTest BluetoothAttributesTest \
                      BluetoothSinkTest BluetoothHandoffTest TorchLinkTest FirmwareChunkLogTest \
@@ -270,12 +282,19 @@ jobs:
                      InstallJobsTest MotionAxesTest LocationProvidersTest BundleAssetsTest FirmwareRangeTest PanelOutboxTest PanelOutputTest \
                      VolumeKeysTest RimTouchTest TouchSlotsTest OrientationLockSyncTest IosFileTreeTest SendToAndroidStateTest FirmwareStagingTest \
                      AppCrashesTest \
-                     CameraSelectionTest CameraLensGeometryTest \
+                     CameraSelectionTest CameraLensGeometryTest CameraFlashTest \
                      PenStateTest \
                      BootStatsTest GpuCacheKeyTest LocalSocketInputTest BootWaitTest CameraYuvTest CameraMeteringTest ExitSummaryTest HapticDetectorTest RichTapWorkerTest NetworkReportTest \
-                     UpdateSiteTest UpdateFeedTest UpdateVersionTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest LockScreenTest CellularMappingTest BluetoothSbcTest BluetoothRfcommTest PinTest; do
+                     UpdateSiteTest UpdateFeedTest UpdateVersionTest NetworkSummaryTest ThermalSnapshotTest MacKeyMapCharTest PhantomGuideTest BatteryPromptTest LockScreenTest CellularMappingTest BluetoothSbcTest BluetoothRfcommTest PinTest; do
             java -cp build/host/java-classes "dev.idroid.plus333.$cls"
           done
+          # Against small stand-ins for Android's classes, which are kept out of the other tests.
+          mkdir -p build/host/airdrop-classes
+          javac --release 8 -encoding UTF-8 -Xlint:-options -nowarn -d build/host/airdrop-classes \
+            $(find tests/host/airdrop-stubs -name '*.java') \
+            app/src/dev/idroid/panel/AirDropProvider.java app/src/dev/idroid/panel/GuestAirDrop.java \
+            tests/host/AirDropProviderTest.java
+          java -cp build/host/airdrop-classes dev.idroid.panel.AirDropProviderTest
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
           mkdir -p build/host/hidden-classes
           javac --release 8 -encoding UTF-8 -Xlint:-options -cp "$ANDROID_JAR" -d build/host/hidden-classes \

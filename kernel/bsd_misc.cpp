@@ -230,12 +230,14 @@ Sys fileport_makeport(int fd, uint64_t name_out) {
 Sys fileport_makefd(uint32_t name) {
   uint64_t key;
   if (ipc::kobject_of(name, &key) != mig::Kobj::kFileport) return Sys::fail(d::EINVAL_);
-  int fd = fileport::copy(key);
+  bool duplicated = false;
+  int fd = fileport::copy(key, &duplicated);
   if (fd < 0) {
     int error = errno;
     ILOG(kMissing, "fileport_makefd: %s", strerror(error));
     return Sys::fail(d::err(error));
   }
+  if (!duplicated) net_fd_received(fd);
   fsevents::fd_received(fd);
   return Sys::ok(static_cast<uint64_t>(fd));
 }
@@ -441,18 +443,9 @@ bool misc_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
     }
     case B_memorystatus_control: {
       // (command, pid, flags, buffer, buffersize)
-      uint32_t cmd = static_cast<uint32_t>(a[0]);
-      switch (cmd) {
-        case 1:   // GET_PRIORITY_LIST: no entries
-        case 3:   // GET_SNAPSHOT
-          *out = Sys::ok(0);
-          return true;
-        case 2:   // SET_PRIORITY_PROPERTIES
-        default:
-          ILOG(kTrap, "  memorystatus_control cmd %u pid %d", cmd, static_cast<int>(a[1]));
-          *out = Sys::ok(0);
-          return true;
-      }
+      *out = proc::memorystatus_control(static_cast<uint32_t>(a[0]), static_cast<int32_t>(a[1]),
+                                        static_cast<uint32_t>(a[2]), a[3], a[4]);
+      return true;
     }
     case B_memorystatus_get_level:
       if (a[0]) {

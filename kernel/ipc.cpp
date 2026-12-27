@@ -23,6 +23,7 @@
 #include "log.h"
 #include "memobj.h"
 #include "proc.h"
+#include "pthread_cancel.h"
 #include "shm.h"
 #include "threads.h"
 #include "vm.h"
@@ -2205,6 +2206,8 @@ uint64_t receive(uint32_t name, uint64_t options, uint8_t* buf, uint32_t cap, in
     Port* waitp_ptr = nullptr;
     Msg* got = nullptr;
     CopyoutMeta meta{};
+    bool too_large = false;
+    uint32_t large_need = 0, large_on = 0;
     {
       IpcHold h;
       if (slept_on) {
@@ -2235,38 +2238,39 @@ uint64_t receive(uint32_t name, uint64_t options, uint8_t* buf, uint32_t cap, in
         }
         if (need > cap) {
           if (options & 0x4 /*MACH_RCV_LARGE*/) {
-            // The message stays queued. The header gets the size to come back with
-            // (trailer included) and, with MACH_RCV_LARGE_IDENTITY, the name of the
-            // port it waits on: a receiver on a port set retries on that port.
-            if (cap >= 8) memcpy(buf + 4, &need, 4);
+            // The message stays queued. Record the size (trailer included) and, with
+            // MACH_RCV_LARGE_IDENTITY, the port name it waits on, then write into the
+            // guest header outside g->lock via fault-safe guest writes.
+            too_large = true;
+            large_need = need;
             if ((options & 0x8) && cap >= 16) {
               uint32_t idx = rev(g_task)[id];
-              uint32_t on = idx ? name_of(g_task, idx) : 0;
-              memcpy(buf + 12, &on, 4);
+              large_on = idx ? name_of(g_task, idx) : 0;
             }
             *out_size = need;
             if (out_more) *out_more = true;
+          } else {
+            p.head = m->next;
+            if (!p.head) p.tail = nullptr;
+            --p.count;
+            if (!p.head) port_clear_ready(p);
+            if (p.count < p.qlimit) on_queue_space(id);
+            destroy_msg(m);
+            if (out_more) *out_more = e->pset ? (waitp.ready_head != nullptr) : (p.head != nullptr);
             return MACH_RCV_TOO_LARGE;
           }
+        } else {
           p.head = m->next;
           if (!p.head) p.tail = nullptr;
           --p.count;
           if (!p.head) port_clear_ready(p);
           if (p.count < p.qlimit) on_queue_space(id);
-          destroy_msg(m);
+          meta = prepare_copyout_msg(m, id, options);
+          meta.size = msg_bytes;
+          *out_size = meta.size;
+          got = m;
           if (out_more) *out_more = e->pset ? (waitp.ready_head != nullptr) : (p.head != nullptr);
-          return MACH_RCV_TOO_LARGE;
         }
-        p.head = m->next;
-        if (!p.head) p.tail = nullptr;
-        --p.count;
-        if (!p.head) port_clear_ready(p);
-        if (p.count < p.qlimit) on_queue_space(id);
-        meta = prepare_copyout_msg(m, id, options);
-        meta.size = msg_bytes;
-        *out_size = meta.size;
-        got = m;
-        if (out_more) *out_more = e->pset ? (waitp.ready_head != nullptr) : (p.head != nullptr);
       } else {
         if (out_more) *out_more = false;
         if (!waitp.alive && !e->pset) return MACH_RCV_PORT_DIED;
@@ -2278,6 +2282,20 @@ uint64_t receive(uint32_t name, uint64_t options, uint8_t* buf, uint32_t cap, in
         seq = waitp.seq.load(std::memory_order_relaxed);
         waitp.waiters.fetch_add(1, std::memory_order_relaxed);
       }
+    }
+    if (too_large) {
+      const uintptr_t base = reinterpret_cast<uintptr_t>(buf);
+      if (cap >= 8) {
+        if (!base || base > UINTPTR_MAX - 8 ||
+            idroid_guest_write(reinterpret_cast<void*>(base + 4), &large_need, 4) != 0)
+          return MACH_RCV_INVALID_DATA;
+      }
+      if ((options & 0x8) && cap >= 16) {
+        if (!base || base > UINTPTR_MAX - 16 ||
+            idroid_guest_write(reinterpret_cast<void*>(base + 12), &large_on, 4) != 0)
+          return MACH_RCV_INVALID_DATA;
+      }
+      return MACH_RCV_TOO_LARGE;
     }
     if (got) {
       if (uint64_t err = finish_copyout_msg(got, meta, buf, options, aux)) return err;
@@ -3284,7 +3302,8 @@ uint64_t semaphore_signal(uint32_t name, bool all) {
   return 0;
 }
 
-uint64_t semaphore_wait(uint32_t name, int64_t timeout_ns, std::optional<uint32_t> signal_name) {
+uint64_t semaphore_wait(uint32_t name, int64_t timeout_ns, std::optional<uint32_t> signal_name,
+                        ThreadHost* cancel_th) {
   auto now = [] {
     timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
@@ -3334,17 +3353,27 @@ uint64_t semaphore_wait(uint32_t name, int64_t timeout_ns, std::optional<uint32_
         return 0;
       }
       if (!p->used || !p->alive) return 37;  // KERN_TERMINATED: destroyed, and no signal for this one
-      if (interrupted) return 14;  // KERN_ABORTED: the wake before it was for another waiter
+      if (interrupted || (cancel_th && pthread_cancel::should_cancel_active(&cancel_th->cancel_flags)))
+        return 14;  // KERN_ABORTED: interrupted by signal or pthread cancellation
       if (timeout_ns >= 0 && (left = deadline - now()) <= 0) return 49;
       seq = p->seq.load(std::memory_order_relaxed);
       p->waiters.fetch_add(1, std::memory_order_relaxed);
     }
+    if (cancel_th) {
+      __atomic_store_n(&cancel_th->location_wait, &p->seq, __ATOMIC_SEQ_CST);
+      if (pthread_cancel::should_cancel_active(&cancel_th->cancel_flags)) {
+        __atomic_store_n(&cancel_th->location_wait, nullptr, __ATOMIC_RELEASE);
+        p->waiters.fetch_sub(1, std::memory_order_relaxed);
+        return 14;  // KERN_ABORTED
+      }
+    }
     shm::wait(&p->seq, seq, left, &interrupted);
+    if (cancel_th) __atomic_store_n(&cancel_th->location_wait, nullptr, __ATOMIC_RELEASE);
     p->waiters.fetch_sub(1, std::memory_order_relaxed);
-    // A signal (a POSIX one) ends the wait, as it does XNU's abortable one: the caller gets
-    // KERN_ABORTED (EINTR) rather than sleeping out the timeout. Only where the semaphore had
-    // been signaled or destroyed by then is there an answer to look for first; what comes
-    // after the interruption is for the other waiters.
+    // A signal (a POSIX one or pthread cancel) ends the wait, as it does XNU's abortable one:
+    // the caller gets KERN_ABORTED (EINTR) rather than sleeping out the timeout. Only where the
+    // semaphore had been signaled or destroyed by then is there an answer to look for first; what
+    // comes after the interruption is for the other waiters.
     if (interrupted && p->seq.load(std::memory_order_acquire) == seq) return 14;  // KERN_ABORTED
   }
 }
@@ -3750,6 +3779,13 @@ int port_deallocate_in(int t, uint32_t name) {
     uint32_t gen = e->port_gen;
     if (--e->sonce == 0 && !e->recv && !e->send_urefs) free_name_in(t, name);
     if (port_alive(id, gen)) notify_send_once(id);
+    return 0;
+  }
+  if (e->pset) {
+    // A name of a port set has no count of references: the set ends with it, as with
+    // mach_port_mod_refs. Its members live on.
+    destroy_set(e->port);
+    free_name_in(t, name);
     return 0;
   }
   return 17;

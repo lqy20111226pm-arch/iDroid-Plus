@@ -121,7 +121,7 @@ Transfers& transfers() {
   static Transfers t{};
   return t;
 }
-bool g_sileo_enabled = true;  // the packages' IOKit services are published
+bool g_packages_enabled = true;  // the packages' IOKit services are published
 int32_t self_pid() { return 4242; }
 }  // namespace proc
 
@@ -229,7 +229,7 @@ int shown(int*, Shown* out, int max, uint32_t, unsigned) {
   }
   return n;
 }
-void frame_thread(bool) {}
+bool frame_thread(bool, bool) { return false; }
 }  // namespace gpu
 
 static int g_changed_calls = 0;

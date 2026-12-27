@@ -46,7 +46,7 @@ final class GuestFiles {
 
     private GuestFiles() { }
 
-    static void install(Context c, File root, boolean enableCamera, boolean enableSileo,
+    static void install(Context c, File root, boolean enableCamera, boolean enablePackages,
             boolean islandFill, boolean lockScreen) {
         Device device = Device.current(c);
         if (device == Device.MAC) {
@@ -60,9 +60,10 @@ final class GuestFiles {
         if (device.tvos()) {
             // Interrupted boots can otherwise send PreBoard into hardware recovery.
             new File(root, "private/var/mobile/Library/Caches/com.apple.PreBoard/BootCount").delete();
+            tvDaemon(c, root, "idroid-dns");
             if (device == Device.TV) {
                 tvAudio(c, root);
-                tvInstaller(c, root);
+                tvDaemon(c, root, "idroid-installd");
             }
         }
         if (!device.ios()) {  // the daemons and the driver are built for iOS
@@ -88,9 +89,21 @@ final class GuestFiles {
         if (device == Device.PHONE) cellular(c, root);
         copyCached(c, "assets/gamepad/", new File(root, "System/Library/HIDPlugins/ServiceFilters"));
         appCryptex(c, root, device);
+        // Before the launch daemons: Irisin's is among them from the first boot that has it.
+        File downloads = PackageDownload.dir(root.getParentFile());
+        try {
+            File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
+            PackageBootstrap.installOrRefresh(enablePackages ? PackageDownload.archive(fwprep, downloads) : null,
+                    root, enablePackages, GuestFiles::setGuestMode);
+            if (PackageBootstrap.isInstalled(root)) PackageDownload.clear(downloads);
+        } catch (IOException e) {
+            Log.w(TAG, "cannot prepare rootless bootstrap", e);
+            // Not to be tried again at every boot: Settings shows it off and downloads again.
+            if (!PackageBootstrap.isInstalled(root)) PackageDownload.reject(downloads);
+        }
         // With the launch daemons of the bootstrap's packages where that setting is on: a
         // boot without it (off, or a safe boot) runs none of them.
-        boolean jobsReady = daemonJobs(c, root, enableSileo && SileoBootstrap.isInstalled(root),
+        boolean jobsReady = daemonJobs(c, root, enablePackages && PackageBootstrap.isInstalled(root),
                 device == Device.PHONE ? (islandFill ? "yes" : "no") : null,
                 device == Device.PHONE ? (lockScreen ? "yes" : "no") : null);
         if (!jobsReady && CarPlay.enabled(c)) {
@@ -101,17 +114,6 @@ final class GuestFiles {
         timeZone(root, device);
         registry(c, root);
         if (enableCamera) camera(c, root);
-        File downloads = SileoDownload.dir(root.getParentFile());
-        try {
-            File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
-            SileoBootstrap.installOrRefresh(enableSileo ? SileoDownload.archive(fwprep, downloads) : null,
-                    root, enableSileo, GuestFiles::setGuestMode);
-            if (SileoBootstrap.isInstalled(root)) SileoDownload.clear(downloads);
-        } catch (IOException e) {
-            Log.w(TAG, "cannot prepare rootless bootstrap", e);
-            // Not to be tried again at every boot: Settings shows it off and downloads again.
-            if (!SileoBootstrap.isInstalled(root)) SileoDownload.reject(downloads);
-        }
     }
 
     /**
@@ -642,16 +644,16 @@ final class GuestFiles {
     }
 
     /**
-     * Stages idroid-installd for Apple TV by retargeting the bundled iOS binary to tvOS via
-     * `fwprep tv-binary` (preserving its ad-hoc signature and entitlements).
+     * Stages a bundled iOS daemon for tvOS by retargeting it via `fwprep tv-binary`
+     * (preserving its ad-hoc signature and entitlements).
      */
-    private static void tvInstaller(Context c, File root) {
+    private static void tvDaemon(Context c, File root, String name) {
         File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
         if (!fwprep.exists()) return;
-        File stage = new File(root.getParentFile(), "idroid-installd.ios");
-        File target = new File(root, "usr/libexec/idroid-installd");
+        File stage = new File(root.getParentFile(), name + ".ios");
+        File target = new File(root, "usr/libexec/" + name);
         try (ZipFile apk = new ZipFile(c.getApplicationInfo().sourceDir)) {
-            ZipEntry entry = apk.getEntry("assets/daemons/idroid-installd");
+            ZipEntry entry = apk.getEntry("assets/daemons/" + name);
             if (entry == null) return;
             byte[] src;
             try (InputStream in = apk.getInputStream(entry)) {
@@ -668,12 +670,12 @@ final class GuestFiles {
             // fwprep's replaceFile leaves an already-current target untouched.
             Process p = new ProcessBuilder(Pin.wrap(fwprep.getPath(), "tv-binary", stage.getPath(), target.getPath()))
                     .redirectErrorStream(true)
-                    .redirectOutput(new File(root.getParentFile(), "fwprep-tv-installer.log"))
+                    .redirectOutput(new File(root.getParentFile(), "fwprep-tv-" + name + ".log"))
                     .start();
             if (!BootWait.exited(p, 30)) p.destroy();
-            else if (p.exitValue() != 0) Log.w(TAG, "fwprep tv-binary failed (files/tv/fwprep-tv-installer.log)");
+            else if (p.exitValue() != 0) Log.w(TAG, "fwprep tv-binary " + name + " failed");
         } catch (IOException e) {
-            Log.w(TAG, "cannot install tvOS idroid-installd", e);
+            Log.w(TAG, "cannot install tvOS " + name, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
