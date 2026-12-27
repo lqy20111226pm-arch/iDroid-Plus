@@ -43,7 +43,7 @@
 | Alpha 混合一致性（建议 4.3） | 既有 Alpha 标记与保留帧路径 | 部分 | 预乘标志随纹理导入记录；开放：Alpha 0 / 0.5 / 1、多层叠加与透明背景模糊的回归测试集。 |
 | 色彩空间与 YUV 转换（建议 4.4） | 运行时 Rust 侧（`work/src/metal2vulkan/`） | 未实现 | 主机侧不读取像素；色域标记、YUV 矩阵与范围测试数据待运行时闭环。 |
 | Buffer、Fence 与资源生命周期（建议 4.5） | `gpu/host/surface_writes.hpp`、`gpu/host/swap_images.hpp`、`gpu/host/frame_trace.hpp` | 部分 | 本轮在头文件补注 Allocate→Import→Render→Submit→Present→Release 各阶段的所有权与等待责任：写入序列由队列排序、快照由读取方持有，缓冲释放等待完成序列。开放：跨进程导入有效性、Fence 未完成时复用缓冲的压力与句柄泄漏测试。 |
-| GPU 能力协商而非只看版本（建议 4.6） | `gpu/host/vulkan_adapt.c` 的 `learn_physical`；运行时 `work/src/metal2vulkan/crates/metal2vulkan-runtime/src/floor.rs` | 部分 | 本轮探测补充外部内存扩展、RGBA8/BGRA8 常见格式支持与核心限制（最大 2D 尺寸、色彩附件数、内存分配数），输出通用能力报告行；必要 / 可选 / 优化扩展分级由运行时 `REQUIRED` / `OPTIONAL` 模型承担。开放：初始化前后实际启用能力与探测报告的对照记录。 |
+| GPU 能力协商而非只看版本（建议 4.6） | `gpu/host/vulkan_adapt.c` 的 `learn_physical`；运行时 `work/src/metal2vulkan/crates/metal2vulkan-runtime/src/floor.rs` | 部分 | 本轮探测补充外部内存扩展、RGBA8/BGRA8 常见格式支持、核心限制，以及地址模型、bindless 描述符、线光栅化三类通用降级缺口计数；本层不启用缺失特性、不替代翻译实现、不在主机层拒绝设备。必要 / 可选 / 优化扩展分级仍由运行时 `REQUIRED` / `OPTIONAL` 模型承担。开放：初始化前后实际启用能力与探测报告的对照记录；双 32 位地址拆分和固定槽位描述符翻译降级仍未落地。 |
 | 驱动档案与软件回退（建议 4.7） | `app/src/dev/idroid/plus333/Gpu.java`；SwiftShader 直接加载路径；CPU 合成兜底 | 部分 | 硬件 Vulkan、软件 Vulkan、CPU 合成三档与缺失库回退已有；开放：按 GPU 型号、驱动版本、Android/内核组合维护结构化能力档案；界面显示实际运行后端与回退原因，而不仅是用户选择的模式。未闭环：低于运行时楼层的 Mali-G52 被拒后，SwiftShader 兜底仍报 status 5，根因在预编译 Rust 运行时楼层判定，待真机日志区分“无可用物理设备”与“池主机内存被拒绝”。 |
 | 独立 OpenGL ES 后端（建议 4.8） | `GlesProbe` 探针 | 未实现（P3） | EGL/GLES 探针只报告可用属性，没有资源模型、Shader 转换、同步、图像格式与合成语义；探针不等于后端。 |
 | Surface 图层管理与图层诊断（建议 5.1、5.2） | `gpu/host/display_out.hpp`、`gpu/host/surface_writes.hpp` | 部分 | Buffer 与 Surface 对应关系、旧帧保留已有；开放：稳定 Surface ID、Z 序、裁剪矩形、Alpha 与 Present 时间的图层诊断记录。 |

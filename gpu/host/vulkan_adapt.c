@@ -2254,6 +2254,46 @@ static const char* api_tier(uint32_t api) {
     return "1.3+";
 }
 
+// Count the advanced feature gaps by capability bucket. The probe uses only the driver's reported
+// core feature, Vulkan 1.2 feature and extension list; it records a downgrade bucket without
+// enabling a missing feature, substituting for it, or rejecting the device here.
+#define ADDRESS_FEATURE_TOTAL 2
+#define BINDLESS_FEATURE_TOTAL 11
+static void feature_gaps(Instance* in, Physical* p, int* address_missing, int* bindless_missing,
+                         int* line_rasterization) {
+    VkPhysicalDeviceFeatures2 features2;
+    VkPhysicalDeviceVulkan12Features v12;
+    memset(&features2, 0, sizeof features2);
+    memset(&v12, 0, sizeof v12);
+    features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    v12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+    features2.pNext = &v12;
+    PFN_vkGetPhysicalDeviceFeatures2 get_features2 =
+        (PFN_vkGetPhysicalDeviceFeatures2)in->gipa(in->handle, "vkGetPhysicalDeviceFeatures2");
+    if (get_features2) get_features2(p->handle, &features2);
+
+    int address = 0;
+    if (!features2.features.shaderInt64) address++;
+    if (!v12.bufferDeviceAddress && !has_ext(p, "VK_KHR_buffer_device_address")) address++;
+
+    int bindless = 0;
+    if (!v12.runtimeDescriptorArray) bindless++;
+    if (!v12.descriptorBindingPartiallyBound) bindless++;
+    if (!v12.descriptorBindingUpdateUnusedWhilePending) bindless++;
+    if (!v12.descriptorBindingSampledImageUpdateAfterBind) bindless++;
+    if (!v12.descriptorBindingStorageImageUpdateAfterBind) bindless++;
+    if (!v12.shaderSampledImageArrayNonUniformIndexing) bindless++;
+    if (!v12.shaderStorageImageArrayNonUniformIndexing) bindless++;
+    if (!v12.descriptorBindingUniformTexelBufferUpdateAfterBind) bindless++;
+    if (!v12.descriptorBindingStorageTexelBufferUpdateAfterBind) bindless++;
+    if (!v12.shaderUniformTexelBufferArrayDynamicIndexing) bindless++;
+    if (!v12.shaderStorageTexelBufferArrayDynamicIndexing) bindless++;
+
+    *address_missing = address;
+    *bindless_missing = bindless;
+    *line_rasterization = has_ext(p, "VK_EXT_line_rasterization");
+}
+
 static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
     Physical* p = map_get(&physicals, H(pd));
     if (p) return p;
@@ -2313,6 +2353,8 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
             if (fp.linearTilingFeatures || fp.optimalTilingFeatures) formats_supported++;
         }
     }
+    int address_missing, bindless_missing, line_rasterization;
+    feature_gaps(in, p, &address_missing, &bindless_missing, &line_rasterization);
 
     p->adapted = enabled() && adaptable_api(p->api);
     if (p->adapted) __atomic_store_n(&in->has_adapted, 1, __ATOMIC_RELEASE);
@@ -2339,10 +2381,22 @@ static Physical* learn_physical(Instance* in, VkPhysicalDevice pd) {
         props.deviceName, VK_API_VERSION_MAJOR(p->api), VK_API_VERSION_MINOR(p->api),
         VK_API_VERSION_PATCH(p->api), api_tier(p->api), qcount, mem_types, swapchain ? "present" : "absent");
     say("capability report: tier=%s graphics-queue=%d memory-types=%u swapchain=%s external-memory=%s "
-        "common-formats=%u/2 max-2d=%u max-color-attachments=%u max-memory-allocations=%u",
+        "common-formats=%u/2 max-2d=%u max-color-attachments=%u max-memory-allocations=%u "
+        "address-model=%d/%d bindless=%d/%d line-rasterization=%s",
         api_tier(p->api), graphics_queue, mem_types, swapchain ? "present" : "absent",
         ext_memory ? "present" : "absent", formats_supported, props.limits.maxImageDimension2D,
-        props.limits.maxColorAttachments, props.limits.maxMemoryAllocationCount);
+        props.limits.maxColorAttachments, props.limits.maxMemoryAllocationCount, address_missing,
+        ADDRESS_FEATURE_TOTAL, bindless_missing, BINDLESS_FEATURE_TOTAL,
+        line_rasterization ? "present" : "absent");
+    if (address_missing)
+        say("warning: %s records an address-model feature gap generically; address-lowering remains a roadmap route, and the runtime floor keeps the final gate",
+            props.deviceName);
+    if (bindless_missing)
+        say("warning: %s records a bindless descriptor feature gap generically; fixed-slot descriptor lowering remains a roadmap route, and the runtime floor keeps the final gate",
+            props.deviceName);
+    if (!line_rasterization)
+        say("note: %s lacks VK_EXT_line_rasterization; line rasterization is optional and polygon presentation does not depend on it",
+            props.deviceName);
     if (!graphics_queue)
         say("warning: %s reports no graphics queue family; minimum run set incomplete, runtime floor gates the device",
             props.deviceName);

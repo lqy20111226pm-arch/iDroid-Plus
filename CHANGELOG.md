@@ -18,15 +18,16 @@
 - `tools/fwprep/main.go` 命令名跟随重命名为 `bootstrap`，fork 的 `reopen-setup` case 与缓存条目保留；`.github/workflows/test.yml` 路径清单与测试类名统一到 plus333。
 - 合并后修复编译与测试归属：`MainActivity.java` 清除 restart 分支残留的重复代码块，恢复 `bootWatch`/`bootWatched` 字段与 `Kernel.report(int, Runnable)`；主机 Java 测试类、AirDrop 桩包声明与导入、Python 主机测试（`test_guest_end.py`、`test_wifi_link.py`）中的包名路径统一到 plus333；`scripts/build-apk.sh` 无 Git 历史时的回退版本名对齐上游 `0.0-unknown`。
 - code53 至 code66 全部 fork 功能保留：锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标、自定义设备选择，以及 `CommBridge`、`CrashLog`、`FaceLite`、`GestureShield`、`GlesProbe`、`HomeKey`、`Ipsw`、`MacExternalDisplay`、`PhoneBridge`、`TelecomBridge`、`UltraCenterActivity`、`UltraLockBridge`、`UltraLockStore`、`UltraPrefs`、`UltraTuning`、`UpdateApkProvider` 等 fork 独有类。通用兼容路线不变，未按 Mali-G52、Kirin810 或设备名添加特判。
+- 通用 GPU 降级分桶（`gpu/host/vulkan_adapt.c`）：枚举 `shaderInt64`、`bufferDeviceAddress`、11 项 bindless 描述符能力和线光栅化扩展，按地址模型、bindless 描述符、线光栅化三类记录缺失数量。本层只记录降级桶，不启用缺失特性、不替代其翻译实现、不在主机层拒绝设备；地址拆分与固定槽位描述符翻译降级仍为后续路线，运行时门槛保持最终判定。
 
 ### 构建与校验
 
 - 工具链：JDK 17（`/home/user/tooling/jdk17`），Android SDK Platform 37.0，NDK r29，Go 在 `/opt/go/bin`，Python 3.12.11；ikernel 经 NDK r29 重新构建为 `build/android/ikernel` 与 `ikernel18`。
 - 主机 Python 单元测试（`tests/host`）：161 个用例通过，15 个按环境跳过；`gpu/perf` 28 个用例通过；`scripts/check-translations.py` 退出码 0；Java 主机单元测试 68 个测试类全部通过（含 `HostPrivilegeTest`、AirDrop 桩块）；站点静态测试 29 个通过；APK classpath、dexdump、版本三个构建校验脚本全部通过。
 - APK badging：`package=dev.idroid.plus333 versionCode=67 versionName=1.67.026.12.27.067`，原生 `arm64-v8a`，应用名 `iDroid Plus 333`；签名校验通过 APK Signature Scheme v2 与 v3，v1、v3.1、v4 未启用。
-- APK：`build/apk/idroid.apk`，大小 82,720,722 字节，SHA-256 `7539213c75919df96ecc7cef271c3b924d4cf6610711c731292b512286d5b96c`。
-- 源码归档：`iDroid-Plus-source-1.67.026.12.27.067-code67.zip`；归档排除 `build/`、`work/`、`.git/`、`release/`，产物不进入 Git 提交；归档字节数与 SHA-256 见本轮交付报告。
-- 主机 C++ 测试二进制为 arm64 交叉构建产物，本机为 x86_64 Linux，无法直接执行；`scripts/test-gpu.sh` 需要 adb 设备，本机无 adb 与连接设备，GPU 真机测试未运行，不计为通过。
+- APK：`release/idroid-1.67.026.12.27.067-code67.apk`，大小 82,720,722 字节，SHA-256 `142ec2be1392d04d99bb37264f85be0869ca70066c6eb8d80624141963a1ba97`。
+- 源码归档：`iDroid-Plus-source-1.67.026.12.27.067-code67.zip`，大小 8,301,096 字节，SHA-256 `8e1d99d4ce1ad21965288b0314c30d27b7fa3b9672bc8f21e1d7f94d50bb91dd`；归档排除 `build/`、`work/`、`.git/`、`release/` 与 Python 缓存，产物不进入 Git 提交。
+- `vulkanadapttest` 随通用缺口探测改动经 NDK r29 clang 交叉编译为 arm64 静态产物；主机 C++ 测试二进制为 arm64 交叉构建产物，本机为 x86_64 Linux，无法直接执行；`scripts/test-gpu.sh` 需要 adb 设备，本机无 adb 与连接设备，GPU 真机测试未运行，不计为通过。
 
 ### 未闭环
 

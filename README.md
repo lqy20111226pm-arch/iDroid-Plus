@@ -81,7 +81,7 @@ Android 手机和 iPhone 同为 arm64 架构，项目只替换内核层，不做
 
 ## 设备要求
 
-首启动引导会自动检查设备。本版 APK 为 versionName `1.67.026.12.27.067`、versionCode `67`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 73 个提交，冲突解析保留 fork 的启动池、看门狗、外部显示与全部既有兼容路线，包名仍为 plus333。Vulkan 能力分级只按枚举到的 API 版本、队列族、交换链扩展、内存类型、外部内存扩展、常见 RGBA/BGRA 格式支持与核心限制生成通用能力报告，不按 Mali-G52、Kirin810 或设备名写特判；最小可运行集缺失才拒绝，高级特性缺失记警告并走既有通用降级或 CPU 兜底。code53 至 code66 的锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标和自定义设备选择等功能继续保留；文件/剪贴板/音频/相机/传感器等桥接完善项与独立 OpenGL ES 后端仅列为后续路线，本轮未实现，详见 [docs/compatibility-roadmap.md](docs/compatibility-roadmap.md)。Vulkan 1.0 硬件核心路径本轮仍未闭环，低端 Mali-G52 被运行时楼层拒绝后的 SwiftShader 软件兜底仍未修复，本版不声称软件兜底已可用，所有 GPU host 尝试失败后落到 CPU 合成。设置界面沿用原有 Java 自定义页面，未做整页替换。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
+首启动引导会自动检查设备。本版 APK 为 versionName `1.67.026.12.27.067`、versionCode `67`，包名 `dev.idroid.plus333`，原生 ABI 为 `arm64-v8a`；本轮合并上游 tiann/iDroid main 73 个提交，冲突解析保留 fork 的启动池、看门狗、外部显示与全部既有兼容路线，包名仍为 plus333。Vulkan 能力分级只按枚举到的 API 版本、队列族、交换链扩展、内存类型、外部内存扩展、常见 RGBA/BGRA 格式支持、核心限制，以及地址模型、bindless 描述符、线光栅化三类降级缺口计数生成通用能力报告，不按 Mali-G52、Kirin810 或设备名写特判；主机层不启用缺失特性或替代翻译实现，最小可运行集缺失才由运行时门槛拒绝，高级特性缺口记录到对应降级桶。code53 至 code66 的锁屏 PIN、手势盾、文件桥、设备选择、三档图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标和自定义设备选择等功能继续保留；文件/剪贴板/音频/相机/传感器等桥接完善项与独立 OpenGL ES 后端仅列为后续路线，本轮未实现，详见 [docs/compatibility-roadmap.md](docs/compatibility-roadmap.md)。Vulkan 1.0 硬件核心路径本轮仍未闭环，低端 Mali-G52 被运行时楼层拒绝后的 SwiftShader 软件兜底仍未修复，本版不声称软件兜底已可用，所有 GPU host 尝试失败后落到 CPU 合成。设置界面沿用原有 Java 自定义页面，未做整页替换。访客黑屏、紫屏、切换面板全黑、控制中心灰底、壁纸与模糊层缺失、弹窗占位、Home 指示条错位仍需真机日志、帧画面与合成链路复核，详见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 要求 | 说明 |
 | --- | --- |
