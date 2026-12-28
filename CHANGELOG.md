@@ -1,5 +1,41 @@
 # 更新日志
 
+## 1.68.026.12.28.068 code 68 — 2026-12-28
+
+### 版本信息
+
+- 应用名：iDroid Plus 333
+- 包名：`dev.idroid.plus333`（保持不变）
+- versionName：`1.68.026.12.28.068`
+- versionCode：`68`
+- 原生 ABI：`arm64-v8a`
+
+### 本轮实质改动
+
+- 合并上游 `tiann/iDroid` `main` 123 个提交（upstream 头 `1d3faa58`，merge-base 为本轮 code67 提交 `6a2482d9`）。冲突解析保留 fork 的 `dev.idroid.plus333` 包名、启动池、看门狗、外部显示、文件桥、锁屏 PIN、手势盾、设备选择、图形模式、软件兼容开关、SIM/运营商/短信、拨号、2D 面容、锁屏桥接、Root 守卫调优、图标与自定义设备选择等既有功能。
+- 上游搬迁后的 `ColorTransformState.java`、`DaemonClient.java`、`FolderStream.java` 等新类统一落在 `app/src/dev/idroid/plus333/`；工作流、Android 测试与主机测试中的真实源码目录同步到 plus333。合成测试桩内部仍使用旧桩包名，不影响 APK 包名。
+- 通用 GPU 楼层调整：`bufferDeviceAddress` 与 `shaderInt64` 继续保留为地址相关必需前提；描述符堆数组、部分绑定、更新后绑定、采样/存储图像动态索引、texel buffer 绑定更新与 Bresenham 线光栅化移入可选能力链。管线 descriptor binding 与 layout flags 按 `DeviceProfile` 的对应布尔能力条件设置，缺少能力时由固定槽位管线或编码器自行拒绝，不在设备创建阶段误拒。
+- 楼层与管线改动位于 `work/src/metal2vulkan/crates/metal2vulkan-runtime/src/floor.rs` 和 `work/src/metal2vulkan/crates/metal2vulkan/src/pipeline/link.rs`；对应补丁安装到 `gpu/patches/metal2vulkan/Descriptor-heap-arrays-and-line-rasterization-capability-optional.patch`，并追加到 `gpu/patches/metal2vulkan/series`。兼容判断只使用运行时枚举到的 API 版本、队列族、交换链扩展、内存类型、外部内存、格式、Feature 与核心限制，未新增 GPU 品牌、型号或设备名特判。
+- `kernel/gpu.cpp` 合并上游 present pace hidden 参数路径，同时保留 fork 的 `gpu_status_active`、`gpu_sync_recorded`、`gpu_import_audit`、`gpu_status_retained` 诊断分支；`kernel/iosurface.h` 同时保留 fork 格式/Alpha 字段与上游 CICP Y'CbCr 矩阵字段。
+- `scripts/build-apk.sh` 继续保留 fork 口径：不 strip 调试符号，直接复制 ikernel/ikernel18，GPU host 程序存在即打包；未采纳上游裁剪调试符号或额外存在性门禁。
+
+### 构建与校验
+
+- 工具链：JDK 17，Android SDK Platform 37.0，NDK r29，Go `/opt/go/bin`，Cargo `/home/user/.cargo/bin`；ikernel 与 ikernel18 经 NDK r29 重新编译，98 个目标完成，仅保留既有 unused variable 警告。
+- Rust：`cargo check -p metal2vulkan-runtime -p metal2vulkan` 退出码 0；Android GPU 库与 Vulkan shim 重建成功，`build/gpu/driver/libidroid_vulkan.so` 与 `build/gpu/host/lib/libreims_vgpu.so` 已更新。当前工作副本缺少上游 pool/AHB 主机符号，本轮复用 code67 的 `gpu-host` 可执行文件；主机头文件与 Rust 工作副本 ABI 缺口仍未闭环。
+- APK：`build/apk/idroid.apk` 编译成功；badging 为 `package=dev.idroid.plus333 versionCode=68 versionName=1.68.026.12.28.068`，原生 `arm64-v8a`，应用名 `iDroid Plus 333`；签名证书 SHA-256 `d46812030c5baff037d6885dd68bbf92937106e892f921f1247de7af58696f95`。
+- APK 静态校验：classpath 2 个用例、dexdump 5 个用例、版本 5 个用例全部通过；翻译测试 18 个用例通过，`scripts/check-translations.py` 退出码 0；`gpu/perf` 29 个用例通过；站点静态测试 29 个用例通过。
+- 未标记通过的校验：`tests/host` Python 套件仍有生命周期 Java 桩测试与 GPU C++ 合成主机测试失败；失败集中在测试桩缺少同包依赖、恢复后的主机头文件与上游合成测试接口不一致。`tools/fwprep` 主包因 vendored apfs API 字段不匹配编译失败，`aea` 与 `lzraven` 子包通过。本机为 x86_64 Linux，无法执行 arm64 C++ 主机测试；本机无 adb 与连接真机，GPU 真机行为不计为通过。
+- APK：`release/idroid-1.68.026.12.28.068-code68.apk`，大小 83,331,026 字节，SHA-256 `986de046bea8a8f72035647df49b3afc132897494485b6e761d0a30deb29db8b`。
+- 源码归档：`release/iDroid-Plus-source-1.68.026.12.28.068-code68.zip`，大小 9,659,279 字节，SHA-256 `529176bfc4dc9f584f896a94f60bde18e1ad0f3275fc51f1d8f8dda196aaa348`；归档排除 `build/`、`work/`、`.git/`、`release/`、`__pycache__/` 与 `.pyc`，产物不进入 Git 提交。
+
+### 未闭环
+
+- `bufferDeviceAddress`、`shaderInt64` 仍是必需前提；双 32 位地址拆分、固定槽位描述符 Shader 翻译降级与 Vulkan 1.0 硬件核心路径本轮未安全落地，CPU 合成兜底保留。
+- SwiftShader `no graphics device (status 5)` 根因尚未区分：运行时楼层缺项、软件驱动初始化失败或扩展枚举过滤三者未在真机日志前闭环；本版不声称软件兜底已修复。
+- P2 桥接（文件授权目录、剪贴板冲突、音频焦点与中断恢复、相机枚举切换、传感器单位坐标系、通知与网络状态）、独立 OpenGL ES 后端、新合成器与调度功耗策略仍未实现，仅见 `docs/compatibility-roadmap.md` 路线记录。
+- 本机无 iOS SDK，访客音频、相机、安装器、DNS、定位、蜂窝、游戏手柄、锁屏/FairPlay 等固件侧二进制未构建，APK 不含这些组件，与历史版本口径一致。访客黑屏、紫屏、面板全黑、控制中心灰底、壁纸模糊层、弹窗占位、Home 指示条错位等画面问题仍待真机日志与帧画面复核，本版未断言修复。
+
 ## 1.67.026.12.27.067 code 67 — 2026-12-27
 
 ### 版本信息

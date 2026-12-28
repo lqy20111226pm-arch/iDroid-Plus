@@ -1,0 +1,176 @@
+From 83d4a1cfa4ea6fa47919068b3c0aa275e4703190 Mon Sep 17 00:00:00 2001
+From: iDroid <idroid@localhost>
+Date: Mon, 28 Dec 2026 22:11:15 +0800
+Subject: [PATCH] Make descriptor heap arrays and line rasterization
+ capability-optional
+
+---
+ crates/metal2vulkan-runtime/src/floor.rs | 54 ++++++++++++++----------
+ crates/metal2vulkan/src/pipeline/link.rs | 42 ++++++++++++++----
+ 2 files changed, 65 insertions(+), 31 deletions(-)
+
+diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
+index f1affea..12537cc 100644
+--- a/crates/metal2vulkan-runtime/src/floor.rs
++++ b/crates/metal2vulkan-runtime/src/floor.rs
+@@ -761,24 +761,8 @@ pub(crate) const REQUIRED: &[Feature] = &[
+     // A buffer's address is its device address, used directly by shaders.
+     feature!(vulkan12.buffer_device_address => BufferDeviceAddress),
+     feature!(core.shader_int64 => ShaderInt64),
+-    // One descriptor array per image class, indexed by a resource ID read at run time.
+-    feature!(vulkan12.runtime_descriptor_array => RuntimeDescriptorArray),
+-    feature!(vulkan12.descriptor_binding_partially_bound => DescriptorBindingPartiallyBound),
+-    feature!(vulkan12.descriptor_binding_update_unused_while_pending => DescriptorBindingUpdateUnusedWhilePending),
+-    feature!(vulkan12.descriptor_binding_sampled_image_update_after_bind => DescriptorBindingSampledImageUpdateAfterBind),
+-    feature!(vulkan12.descriptor_binding_storage_image_update_after_bind => DescriptorBindingStorageImageUpdateAfterBind),
+-    feature!(core.shader_sampled_image_array_dynamic_indexing => ShaderSampledImageArrayDynamicIndexing),
+-    feature!(core.shader_storage_image_array_dynamic_indexing => ShaderStorageImageArrayDynamicIndexing),
+-    feature!(vulkan12.shader_sampled_image_array_non_uniform_indexing => ShaderSampledImageArrayNonUniformIndexing),
+-    feature!(vulkan12.shader_storage_image_array_non_uniform_indexing => ShaderStorageImageArrayNonUniformIndexing),
+-    // One texel-buffer array per use of a texture buffer, read and written, indexed by its
+-    // `gpuResourceID` as the texture arrays are. Every recorded device reports the six.
+-    feature!(vulkan12.descriptor_binding_uniform_texel_buffer_update_after_bind => DescriptorBindingUniformTexelBufferUpdateAfterBind),
+-    feature!(vulkan12.descriptor_binding_storage_texel_buffer_update_after_bind => DescriptorBindingStorageTexelBufferUpdateAfterBind),
+-    feature!(vulkan12.shader_uniform_texel_buffer_array_dynamic_indexing => ShaderUniformTexelBufferArrayDynamicIndexing),
+-    feature!(vulkan12.shader_storage_texel_buffer_array_dynamic_indexing => ShaderStorageTexelBufferArrayDynamicIndexing),
+-    feature!(vulkan12.shader_uniform_texel_buffer_array_non_uniform_indexing => ShaderUniformTexelBufferArrayNonUniformIndexing),
+-    feature!(vulkan12.shader_storage_texel_buffer_array_non_uniform_indexing => ShaderStorageTexelBufferArrayNonUniformIndexing),
++    // Descriptor heap arrays are capability-selective: a pipeline that uses one refuses itself
++    // when the device lacks its layout or indexing feature.
+     feature!(core.shader_storage_image_write_without_format => ShaderStorageImageWriteWithoutFormat),
+     // A read-write texture of a format Vulkan lists among the storage image extended formats
+     // (`RG16Float`, `RG11B10Float`, `R8Unorm` and the rest), declared with its format where a
+@@ -815,11 +799,7 @@ pub(crate) const REQUIRED: &[Feature] = &[
+     // requires both of every graphics device.
+     feature!(core.independent_blend => IndependentBlend),
+     feature!(core.fragment_stores_and_atomics => FragmentStoresAndAtomics),
+-    // A line drawn by Bresenham's rule, which is Metal's: the pixels whose diamond the line exits.
+-    // Vulkan's default rule is the device's own, the rectangle of the line's width on a device
+-    // whose `strictLines` is set (lavapipe, NVIDIA's driver). Vulkan 1.4 requires it of every
+-    // device.
+-    feature!(line_rasterization.bresenham_lines => BresenhamLines),
++    // Line rasterization is optional: triangle presentation does not depend on Bresenham rules.
+     // An indexed draw's 32-bit indices past `2^24 - 1`, which Metal draws. Vulkan 1.4 and
+     // Roadmap 2022 require it of every device.
+     feature!(core.full_draw_index_uint32 => FullDrawIndexUint32),
+@@ -999,6 +979,32 @@ pub(crate) const FILL_MODES: &[Feature] = &[feature!(core.fill_mode_non_solid =>
+ /// without it (`Feature::AlphaToOne`). No answer chooses a second form.
+ pub(crate) const ALPHA_TO_ONE: &[Feature] = &[feature!(core.alpha_to_one => AlphaToOne)];
+ 
++/// Descriptor heap-array layout and indexing features. A pipeline that needs a heap array refuses
++/// itself when one of these is absent; a fixed-slot pipeline does not require them for device
++/// creation.
++pub(crate) const DESCRIPTOR_HEAP_ARRAYS: &[Feature] = &[
++    feature!(vulkan12.runtime_descriptor_array => RuntimeDescriptorArray),
++    feature!(vulkan12.descriptor_binding_partially_bound => DescriptorBindingPartiallyBound),
++    feature!(vulkan12.descriptor_binding_update_unused_while_pending => DescriptorBindingUpdateUnusedWhilePending),
++    feature!(vulkan12.descriptor_binding_sampled_image_update_after_bind => DescriptorBindingSampledImageUpdateAfterBind),
++    feature!(vulkan12.descriptor_binding_storage_image_update_after_bind => DescriptorBindingStorageImageUpdateAfterBind),
++    feature!(core.shader_sampled_image_array_dynamic_indexing => ShaderSampledImageArrayDynamicIndexing),
++    feature!(core.shader_storage_image_array_dynamic_indexing => ShaderStorageImageArrayDynamicIndexing),
++    feature!(vulkan12.shader_sampled_image_array_non_uniform_indexing => ShaderSampledImageArrayNonUniformIndexing),
++    feature!(vulkan12.shader_storage_image_array_non_uniform_indexing => ShaderStorageImageArrayNonUniformIndexing),
++    feature!(vulkan12.descriptor_binding_uniform_texel_buffer_update_after_bind => DescriptorBindingUniformTexelBufferUpdateAfterBind),
++    feature!(vulkan12.descriptor_binding_storage_texel_buffer_update_after_bind => DescriptorBindingStorageTexelBufferUpdateAfterBind),
++    feature!(vulkan12.shader_uniform_texel_buffer_array_dynamic_indexing => ShaderUniformTexelBufferArrayDynamicIndexing),
++    feature!(vulkan12.shader_storage_texel_buffer_array_dynamic_indexing => ShaderStorageTexelBufferArrayDynamicIndexing),
++    feature!(vulkan12.shader_uniform_texel_buffer_array_non_uniform_indexing => ShaderUniformTexelBufferArrayNonUniformIndexing),
++    feature!(vulkan12.shader_storage_texel_buffer_array_non_uniform_indexing => ShaderStorageTexelBufferArrayNonUniformIndexing),
++];
++
++/// Bresenham line rasterization. Polygon presentation does not depend on this optional feature;
++/// a line draw needing it is refused by the encoder when the device reports it absent.
++pub(crate) const LINE_RASTERIZATION: &[Feature] =
++    &[feature!(line_rasterization.bresenham_lines => BresenhamLines)];
++
+ /// The small floor: what a host asks for (`M2V_SMALL_FLOOR` set in its environment) whose
+ /// guest is a small system, a watch's, which draws with far less of Metal than a phone's. It
+ /// takes a device the floor refuses for two things alone, as ARM's Mali-G78 is:
+@@ -2047,6 +2053,8 @@ pub(crate) fn decide_under(device: &Queried, small: bool) -> Result<Capabilities
+         .chain(VERTEX_STORES)
+         .chain(QUAD_CONTROL)
+         .chain(PIXEL_INTERLOCK)
++        .chain(DESCRIPTOR_HEAP_ARRAYS)
++        .chain(LINE_RASTERIZATION)
+     {
+         *(feature.field)(&mut features) = *(feature.field)(&mut reported);
+     }
+diff --git a/crates/metal2vulkan/src/pipeline/link.rs b/crates/metal2vulkan/src/pipeline/link.rs
+index dc5d7c2..91c6869 100644
+--- a/crates/metal2vulkan/src/pipeline/link.rs
++++ b/crates/metal2vulkan/src/pipeline/link.rs
+@@ -1105,9 +1105,21 @@ fn identity_set(
+             table.bindings.insert(*slot, (1, binding));
+         }
+     }
+-    let flags = vk::DescriptorBindingFlags::PARTIALLY_BOUND
+-        | vk::DescriptorBindingFlags::UPDATE_AFTER_BIND
+-        | vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING;
++    let descriptors = &p.fields().descriptors;
++    let update_after_bind = descriptors.update_after_bind_sampled_image
++        || descriptors.update_after_bind_storage_image
++        || descriptors.update_after_bind_uniform_texel_buffer
++        || descriptors.update_after_bind_storage_texel_buffer;
++    let mut flags = vk::DescriptorBindingFlags::empty();
++    if descriptors.partially_bound {
++        flags |= vk::DescriptorBindingFlags::PARTIALLY_BOUND;
++    }
++    if update_after_bind {
++        flags |= vk::DescriptorBindingFlags::UPDATE_AFTER_BIND;
++    }
++    if descriptors.update_unused_while_pending {
++        flags |= vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING;
++    }
+     let array = |binding, ty, count| DescriptorBinding {
+         binding,
+         ty,
+@@ -1148,7 +1160,9 @@ fn identity_set(
+     Ok(DescriptorSetLayout {
+         set: 1,
+         bindings,
+-        flags: vk::DescriptorSetLayoutCreateFlags::UPDATE_AFTER_BIND_POOL,
++        flags: update_after_bind
++            .then_some(vk::DescriptorSetLayoutCreateFlags::UPDATE_AFTER_BIND_POOL)
++            .unwrap_or_default(),
+     })
+ }
+ 
+@@ -1184,6 +1198,17 @@ fn second_plane_set(
+     if let Some(missed) = p.second_plane_limit() {
+         return Err(Unsupported::needs(Feature::DescriptorCount, missed).into());
+     }
++    let descriptors = &p.fields().descriptors;
++    let mut flags = vk::DescriptorBindingFlags::empty();
++    if descriptors.partially_bound {
++        flags |= vk::DescriptorBindingFlags::PARTIALLY_BOUND;
++    }
++    if descriptors.update_after_bind_sampled_image {
++        flags |= vk::DescriptorBindingFlags::UPDATE_AFTER_BIND;
++    }
++    if descriptors.update_unused_while_pending {
++        flags |= vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING;
++    }
+     Ok(Some(DescriptorSetLayout {
+         set: SECOND_PLANE_SET,
+         bindings: vec![DescriptorBinding {
+@@ -1192,12 +1217,13 @@ fn second_plane_set(
+             count: IDENTITY_TEXTURES,
+             stages: vk::ShaderStageFlags::ALL,
+             source: BindingSource::IdentityArray,
+-            flags: vk::DescriptorBindingFlags::PARTIALLY_BOUND
+-                | vk::DescriptorBindingFlags::UPDATE_AFTER_BIND
+-                | vk::DescriptorBindingFlags::UPDATE_UNUSED_WHILE_PENDING,
++            flags,
+             variables: 0,
+         }],
+-        flags: vk::DescriptorSetLayoutCreateFlags::UPDATE_AFTER_BIND_POOL,
++        flags: descriptors
++            .update_after_bind_sampled_image
++            .then_some(vk::DescriptorSetLayoutCreateFlags::UPDATE_AFTER_BIND_POOL)
++            .unwrap_or_default(),
+     }))
+ }
+ 
+-- 
+2.34.1
+

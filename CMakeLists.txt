@@ -52,6 +52,7 @@ set(IKERNEL_SOURCES
   kernel/mach.cpp
   kernel/mig.cpp
   kernel/ipc.cpp
+  kernel/kcdata.cpp
   kernel/iosurface.cpp
   kernel/scaler.cpp
   kernel/gpu.cpp

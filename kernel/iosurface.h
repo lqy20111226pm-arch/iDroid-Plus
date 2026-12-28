@@ -49,6 +49,9 @@ struct Props {
   bool format_unknown = false;
   // The known format carries a straight or premultiplied alpha channel; planar YUV formats do not.
   bool has_alpha = false;
+  // The matrix its Y'CbCr was made with, as hold() found it: a code of the CICP video standard
+  // (ITU-T H.273, table 4), 0 where the surface does not say.
+  uint8_t matrix = 0;
 };
 
 // Derives missing stride/size fields and checks that explicit strides and sizes hold every row's elements.

@@ -280,29 +280,33 @@ final class Gpu {
         probeRefused = probe == Probe.REFUSED || probe == Probe.NO_HOST;
     }
 
+    static final class Launch {
+        static final Launch NONE = new Launch(null, Collections.emptyList());
+        final Process displayHost;  // null if the CPU still draws the screen
+        final List<String> options;
+
+        Launch(Process displayHost, List<String> options) {
+            this.displayHost = displayHost;
+            this.options = options;
+        }
+    }
+
     /**
      * Starts the host and returns ikernel's options for a boot that draws with it; none
      * where there is no host to start. See attempts() for driver and compositor selection.
      * `lighter`: the iPhone's picture where the CPU draws it (Probe.cpuRendering), the one a
      * host for the wallpapers alone is told of.
-     */
-    static List<String> start(Context c, File home, PhoneDisplay display, PhoneDisplay lighter, boolean enableCamera) {
-        return start(c, home, display, lighter, enableCamera, null);
-    }
-
-    /**
-     * Same as {@link #start(Context, File, PhoneDisplay, PhoneDisplay, boolean)}, running {@code beforeOptions}
-     * (if non-null) before selecting the panel mode when it comes from the guest identity file
+     * Runs beforeOptions (if non-null) before selecting the panel mode when it comes from the guest identity file
      * (iPad), and otherwise after gpu-host is listening and before inspecting root state
      * (wallpaper cache and camera provider) so guest preparation can overlap Vulkan startup.
      */
-    static List<String> start(Context c, File home, PhoneDisplay display, PhoneDisplay lighter,
+    static Launch start(Context c, File home, PhoneDisplay display, PhoneDisplay lighter,
             boolean enableCamera, Runnable beforeOptions) {
-        if (!supportsHost()) { hostStartupFailed = true; probeRefused = true; return Collections.emptyList(); }
+        if (!supportsHost()) { hostStartupFailed = true; probeRefused = true; return Launch.NONE; }
         String libs = c.getApplicationInfo().nativeLibraryDir;
         File host = new File(libs, HOST);
         boolean noGpu = new File(home, "no-gpu").exists();
-        if (!host.exists() || noGpu) { hostStartupFailed = !noGpu; probeRefused = !noGpu; return Collections.emptyList(); }
+        if (!host.exists() || noGpu) { hostStartupFailed = !noGpu; probeRefused = !noGpu; return Launch.NONE; }
         File dir = new File(home, "gpu"), log = new File(home, "gpu-host.log");
         new File(dir, "tmp").mkdirs();
         try {
@@ -311,11 +315,11 @@ final class Gpu {
             File bundleDst = new File(home, "root/System/Library/Extensions/reims-graphics.bundle");
             String bundleAsset = device == Device.WATCH ? WATCH_BUNDLE : device == Device.MAC ? MAC_BUNDLE : BUNDLE;
             if (device.tvos()) {
-                if (!installTvBundle(c, new File(dir, "watch.bundle"), bundleDst)) return Collections.emptyList();
+                if (!installTvBundle(c, new File(dir, "watch.bundle"), bundleDst)) return Launch.NONE;
             } else if (!installBundle(c, bundleAsset, bundleDst)) {
                 boolean hasMacBundle = device == Device.MAC
                         && new File(bundleDst, "Contents/MacOS/reims-graphics").exists();
-                if (!hasMacBundle) return Collections.emptyList();
+                if (!hasMacBundle) return Launch.NONE;
             }
             invalidateStaleCache(c, dir, host, bundleDst);
             hostStartupFailed = false;
@@ -377,11 +381,12 @@ final class Gpu {
                     }
                     if (a.probe == Probe.SERVICES) {
                         softwareHostActive = a.driver == Driver.SOFTWARE;
-                        return serviceOptions(home, socket, true, device == Device.PHONE && enableCamera);
+                        return new Launch(null, serviceOptions(home, socket, true,
+                                device == Device.PHONE && enableCamera));
                     }
                     List<String> o = options(c, home, socket, device, a, enableCamera);
                     if (probe == Probe.APPS) Collections.addAll(o, "--gpu-not", "backboardd");
-                    return o;
+                    return new Launch(probe == Probe.APPS ? null : p, o);
                 }
                 if (p.isAlive()) timedOut = true;
                 boolean ended = end(p);
@@ -396,7 +401,7 @@ final class Gpu {
         } catch (IOException | InterruptedException e) {
             Log.w(TAG, "GPU host startup failed", e);
         }
-        return Collections.emptyList();
+        return Launch.NONE;
     }
 
     static boolean needsIdentityPanel(Device device, PhoneDisplay display) {

@@ -1,7 +1,7 @@
-# 兼容性与改进路线图 — code67
+# 兼容性与改进路线图 — code68
 
 本文件把《二次分支技术改进建议与实施方案》的条目映射到 iDroid Plus 333 的现有源码，
-标注本轮（code67，在 code66 基线上合并上游 main 73 个提交）已承接、部分承接与未闭环范围。建议文档中的目录划分只是逻辑边界，
+标注本轮（code68，在 code67 基线上合并上游 main 123 个提交）已承接、部分承接与未闭环范围。建议文档中的目录划分只是逻辑边界，
 实施时优先复用现有模块，不为目录整洁大规模搬移代码。
 
 ## 通用分级原则（贯穿所有条目）
@@ -25,7 +25,7 @@
 
 | 建议条目 | 现有代码位置 | 状态 | 说明与开放范围 |
 | --- | --- | --- | --- |
-| 固定可复现基线、依赖版本与构建参数（建议 1.1） | `scripts/build-apk.sh`、`scripts/build-gpu.sh`、`scripts/test-host.sh` | 部分 | 工具链口径见 README 与 CHANGELOG：JDK 17、NDK r29、Go、Cargo；基线 APK、日志与 SHA-256 已在 code58/code66/code67 发布记录中保存。开放：干净环境复现构建与基线分支自动化归档。 |
+| 固定可复现基线、依赖版本与构建参数（建议 1.1） | `scripts/build-apk.sh`、`scripts/build-gpu.sh`、`scripts/test-host.sh` | 部分 | 工具链口径见 README 与 CHANGELOG：JDK 17、NDK r29、Go、Cargo；基线 APK、日志与 SHA-256 已在 code58/code66/code67/code68 发布记录中保存。开放：干净环境复现构建与基线分支自动化归档。 |
 | 分支与提交管理（建议 1.2） | 本地备份分支 `backup/pre-code58-merge`；合并提交与功能提交分开 | 已具备 | 上游同步在独立提交完成；开放：`feature/*`、`experimental/*` 分支流程制度化。 |
 | 独立应用标识、包名、签名与更新渠道（建议 1.3） | 包名 `dev.idroid.plus333`；`apksigner` v2/v3 校验；更新检查绑定本仓库 | 已具备 | 开放：签名密钥离线备份与轮换流程文档化；更新包安装前的 ABI、版本、包标识与摘要校验记录。 |
 | 统一 CPU/内核/系统调用能力探测（建议 2.1） | `kernel/pacga.cpp`、`kernel/vm.cpp`、`gpu/host/vulkan_adapt.c` | 部分 | CPU LSE/PAuth/PAC 探测在内核侧；Vulkan 档位、队列、内存、扩展、格式与限制探测在适配器侧。开放：支持 / 受限 / 未知 / 不支持四态结果的统一抽象层。 |
